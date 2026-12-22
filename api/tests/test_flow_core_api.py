@@ -581,9 +581,18 @@ async def test_inventory_flow_answers_the_list_shape_and_idea_id_reaches_the_det
             "interdependencies": {"blocked": True, "blocking_stage": "spec", "estimated_unblock_cost": 2.0},
         }
         assert len(listing["unblock_queue"]) == 1
+
+        linked = (await c.get("/api/inventory/flow", params={"linked_only": "true"})).json()
+        parts = ("spec", "process", "implementation", "validation", "contributors", "contributions", "assets")
+        assert [row["idea_id"] for row in linked["items"]] == [
+            row["idea_id"] for row in listing["items"] if any(row[part]["tracked"] for part in parts)
+        ]
+        assert idea_id not in {row["idea_id"] for row in linked["items"]}
+        assert linked["summary"] == listing["summary"]
         assert listing["summary"]["queue_items"] >= 1
         assert listing["filter"] == {
             "idea_id": None, "include_internal_ideas": False, "detail": False, "unblock_queue_limit": 1, "include_items": True,
+            "linked_only": False,
         }
 
         detail = (await c.get("/api/inventory/flow", params={"idea_id": idea_id})).json()

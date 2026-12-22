@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import time
 from typing import Any
 
@@ -30,7 +31,8 @@ def _inventory_environment_cache_key() -> str:
     from app.services import unified_db as _udb
     return "|".join(
         [
-            f"db={_udb.database_url()}",
+            # Keys are written to the log, and the URL holds the password.
+            f"db={hashlib.sha256(_udb.database_url().encode()).hexdigest()[:12]}",
             f"idea_portfolio={get_str('storage', 'idea_portfolio_path')}",
             f"value_lineage={get_str('storage', 'value_lineage_path')}",
             f"runtime_events={get_str('runtime', 'events_path')}",

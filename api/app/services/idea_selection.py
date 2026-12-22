@@ -38,9 +38,9 @@ def select_idea(
     seed: optional RNG seed for reproducibility.
     """
     # Lazy import to break circular: idea_service imports this module
-    from app.services.idea_service import _read_ideas
+    from app.services.idea_service import ideas_snapshot
 
-    ideas = _read_ideas(persist_ensures=False)
+    ideas = ideas_snapshot()
 
     if only_actionable:
         ideas = [i for i in ideas if i.idea_type != IdeaType.SUPER]

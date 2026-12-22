@@ -211,10 +211,17 @@ async def get_automation_usage_daily_summary(
             timeout=timeout_seconds,
         )
     except TimeoutError:
-        cached_payload = automation_usage_service.daily_system_summary_cached_payload(
-            window_hours=window_hours,
-            top_n=top_n,
-        )
+        try:
+            cached_payload = await asyncio.wait_for(
+                asyncio.to_thread(
+                    automation_usage_service.daily_system_summary_cached_payload,
+                    window_hours=window_hours,
+                    top_n=top_n,
+                ),
+                timeout=timeout_seconds,
+            )
+        except TimeoutError:
+            cached_payload = None
         if isinstance(cached_payload, dict):
             cached_payload = {**cached_payload, "meta": {"data_source": "cached_fallback", "fallback_reason": "timeout", "fallbacks_used": ["timeout"]}}
             return cached_payload

@@ -5121,6 +5121,12 @@ def cached_daily_system_summary_payload(
     )
 
 
+def daily_system_summary_cached_payload(*, window_hours: int = 24, top_n: int = 3) -> dict[str, Any] | None:
+    """The last kept daily summary, at most seven days old; None when there is none."""
+    params = {"window_hours": max(1, min(int(window_hours), 24 * 30)), "top_n": max(1, min(int(top_n), 20))}
+    return _endpoint_cache_read("automation_usage_daily_summary", params=params)[0]
+
+
 def daily_system_summary(
     *,
     window_hours: int = 24,

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.core.ttl_cache import ttl_cached
 from app.services import graph_service
 
 
@@ -46,36 +47,38 @@ def _scoped_nodes(node_type: str, *, aligned_kind: str | None = None) -> list[di
     return sorted(scoped, key=_sort_key)
 
 
+@ttl_cached(ttl_seconds=30)
+def _page_nodes(source_page: str, node_types: tuple[str, ...]) -> list[dict[str, Any]]:
+    """The nodes one page is made of, sorted, up to 30 s old; every group is picked from them."""
+    rows = [
+        row
+        for node_type in node_types
+        for row in graph_service.list_nodes(type=node_type, limit=500).get("items", [])
+        if row.get("source_page") == source_page
+    ]
+    return sorted(rows, key=_sort_key)
+
+
+def _in_domain(row: dict[str, Any], domain: str) -> bool:
+    return _as_str(row.get("domain")).lower() == domain.lower()
+
+
 def _hub_nodes(domain: str, group: str, *, gallery_group: str | None = None) -> list[dict[str, Any]]:
-    scoped: list[dict[str, Any]] = []
-    for node_type in HUB_NODE_TYPES:
-        rows = graph_service.list_nodes(type=node_type, limit=500).get("items", [])
-        for row in rows:
-            if row.get("source_page") != HUB_SOURCE_PAGE:
-                continue
-            if _as_str(row.get("domain")).lower() != domain.lower():
-                continue
-            if row.get("vision_hub_group") != group:
-                continue
-            if gallery_group is not None and row.get("gallery_group") != gallery_group:
-                continue
-            scoped.append(row)
-    return sorted(scoped, key=_sort_key)
+    return [
+        row
+        for row in _page_nodes(HUB_SOURCE_PAGE, HUB_NODE_TYPES)
+        if _in_domain(row, domain)
+        and row.get("vision_hub_group") == group
+        and (gallery_group is None or row.get("gallery_group") == gallery_group)
+    ]
 
 
 def _realize_nodes(domain: str, group: str) -> list[dict[str, Any]]:
-    scoped: list[dict[str, Any]] = []
-    for node_type in REALIZE_NODE_TYPES:
-        rows = graph_service.list_nodes(type=node_type, limit=500).get("items", [])
-        for row in rows:
-            if row.get("source_page") != REALIZE_SOURCE_PAGE:
-                continue
-            if _as_str(row.get("domain")).lower() != domain.lower():
-                continue
-            if row.get("realize_group") != group:
-                continue
-            scoped.append(row)
-    return sorted(scoped, key=_sort_key)
+    return [
+        row
+        for row in _page_nodes(REALIZE_SOURCE_PAGE, REALIZE_NODE_TYPES)
+        if _in_domain(row, domain) and row.get("realize_group") == group
+    ]
 
 
 def _href(row: dict[str, Any]) -> str:

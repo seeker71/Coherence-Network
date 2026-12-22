@@ -37,6 +37,7 @@ export async function loadDataForIdea(ideaId: string): Promise<{
     unblock_queue_limit: String(UNBLOCK_QUEUE_PREVIEW_LIMIT),
   });
   if (ideaId) flowParams.set("idea_id", ideaId);
+  else flowParams.set("linked_only", "true");
   const [flowData, contributorData, contributionData] = await Promise.all([
     fetchJsonOrNull<FlowResponse>(`${API}/api/inventory/flow?${flowParams.toString()}`, { cache: "no-store" }, 5000),
     fetchJsonOrNull<{ items: Contributor[] }>(`${API}/api/contributors`, { cache: "no-store" }, 5000),

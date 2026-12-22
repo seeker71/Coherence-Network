@@ -9,6 +9,7 @@ from app.services.agent_service_store import (
     ACTIVE_TASK_STATUSES,
     _deserialize_task,
     _ensure_store_loaded,
+    _load_task_from_db,
     _now,
     _persistence_enabled,
     _save_store_to_disk,
@@ -53,35 +54,35 @@ def active_tasks_by_fingerprint() -> dict[str, dict[str, Any]]:
             index[fingerprint] = task
     return index
 
-def find_active_task_by_fingerprint(task_fingerprint: str) -> dict[str, Any] | None:
+def _newest_active_task(name: str, value: str) -> dict[str, Any] | None:
+    """The newest active task whose context holds this value under this name."""
     _ensure_store_loaded(include_output=False)
-    fingerprint = (task_fingerprint or "").strip()
-    if not fingerprint:
+    wanted = (value or "").strip()
+    if not wanted:
         return None
-    for task in _store.values():
-        if not is_active_status(task.get("status")):
-            continue
-        context = task.get("context")
-        if not isinstance(context, dict):
-            continue
-        if context.get("task_fingerprint") == fingerprint:
-            return task
-    return None
+    matches = [
+        task
+        for task in list(_store.values())
+        if is_active_status(task.get("status"))
+        and isinstance(task.get("context"), dict)
+        and str(task["context"].get(name) or "").strip() == wanted
+    ]
+    return max(matches, key=lambda task: task["created_at"], default=None)
+
+
+def find_active_task_by_fingerprint(task_fingerprint: str) -> dict[str, Any] | None:
+    return _newest_active_task("task_fingerprint", task_fingerprint)
 
 
 def find_active_task_by_session_key(session_key: str) -> dict[str, Any] | None:
-    _ensure_store_loaded(include_output=False)
-    key = (session_key or "").strip()
-    if not key:
-        return None
-    for task in _store.values():
-        if not is_active_status(task.get("status")):
-            continue
-        context = task.get("context")
-        if not isinstance(context, dict):
-            continue
-        if str(context.get("session_key") or "").strip() == key:
-            return task
+    return _newest_active_task("session_key", session_key)
+
+
+def _stored_active_task(session_key: str) -> dict[str, Any] | None:
+    """The newest active task of the session as the database holds it now, without reading the whole store."""
+    for raw in agent_task_store_service.load_active_tasks({status.value for status in ACTIVE_TASK_STATUSES}):
+        if str(raw["context"].get("session_key") or "").strip() == session_key:
+            return _load_task_from_db(raw["id"], include_output=True)
     return None
 
 
@@ -94,15 +95,14 @@ def upsert_active_task(
     context: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any], bool]:
     """Ensure a running task exists for a unique session key. Returns (task, created)."""
-    _ensure_store_loaded(
-        force_reload=agent_task_store_service.enabled(),
-        include_output=False,
-    )
     normalized_key = (session_key or "").strip()
     if not normalized_key:
         raise ValueError("session_key is required")
 
-    existing = find_active_task_by_session_key(normalized_key)
+    if _persistence_enabled() and agent_task_store_service.enabled():
+        existing = _stored_active_task(normalized_key)
+    else:
+        existing = find_active_task_by_session_key(normalized_key)
     if existing is not None:
         _claim_running_task(existing, worker_id)
         existing["updated_at"] = _now()

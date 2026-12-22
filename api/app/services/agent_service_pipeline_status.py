@@ -135,7 +135,7 @@ def normalize_task_to_control_plane(task: dict[str, Any]) -> dict[str, Any]:
 
 def _collect_pipeline_status_items(now: datetime) -> tuple[list[dict], list[dict], list[dict]]:
     running, pending, completed = [], [], []
-    for t in _store.values():
+    for t in sorted(list(_store.values()), key=lambda task: task["created_at"], reverse=True):
         st_val, item = _pipeline_task_status_item(t, now=now)
         if st_val == "running":
             running.append(item)

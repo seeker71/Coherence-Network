@@ -414,8 +414,8 @@ def _set_idea_type(idea_id: str, idea_type: str) -> None:
         if idea.id == idea_id:
             from app.models.idea import IdeaType
             idea.idea_type = IdeaType(idea_type)
+            idea_service._write_ideas([idea])
             break
-    idea_service._write_ideas(ideas)
 
 
 # ---------------------------------------------------------------------------

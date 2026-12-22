@@ -135,8 +135,8 @@ def create_idea(
     )
 
     ideas.append(idea)
-    ideas, _ = _ensure_standing_questions(ideas)
-    _write_ideas(ideas)
+    _ensure_standing_questions([idea])
+    _write_ideas([idea])
 
     # Persist tags to the SQLAlchemy tag store
     if normalized_tags:
@@ -387,7 +387,7 @@ def update_ideas_batch(
     by_id: dict[str, int] = {idea.id: idx for idx, idea in enumerate(ideas)}
     results: list[IdeaWithScore | None] = []
     now_iso = _dt.datetime.now(_dt.timezone.utc).isoformat()
-    dirty = False
+    dirty: dict[str, Idea] = {}
 
     for update in updates:
         idea_id = update.get("idea_id")
@@ -406,7 +406,6 @@ def update_ideas_batch(
 
         idea = ideas[idx]
         changes: list[tuple[str, object, object]] = []
-        idea.last_activity_at = now_iso
 
         def _set(field_name: str, value: object) -> None:
             if value is None:
@@ -448,12 +447,13 @@ def update_ideas_batch(
                 logger.warning("audit_ledger append failed for %s in batch", idea_id, exc_info=True)
 
         if changes:
-            dirty = True
+            idea.last_activity_at = now_iso
+            dirty[idea.id] = idea
             ideas[idx] = idea
         results.append(_with_score(idea))
 
     if dirty:
-        _write_ideas(ideas)
+        _write_ideas(list(dirty.values()))
 
     return results
 

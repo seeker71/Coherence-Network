@@ -1,6 +1,6 @@
 """Idea read operations — list + single-idea lookup with scoring.
 
-Extracted from idea_service.py (#163). Both functions wrap _read_ideas
+Extracted from idea_service.py (#163). Both functions wrap ideas_snapshot
 (in idea_service) and decorate results with scoring + selection weights.
 
 Public surface (re-exported from idea_service):
@@ -45,9 +45,9 @@ def list_ideas(
     pillar: when provided, only return ideas with this pillar value.
     workspace_id: when provided, only return ideas that belong to that workspace.
     """
-    from app.services.idea_service import _read_ideas
+    from app.services.idea_service import ideas_snapshot
 
-    ideas = _read_ideas(persist_ensures=not read_only_guard)
+    ideas = ideas_snapshot(persist_ensures=not read_only_guard)
     if not include_internal:
         ideas = [i for i in ideas if not is_internal_idea_id(i.id, i.interfaces)]
     if only_unvalidated:
@@ -103,9 +103,9 @@ def list_ideas(
 
 
 def get_idea(idea_id: str) -> IdeaWithScore | None:
-    from app.services.idea_service import _read_ideas, _resolve_idea_raw
+    from app.services.idea_service import ideas_snapshot, _resolve_idea_raw
 
-    ideas = _read_ideas()
+    ideas = ideas_snapshot()
     idea = _resolve_idea_raw(idea_id, ideas)
     if idea is not None:
         return _with_score(idea)

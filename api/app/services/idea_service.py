@@ -83,9 +83,6 @@ from app.services.idea_internal_filter import (  # noqa: E402,F401
     _KNOWN_INTERNAL_IDEA_IDS,
     _SCHEMA_ARTIFACT_IDS,
     _canonical_discovered_idea_id,
-    _configured_internal_idea_exact_ids,
-    _configured_internal_idea_interface_tags,
-    _configured_internal_idea_prefixes,
     _is_transient_internal_idea_id,
     _should_track_discovered_idea_id,
     canonical_discovered_idea_id,
@@ -147,7 +144,8 @@ def _resolve_idea_raw(id_or_slug: str, ideas: list) -> "Idea | None":
 _CACHE_LOCK = threading.Lock()
 _TRACKED_IDEA_CACHE: dict[str, Any] = {"expires_at": 0.0, "idea_ids": [], "cache_key": ""}
 _TRACKED_IDEA_CACHE_TTL_SECONDS = 300.0
-_IDEAS_CACHE: dict[str, Any] = {"expires_at": 0.0, "items": []}
+_IDEAS_CACHE: dict[str, Any] = {"expires_at": 0.0, "items": None, "cache_key": "", "version": 0, "unstored": []}
+_RELOAD_LOCK = threading.RLock()  # reentrant: loading may ask for the ideas again
 _IDEAS_CACHE_TTL_SECONDS = 30.0  # 30s cache — prevents DB hammering under load
 
 
@@ -197,16 +195,21 @@ def _should_include_default_tracked_ideas() -> bool:
 
 def _invalidate_ideas_cache() -> None:
     with _CACHE_LOCK:
-        _IDEAS_CACHE["expires_at"] = 0.0
-        _IDEAS_CACHE["items"] = []
-        _IDEAS_CACHE["cache_key"] = ""
+        _IDEAS_CACHE.update(expires_at=0.0, items=None, unstored=[], version=_IDEAS_CACHE["version"] + 1)
 
 
-def _cache_ideas(ideas: list[Idea]) -> None:
+def _cache_ideas(ideas: list[Idea], unstored: list[Idea], *, version: int) -> None:
+    """Share ``ideas`` with every reader from now on; the caller changes them no more.
+
+    Only while nothing was written since ``version`` was read. ``unstored`` are the
+    ones a load completed and the store does not hold that way yet.
+    """
     with _CACHE_LOCK:
-        _IDEAS_CACHE["items"] = [idea.model_copy(deep=True) for idea in ideas]
-        _IDEAS_CACHE["expires_at"] = time.time() + _IDEAS_CACHE_TTL_SECONDS
-        _IDEAS_CACHE["cache_key"] = _ideas_cache_key()
+        if version != _IDEAS_CACHE["version"]:
+            return
+        _IDEAS_CACHE.update(
+            items=ideas, unstored=unstored, expires_at=time.time() + _IDEAS_CACHE_TTL_SECONDS, cache_key=_ideas_cache_key()
+        )
 
 
 def _ideas_cache_key() -> str:
@@ -219,18 +222,12 @@ def _ideas_cache_key() -> str:
     )
 
 
-def _read_ideas_cache() -> list[Idea] | None:
+def _cached_ideas() -> tuple[list[Idea] | None, bool]:
+    """The shared ideas, if any, and whether they are still fresh."""
     with _CACHE_LOCK:
-        cache_key = _ideas_cache_key()
-        if (
-            _IDEAS_CACHE.get("cache_key") != cache_key
-            or _IDEAS_CACHE.get("expires_at", 0.0) <= time.time()
-        ):
-            return None
-        cached = _IDEAS_CACHE.get("items")
-        if not isinstance(cached, list):
-            return None
-        return [idea.model_copy(deep=True) for idea in cached]
+        if _IDEAS_CACHE["cache_key"] != _ideas_cache_key():
+            return None, False
+        return _IDEAS_CACHE["items"], _IDEAS_CACHE["expires_at"] > time.time()
 
 
 def _tracked_idea_ids() -> list[str]:
@@ -443,16 +440,49 @@ def _ensure_tracked_idea_entries(ideas: list[Idea]) -> tuple[list[Idea], bool]:
     return ideas, changed
 
 
-def _read_ideas(*, persist_ensures: bool = False) -> list[Idea]:
-    """Load ideas from DB, discover new ones from runtime, cache.
+def ideas_snapshot(*, persist_ensures: bool = False, allow_expired: bool = True) -> list[Idea]:
+    """Every idea, shared by all readers: do not change the list or an idea in it.
 
-    When persist_ensures=False (e.g. guard/invariant runs), no writes are made.
+    One caller at a time reloads. While it does, the others keep reading the
+    ideas that just expired, and wait only when there are none or when they may
+    not read expired ones. With ``persist_ensures``, what a load completed is stored.
     """
-    cached = _read_ideas_cache()
-    if cached is not None:
-        return cached
+    ideas, fresh = _cached_ideas()
+    if ideas is None or not fresh:
+        if not _RELOAD_LOCK.acquire(blocking=ideas is None or not allow_expired):
+            return ideas
+        try:
+            ideas, fresh = _cached_ideas()
+            if ideas is None or not fresh:
+                ideas = _load_ideas()
+        finally:
+            _RELOAD_LOCK.release()
+    if persist_ensures:
+        _store_completed_ideas()
+    return ideas
 
+
+def _read_ideas(*, persist_ensures: bool = False) -> list[Idea]:
+    """Every idea as a copy the caller may change, to write some of them back.
+
+    Never from expired ideas: a write stores the whole idea, and would undo what changed since.
+    """
+    shared = ideas_snapshot(persist_ensures=persist_ensures, allow_expired=False)
+    return [idea.model_copy(deep=True) for idea in shared]
+
+
+def _store_completed_ideas() -> None:
+    with _CACHE_LOCK:
+        unstored, _IDEAS_CACHE["unstored"] = _IDEAS_CACHE["unstored"], []
+    if unstored:
+        idea_registry_service.save_ideas(unstored)
+
+
+def _load_ideas() -> list[Idea]:
+    """Load ideas from the DB, discover new ones from runtime, and share them. Writes nothing."""
+    version = _IDEAS_CACHE["version"]
     ideas = idea_registry_service.load_ideas()
+    stored_questions = {idea.id: len(idea.open_questions) for idea in ideas}
 
     # Overlay tags from the SQLAlchemy tag store
     try:
@@ -465,22 +495,22 @@ def _read_ideas(*, persist_ensures: bool = False) -> list[Idea]:
         pass  # Non-fatal: ideas load without tags if tag table unavailable
 
     # Runtime discovery: find idea IDs referenced in evidence/specs/lineage
-    ideas, tracked_changed = _ensure_tracked_idea_entries(ideas)
-    ideas, domain_changed = _ensure_registry_domain_idea_entries(ideas)
-    ideas, transient_pruned = _prune_transient_internal_ideas(ideas)
-    ideas, pruned_standing = _prune_internal_standing_questions(ideas)
-    ideas, standing_changed = _ensure_standing_questions(ideas)
+    ideas, _ = _ensure_tracked_idea_entries(ideas)
+    ideas, _ = _ensure_registry_domain_idea_entries(ideas)
+    ideas, _ = _prune_transient_internal_ideas(ideas)
+    ideas, _ = _prune_internal_standing_questions(ideas)
+    ideas, _ = _ensure_standing_questions(ideas)
 
-    if persist_ensures and (tracked_changed or domain_changed or transient_pruned or pruned_standing or standing_changed):
-        _write_ideas(ideas)
-
-    _cache_ideas(ideas)
+    # The steps above add ideas and add or remove questions, nothing else.
+    unstored = [idea for idea in ideas if stored_questions.get(idea.id) != len(idea.open_questions)]
+    _cache_ideas(ideas, unstored, version=version)
     return ideas
 
 
-def _write_ideas(ideas: list[Idea]) -> None:
-    idea_registry_service.save_ideas(ideas)
-    _cache_ideas(ideas)
+def _write_ideas(changed: list[Idea]) -> None:
+    """Store these ideas; the next reader loads them anew."""
+    idea_registry_service.save_ideas(changed)
+    _invalidate_ideas_cache()
 
 
 def _write_single_idea(idea: Idea, position: int) -> None:

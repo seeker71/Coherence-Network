@@ -107,7 +107,7 @@ def get_idea_activity(idea_id: str, limit: int = 20) -> list[dict]:
 
 
 def get_portfolio_summary() -> dict:
-    from app.services.idea_service import _read_ideas  # noqa: F401
+    from app.services.idea_service import ideas_snapshot  # noqa: F401
     """Return a summary of curated super-ideas grouped by pillar with health status.
 
     Health logic:
@@ -117,7 +117,7 @@ def get_portfolio_summary() -> dict:
     """
     from datetime import datetime, timedelta, timezone
 
-    ideas = _read_ideas(persist_ensures=False)
+    ideas = ideas_snapshot()
     curated = [i for i in ideas if i.is_curated]
 
     # Pre-fetch all specs once to avoid N+1
@@ -194,9 +194,9 @@ def get_portfolio_summary() -> dict:
 
 
 def compute_progress_dashboard() -> ProgressDashboard:
-    from app.services.idea_service import _read_ideas  # noqa: F401
+    from app.services.idea_service import ideas_snapshot  # noqa: F401
     """Compute per-stage idea counts and completion percentage."""
-    ideas = _read_ideas(persist_ensures=False)
+    ideas = ideas_snapshot()
     by_stage: dict[str, StageBucket] = {}
     for stage in IDEA_STAGE_ORDER:
         by_stage[stage.value] = StageBucket()

@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 188
+**Total files**: 190
 
 | File | Purpose |
 |---|---|
@@ -20,6 +20,7 @@
 | [test_agent_question_sse.py](test_agent_question_sse.py) | _no top-of-file purpose_ |
 | [test_agent_relationship.py](test_agent_relationship.py) | Agent relationship runtime — registration, continuation, durable memory. |
 | [test_agent_runner_tool_failure_telemetry.py](test_agent_runner_tool_failure_telemetry.py) | Tests for tool-failure-awareness spec: runtime telemetry + friction events. |
+| [test_agent_store_loading.py](test_agent_store_loading.py) | The task store is loaded by one caller at a time and stays readable while it is. |
 | [test_agent_task_claims.py](test_agent_task_claims.py) | Task claim tracking and ROI auto-pick deduplication. |
 | [test_anonymous_meeting_traces.py](test_anonymous_meeting_traces.py) | Anonymous meeting trace tests. |
 | [test_api_dockerfile_contract.py](test_api_dockerfile_contract.py) | _no top-of-file purpose_ |
@@ -104,6 +105,7 @@
 | [test_idea_lifecycle_closure.py](test_idea_lifecycle_closure.py) | Tests for idea lifecycle closure (spec: idea-lifecycle-closure). |
 | [test_idea_scoring.py](test_idea_scoring.py) | Tests for idea_scoring (spec: ideas-prioritization). |
 | [test_idea_standing_questions.py](test_idea_standing_questions.py) | Tests for idea_standing_questions (spec: standing-questions-roi-and-next-task-generation). |
+| [test_ideas_snapshot.py](test_ideas_snapshot.py) | Readers share one snapshot of the ideas; writers change copies and store only what they changed. |
 | [test_identity_proofs.py](test_identity_proofs.py) | An identity counts as verified only after a proof its holder alone can give. |
 | [test_import_lineage_edges.py](test_import_lineage_edges.py) | Lineage importer replays explicit graph edges from manifests. |
 | [test_ingest_lock_retry.py](test_ingest_lock_retry.py) | Stone: retry the ingest on a lock-timeout cancellation (2026-07-02). |

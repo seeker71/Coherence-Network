@@ -63,6 +63,9 @@ export default async function FlowPage({ searchParams }: { searchParams: FlowSea
     if (contributorFilter && !item.contributors.all.includes(contributorFilter)) return false;
     return true;
   });
+  const isFiltered = Boolean(ideaFilter || specFilter || contributorFilter);
+  const ideasInView = isFiltered ? filteredItems.length : flow.summary.ideas;
+  const unlinkedCount = Math.max(ideasInView - filteredItems.length, 0);
   const filteredContributions = contributions.filter((row) => {
     if (contributorFilter && row.contributor_id !== contributorFilter) return false;
     return true;
@@ -122,7 +125,7 @@ export default async function FlowPage({ searchParams }: { searchParams: FlowSea
         </div>
       ) : null}
 
-      {ideaFilter || specFilter || contributorFilter ? (
+      {isFiltered ? (
         <p className="text-sm text-muted-foreground">
           Showing a filtered progress view:
           {ideaFilter ? " one idea" : ""}
@@ -135,7 +138,7 @@ export default async function FlowPage({ searchParams }: { searchParams: FlowSea
         </p>
       ) : null}
 
-      <FlowSummaryCards filteredItems={filteredItems} flow={flow} />
+      <FlowSummaryCards filteredItems={filteredItems} ideasInView={ideasInView} flow={flow} />
 
       <FlowUnblockQueue flow={flow} />
 
@@ -157,6 +160,14 @@ export default async function FlowPage({ searchParams }: { searchParams: FlowSea
               Share an idea
             </Link>
           </article>
+        ) : null}
+        {unlinkedCount > 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {unlinkedCount.toLocaleString("en-US")} more ideas have no plan, work or proof linked yet.{" "}
+            <Link href="/ideas" className="underline hover:text-foreground">
+              See all ideas
+            </Link>
+          </p>
         ) : null}
       </section>
 
