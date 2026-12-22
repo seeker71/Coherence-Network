@@ -11,10 +11,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel
 
+from app.middleware.auth import require_admin_key
 from app.models.meta import (
     EndpointNode,
     MetaCoverageResponse,
@@ -185,11 +186,8 @@ async def get_meta_summary(request: Request) -> MetaSummaryResponse:
     summary="Read the user-editable config",
     tags=["config"],
 )
-async def get_config() -> dict[str, Any]:
-    """Return the user-editable config from ~/.coherence-network/config.json.
-
-    This is the file that overrides defaults. Secrets are excluded.
-    """
+def get_config(_admin_key: str = Depends(require_admin_key)) -> dict[str, Any]:
+    """The config file that overrides defaults, without its secrets. Needs the admin key."""
     return config_service.get_editable_config()
 
 
@@ -198,10 +196,6 @@ async def get_config() -> dict[str, Any]:
     summary="Update user-editable config",
     tags=["config"],
 )
-async def patch_config(body: ConfigPatch) -> dict[str, Any]:
-    """Merge updates into ~/.coherence-network/config.json.
-
-    Sensitive keys (api_key, github_token, database_url) are filtered out.
-    Returns the updated config.
-    """
+def patch_config(body: ConfigPatch, _admin_key: str = Depends(require_admin_key)) -> dict[str, Any]:
+    """Merge updates into the config file; secrets in them are dropped. Needs the admin key."""
     return config_service.update_editable_config(body.updates)

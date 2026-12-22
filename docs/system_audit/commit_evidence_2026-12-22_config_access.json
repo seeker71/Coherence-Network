@@ -1,0 +1,114 @@
+{
+  "date": "2026-12-22",
+  "thread_branch": "claude/config-access",
+  "commit_scope": "The server config needs the admin key and is shown without secrets; no answer shows a database password.",
+  "files_owned": [
+    "api/app/config_loader.py",
+    "api/app/core/redaction.py",
+    "api/app/routers/agent_diagnostics_routes.py",
+    "api/app/routers/meta.py",
+    "api/app/services/commit_evidence_registry_service.py",
+    "api/app/services/commit_evidence_service.py",
+    "api/app/services/config_service.py",
+    "api/app/services/idea_graph_adapter.py",
+    "api/app/services/idea_registry_service.py",
+    "api/app/services/runtime_event_store.py",
+    "api/app/services/spec_registry_service.py",
+    "api/app/services/telemetry_persistence/utils.py",
+    "api/tests/INDEX.md",
+    "api/tests/conftest.py",
+    "api/tests/core_suite.txt",
+    "api/tests/test_config_exposure.py",
+    "docs/system_audit/commit_evidence_2026-12-22_config_access.json",
+    "scripts/cc.py",
+    "web/app/settings/_components/ConfigEditor.tsx"
+  ],
+  "change_files": [
+    "api/app/config_loader.py",
+    "api/app/core/redaction.py",
+    "api/app/routers/agent_diagnostics_routes.py",
+    "api/app/routers/meta.py",
+    "api/app/services/commit_evidence_registry_service.py",
+    "api/app/services/commit_evidence_service.py",
+    "api/app/services/config_service.py",
+    "api/app/services/idea_graph_adapter.py",
+    "api/app/services/idea_registry_service.py",
+    "api/app/services/runtime_event_store.py",
+    "api/app/services/spec_registry_service.py",
+    "api/app/services/telemetry_persistence/utils.py",
+    "api/tests/INDEX.md",
+    "api/tests/conftest.py",
+    "api/tests/core_suite.txt",
+    "api/tests/test_config_exposure.py",
+    "docs/system_audit/commit_evidence_2026-12-22_config_access.json",
+    "scripts/cc.py",
+    "web/app/settings/_components/ConfigEditor.tsx"
+  ],
+  "change_intent": "runtime_fix",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "external-presence-bots-and-news"
+  ],
+  "task_ids": [
+    "config-access-20261222"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "The new tests pass. The core API suite has 391 passed and the four failures main also has here, which need the compiled kernel. The web type check passes.",
+    "commands": [
+      "cd api && pytest -q tests/test_config_exposure.py",
+      "cd api && pytest -q",
+      "cd web && npx tsc --noEmit",
+      "python3 scripts/validate_commit_evidence.py --file docs/system_audit/commit_evidence_2026-12-22_config_access.json"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The full suite runs on Linux with the kernel."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "Deployment follows the merged commit."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "api/tests/test_config_exposure.py"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "The config answers 401 without the admin key, and the idea storage answer shows no password.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/config",
+      "https://api.coherencycoin.com/api/ideas/storage"
+    ],
+    "test_flows": [
+      "GET and PATCH /api/config without a key after the deployment",
+      "GET /api/ideas/storage after the deployment"
+    ]
+  }
+}

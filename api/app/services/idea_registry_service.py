@@ -20,6 +20,7 @@ from sqlalchemy.orm import (
 )
 from sqlalchemy.pool import NullPool
 
+from app.core.redaction import redact_database_url
 from app.models.idea import Idea, IdeaQuestion, IdeaStage, IdeaType, ManifestationStatus
 from app.services.unified_db import Base
 
@@ -361,7 +362,7 @@ def storage_info() -> dict[str, Any]:
     backend = "postgresql" if "postgres" in url else "sqlite"
     return {
         "backend": backend,
-        "database_url": _redact_database_url(url),
+        "database_url": redact_database_url(url),
         "idea_count": idea_count,
         "question_count": question_count,
         "bootstrap_source": bootstrap_source,
@@ -412,18 +413,3 @@ def get_all_tag_counts() -> dict[str, int]:
         for tag in set(tags):
             counts[tag] = counts.get(tag, 0) + 1
     return counts
-
-
-def _redact_database_url(url: str) -> str:
-    if "@" not in url or "://" not in url:
-        return url
-    scheme, remainder = url.split("://", 1)
-    if "@" not in remainder:
-        return url
-    credentials, host = remainder.split("@", 1)
-    if ":" in credentials:
-        user = credentials.split(":", 1)[0]
-        credentials = f"{user}:***"
-    else:
-        credentials = "***"
-    return f"{scheme}://{credentials}@{host}"

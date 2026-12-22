@@ -3,6 +3,7 @@
 tests/test_agent_monitor_helpers.py
 tests/test_breath_service.py
 tests/test_commit_evidence_validator.py
+tests/test_config_exposure.py
 tests/test_developer_quick_start.py
 tests/test_external_presence.py
 tests/test_external_proof_demo.py

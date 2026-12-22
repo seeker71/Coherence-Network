@@ -423,14 +423,14 @@ def _default_config() -> dict[str, Any]:
     return config
 
 
-def _deep_merge_dict(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
+def merge_config(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
     merged = dict(base)
     for key, value in override.items():
         if str(key).startswith("_"):
             continue
         existing = merged.get(key)
         if isinstance(existing, dict) and isinstance(value, dict):
-            merged[key] = _deep_merge_dict(existing, value)
+            merged[key] = merge_config(existing, value)
         else:
             merged[key] = value
     return merged
@@ -522,7 +522,7 @@ def _load() -> dict[str, Any]:
             with open(config_path, encoding="utf-8") as f:
                 loaded = json.load(f)
             if isinstance(loaded, dict):
-                defaults = _deep_merge_dict(defaults, loaded)
+                defaults = merge_config(defaults, loaded)
             loaded_any = True
             log.info("API config loaded from %s", config_path)
         except Exception as e:

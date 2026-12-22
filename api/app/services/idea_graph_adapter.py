@@ -11,6 +11,7 @@ import json
 import logging
 from typing import Any
 
+from app.core.redaction import redact_database_url
 from app.models.idea import (
     Idea,
     IdeaLifecycle,
@@ -211,12 +212,12 @@ def ensure_schema() -> None:
 
 def storage_info() -> dict[str, Any]:
     """Return storage info about the graph-backed idea store."""
-    from app.services.unified_db import database_url as _db_url
+    from app.services.unified_db import database_url
     idea_stats = graph_service.count_nodes(type="idea")
     question_stats = graph_service.count_nodes(type="question")
     return {
         "backend": "graph_nodes",
-        "database_url": _db_url(),
+        "database_url": redact_database_url(database_url()),
         "idea_count": idea_stats.get("total", 0),
         "question_count": question_stats.get("total", 0),
         "bootstrap_source": "graph_nodes (type='idea')",
