@@ -116,24 +116,12 @@ section [form.bml] {
     };
    };
   }
-  def fp-lock(root) {
-   let owned = fp-take(root ++ "/lock",0);
-   owned != 1 ? form_error("native persistence owner could not be recorded: " ++ root) : owned;
+  // One process at a time under this root, waiting as long as a living holder
+  // needs. The kernel's scoped lock ends with the callback, however it ends.
+  def fp-with-lock(root,body) {
+   let held = dl-with-lock(root ++ "/lock",nothing(),owner => [body()]);
+   nothing?(held) ? form_error("native persistence lock could not be taken: " ++ root) : held[0];
   }
-  // Reuse native owner/claim care, without expiring a living transaction.
-  def fp-take(path,tries) = host_dir_mkdir(path) == 1 ? dl-own(path) : host_path_is_dir(path) != 1 ? form_error("native persistence lock is not writable: " ++ path) : {
-   let text = dl-owner(path);
-   let pid = dl-field(text,"pid="); let at = dl-field(text," at=");
-   let stale = nothing?(pid) ? dl-age-ms(path)>2000 : !dl-holds?(pid,at);
-   let mark = path ++ "/took-" ++ (nothing?(pid) ? "unowned" : pid.str());
-   let claimed = stale ? host_dir_mkdir(mark) : 0;
-   stale && claimed == 1 && dl-owner(path) == text ? dl-own(path) : {
-    let clear = stale && dl-age-ms(mark)>10000 ? host_dir_rmdir(mark) : 0;
-    let rested = host_sleep_ms(dl-backoff(tries));
-    fp-take(path,tries+1);
-   };
-  };
-  def fp-unlock(root) = dl-release(root ++ "/lock");
   // Native task scopes release private temporary nodes after a durable effect
   // or read. No shell, interpreter or external database participates.
   def fp-task(cfg,entry,request) {

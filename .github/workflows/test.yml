@@ -8,6 +8,7 @@ on:
     paths:
       - "api/**"
       - "form"
+      - "pulse/**"
       - "Dockerfile.api"
       - "scripts/fkwu_run.sh"
       - ".github/workflows/test.yml"
@@ -66,6 +67,30 @@ jobs:
         run: python3 scripts/validate_workflow_references.py
       - name: API suite
         run: cd api && pytest -q -p no:cacheprovider --ignore=tests/holdout
+
+  pulse:
+    name: Pulse on the pinned kernel
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.user.login != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      # pulse/Dockerfile compiles the same programs, and one that does not
+      # compile there stops every deployment.
+      - name: Compile every program against the pinned kernel
+        run: |
+          cd form && cc -O2 -o fkwu runtime/fkwu-uni.c && cp ../pulse/fkwu.conf fkwu.conf
+          for program in main http fetch round read read-view index health; do
+            ./fkwu --check "../pulse/$program.bml"
+          done
+      - name: Observe persistence, silence and recovery
+        run: |
+          cd form
+          printf '{"store_path":"%s/store","work_path":"%s/work","mode":"fixture"}' "$RUNNER_TEMP" "$RUNNER_TEMP" \
+            | ./fkwu ../pulse/observe.bml | tee "$RUNNER_TEMP/fixture"
+          grep -q '"fixture":"observed"' "$RUNNER_TEMP/fixture"
 
   web:
     name: Web build
