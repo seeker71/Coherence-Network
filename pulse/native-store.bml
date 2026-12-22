@@ -184,7 +184,7 @@ section [form.bml] {
    let published = host_sync();
    current;
   }
-  def nw-locked(cfg,read) { let held = fp-lock(nw-root(cfg)); let meta = nw-recover(cfg); let value = read(meta); let released = fp-unlock(nw-root(cfg)); value; }
+  def nw-locked(cfg,read) = fp-with-lock(nw-root(cfg),() => read(nw-recover(cfg)));
   def nw-create(cfg) { let dir = hch-mkdirs(nw-root(cfg)); let present = file_size(nw-path(cfg,"state.fkb")) >= 0; present ? nw-meta(cfg) : { let m = nw-blank(); let written = fp-write(nw-path(cfg,"state.fkb"),m); m; }; }
   def nw-boundary(cfg,day,since) {
    let index = fp-read(nw-path(cfg,"raw/" ++ day ++ "/index.fkb"),[0,[]])[1];
