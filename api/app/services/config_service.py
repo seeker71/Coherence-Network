@@ -11,6 +11,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from app.core.redaction import redact_database_url, without_secrets
 from app import config_loader
 
 logger = logging.getLogger(__name__)
@@ -146,7 +147,7 @@ def get_config() -> dict[str, Any]:
         "Config loaded: env=%s api=%s db=%s providers=%s node=%s cors=%s",
         config.get("environment"),
         config.get("api_base"),
-        (config.get("database_url", "") or "")[:30] + "...",
+        redact_database_url(config.get("database_url")),
         config.get("providers"),
         str(config.get("node_id", ""))[:8] + "...",
         config.get("cors_origins"),
@@ -154,11 +155,7 @@ def get_config() -> dict[str, Any]:
     return config
 
 
-def get_editable_config() -> dict[str, Any]:
-    """Return the user-editable config (from ~/.coherence-network/config.json).
-
-    This is the subset that's safe to expose and modify — no secrets.
-    """
+def _load_config_file() -> dict[str, Any]:
     try:
         if _CONFIG_PATH.exists():
             data = json.loads(_CONFIG_PATH.read_text(encoding="utf-8"))
@@ -169,26 +166,27 @@ def get_editable_config() -> dict[str, Any]:
     return {}
 
 
-def update_editable_config(updates: dict[str, Any]) -> dict[str, Any]:
-    """Merge updates into ~/.coherence-network/config.json.
+def get_editable_config() -> dict[str, Any]:
+    """The config file (~/.coherence-network/config.json) without its secrets."""
+    return without_secrets(_load_config_file())
 
-    Does a shallow merge at the top level — nested dicts are replaced,
-    not deep-merged. Returns the new config.
+
+def update_editable_config(updates: dict[str, Any]) -> dict[str, Any]:
+    """Merge updates into the config file and return it without its secrets.
+
+    Values are merged by name at every depth, so a secret left out of what was
+    read stays in the file. A secret in the updates is dropped.
     """
-    current = get_editable_config()
-    # Filter out sensitive keys that should never be set via API
-    forbidden = {"keys", "api_key", "github_token", "openrouter_api_key", "database_url"}
-    safe_updates = {k: v for k, v in updates.items() if k not in forbidden}
-    current.update(safe_updates)
+    current = config_loader.merge_config(_load_config_file(), without_secrets(updates))
 
     _CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    # Write atomically: write to temp, then rename
+    # Write atomically: a temporary file, then rename
     tmp = _CONFIG_PATH.with_suffix(".tmp")
     tmp.write_text(json.dumps(current, indent=2) + "\n", encoding="utf-8")
     shutil.move(str(tmp), str(_CONFIG_PATH))
 
     reset_config_cache()
-    return current
+    return without_secrets(current)
 
 
 def get_api_key() -> str:

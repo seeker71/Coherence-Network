@@ -13,6 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 from sqlalchemy.pool import NullPool
 
+from app.core.redaction import redact_database_url
 from app.config_loader import api_config, database_url, get_str, get_int
 from app.models.runtime import RuntimeEvent
 
@@ -79,7 +80,7 @@ def backend_info() -> dict[str, Any]:
     return {
         "enabled": enabled(),
         "backend": backend,
-        "database_url": _redact_database_url(url) if url else "",
+        "database_url": redact_database_url(url) if url else "",
         "events_file_override": bool(configured_events_path),
     }
 
@@ -322,18 +323,3 @@ def checkpoint(*, exclude_endpoints: list[str] | None = None) -> dict[str, Any]:
         "count": count,
         "max_recorded_at": max_recorded_at.isoformat() if isinstance(max_recorded_at, datetime) else None,
     }
-
-
-def _redact_database_url(url: str) -> str:
-    if "@" not in url or "://" not in url:
-        return url
-    scheme, remainder = url.split("://", 1)
-    if "@" not in remainder:
-        return url
-    credentials, host = remainder.split("@", 1)
-    if ":" in credentials:
-        user = credentials.split(":", 1)[0]
-        credentials = f"{user}:***"
-    else:
-        credentials = "***"
-    return f"{scheme}://{credentials}@{host}"

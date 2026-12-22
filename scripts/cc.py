@@ -682,18 +682,17 @@ def cmd_visuals_generate(args):
 
 # ── Config ─────────────────────────────────────────────────────────────
 
+def _load_config_file() -> dict:
+    try:
+        data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
 def cmd_config(_args):
-    """Show the editable config."""
-    data = _api("GET", "/api/config")
-    if data is None:
-        # Fall back to local config file
-        try:
-            if CONFIG_PATH.exists():
-                data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
-            else:
-                data = {}
-        except (json.JSONDecodeError, OSError):
-            data = {}
+    """Show this machine's config file."""
+    data = _load_config_file()
     if not data:
         print("  (empty config — defaults in use)")
         print(f"  Config file: {CONFIG_PATH}")
@@ -712,33 +711,19 @@ def cmd_config_set(args):
     except (json.JSONDecodeError, ValueError):
         parsed = value
 
-    # Support dotted keys: "web.api_base_url" → {"web": {"api_base_url": ...}}
-    parts = key.split(".")
-    if len(parts) > 1:
-        updates: dict = {}
-        current = updates
-        for p in parts[:-1]:
-            current[p] = {}
-            current = current[p]
-        current[parts[-1]] = parsed
-    else:
-        updates = {key: parsed}
-
-    # Try API first
-    data = _api("PATCH", "/api/config", {"updates": updates})
-    if data is not None:
-        print(f"  Set {key} = {json.dumps(parsed)}")
-        return
-
-    # Fall back to local file edit
+    # A dotted key names its place: "web.api_base_url" is {"web": {"api_base_url": ...}}
+    *groups, name = key.split(".")
     try:
-        config = {}
-        if CONFIG_PATH.exists():
-            config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
-        config.update(updates)
+        config = _load_config_file()
+        place = config
+        for group in groups:
+            if not isinstance(place.get(group), dict):
+                place[group] = {}
+            place = place[group]
+        place[name] = parsed
         CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
         CONFIG_PATH.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
-        print(f"  Set {key} = {json.dumps(parsed)} (local file)")
+        print(f"  Set {key} = {json.dumps(parsed)}")
     except Exception as e:
         print(f"  Error: {e}", file=sys.stderr)
 

@@ -146,7 +146,7 @@ def _base_config_snapshot() -> dict[str, Any]:
         except (OSError, json.JSONDecodeError):
             continue
         if isinstance(payload, dict):
-            merged = config_loader._deep_merge_dict(merged, payload)
+            merged = config_loader.merge_config(merged, payload)
     return merged
 
 

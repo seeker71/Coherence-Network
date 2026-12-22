@@ -9,6 +9,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app.core.redaction import redact_database_url
 from app import config_loader
 from app.middleware.auth import require_admin_key
 from app.services import (
@@ -39,20 +40,6 @@ def _secret_preview(value: str | None) -> dict[str, Any]:
     if len(raw) <= 6:
         return {"configured": True, "preview": "*" * len(raw)}
     return {"configured": True, "preview": f"{raw[:2]}***{raw[-2:]}"}
-
-
-def _redact_database_url(url: str | None) -> str:
-    raw = str(url or "").strip()
-    if not raw:
-        return ""
-    if "://" not in raw:
-        return raw
-    scheme, remainder = raw.split("://", 1)
-    if "@" not in remainder or ":" not in remainder.split("@", 1)[0]:
-        return raw
-    creds, tail = remainder.split("@", 1)
-    username, _password = creds.split(":", 1)
-    return f"{scheme}://{username}:***@{tail}"
 
 
 def _database_backend(url: str | None) -> str:
@@ -181,7 +168,7 @@ class DiagnosticsConfigEditorUpdate(BaseModel):
 def _config_editor_fields() -> dict[str, Any]:
     return {
         "server_environment": config_loader.api_config("server", "environment", "development"),
-        "database_url": config_loader.database_url(),
+        "database_url": redact_database_url(config_loader.database_url()),
         "cors_allowed_origins": config_loader.get_list("cors", "allowed_origins", []),
         "api_base_url": config_loader.api_config("agent_providers", "api_base_url", ""),
         "web_ui_base_url": config_loader.api_config("agent_providers", "web_ui_base_url", ""),
@@ -223,7 +210,7 @@ def _diagnostics_config_payload() -> dict[str, Any]:
         "environment": config_loader.api_config("server", "environment", "development"),
         "database": {
             "backend": _database_backend(config_loader.database_url()),
-            "url": _redact_database_url(config_loader.database_url()),
+            "url": redact_database_url(config_loader.database_url()),
             "override_services": sorted(
                 key
                 for key, value in (config_loader.api_config("database_overrides", "", {}) or {}).items()
@@ -385,7 +372,9 @@ async def update_diagnostics_config_editor(
         database_url = str(payload.database_url).strip()
         if not database_url:
             raise HTTPException(status_code=422, detail="database_url cannot be empty")
-        _deep_set(user_config, ("database", "url"), database_url)
+        # The editor sends back what it was shown; a hidden password means "unchanged"
+        if database_url != redact_database_url(config_loader.database_url()):
+            _deep_set(user_config, ("database", "url"), database_url)
 
     if payload.cors_allowed_origins is not None:
         _deep_set(user_config, ("cors", "allowed_origins"), _normalize_string_list(payload.cors_allowed_origins))

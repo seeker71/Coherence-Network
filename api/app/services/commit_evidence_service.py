@@ -14,6 +14,7 @@ from sqlalchemy import DateTime, Integer, String, Text, create_engine, func, ins
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 from sqlalchemy.pool import NullPool
 
+from app.core.redaction import redact_database_url
 from app.services.unified_db import Base
 
 
@@ -92,21 +93,6 @@ def _invalidate_record_cache() -> None:
     _LIST_RECORDS_CACHE["items"] = []
 
 
-def _redact_database_url(url: str) -> str:
-    if "@" not in url or "://" not in url:
-        return url
-    scheme, remainder = url.split("://", 1)
-    if "@" not in remainder:
-        return url
-    credentials, host = remainder.split("@", 1)
-    if ":" in credentials:
-        user = credentials.split(":", 1)[0]
-        credentials = f"{user}:***"
-    else:
-        credentials = "***"
-    return f"{scheme}://{credentials}@{host}"
-
-
 def backend_info() -> dict[str, Any]:
     ensure_schema()
     url = database_url()
@@ -115,7 +101,7 @@ def backend_info() -> dict[str, Any]:
         rows = int(session.query(func.count(CommitEvidenceRecord.id)).scalar() or 0)
     return {
         "backend": backend,
-        "database_url": _redact_database_url(url),
+        "database_url": redact_database_url(url),
         "record_rows": rows,
     }
 

@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 187
+**Total files**: 188
 
 | File | Purpose |
 |---|---|
@@ -42,6 +42,7 @@
 | [test_commit_evidence_validator.py](test_commit_evidence_validator.py) | _no top-of-file purpose_ |
 | [test_concept_story_crud.py](test_concept_story_crud.py) | Flow-centric tests for concept story CRUD. |
 | [test_concept_views.py](test_concept_views.py) | Flow-centric tests for multilingual concept views. |
+| [test_config_exposure.py](test_config_exposure.py) | No public answer carries a credential, and the server's config needs the admin key. |
 | [test_contribution_cost_service.py](test_contribution_cost_service.py) | Tests for contribution_cost_service (spec: normalize-github-commit-cost-estimation). |
 | [test_contribution_flow.py](test_contribution_flow.py) | Tests for Contribution as Flow — resonance-weighted contribution scoring. |
 | [test_contributions.py](test_contributions.py) | Tests for the contributions-api spec (specs/contributions-api.md). |

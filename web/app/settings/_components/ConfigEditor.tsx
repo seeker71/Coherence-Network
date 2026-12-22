@@ -1,29 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 export function ConfigEditor() {
-  const [config, setConfig] = useState<Record<string, unknown> | null>(null);
+  const [adminKey, setAdminKey] = useState("");
+  const [loaded, setLoaded] = useState(false);
   const [editText, setEditText] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetch("/api/config")
-      .then((r) => r.json())
-      .then((data) => {
-        setConfig(data);
-        setEditText(JSON.stringify(data, null, 2));
-        setLoading(false);
-      })
-      .catch(() => {
-        setConfig({});
-        setEditText("{}");
-        setLoading(false);
-      });
-  }, []);
+  const load = async () => {
+    setError(null);
+    const res = await fetch("/api/config", { headers: { "X-Admin-Key": adminKey }, cache: "no-store" });
+    if (!res.ok) {
+      setError(res.status === 401 ? "That admin key is not accepted." : `Load failed (${res.status})`);
+      return;
+    }
+    setEditText(JSON.stringify(await res.json(), null, 2));
+    setLoaded(true);
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -33,7 +29,7 @@ export function ConfigEditor() {
       const parsed = JSON.parse(editText);
       const res = await fetch("/api/config", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Admin-Key": adminKey },
         body: JSON.stringify({ updates: parsed }),
       });
       if (!res.ok) {
@@ -41,7 +37,6 @@ export function ConfigEditor() {
         throw new Error(data.detail || `Save failed (${res.status})`);
       }
       const updated = await res.json();
-      setConfig(updated);
       setEditText(JSON.stringify(updated, null, 2));
       setSaved(true);
     } catch (e: unknown) {
@@ -51,8 +46,36 @@ export function ConfigEditor() {
     }
   };
 
-  if (loading) {
-    return <div className="text-stone-500 text-sm">Loading config...</div>;
+  if (!loaded) {
+    return (
+      <form
+        className="space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          load().catch(() => setError("The API could not be reached."));
+        }}
+      >
+        <h2 className="text-lg font-light text-stone-300">Editable Config</h2>
+        <label className="block text-sm text-stone-400">
+          Admin key
+          <input
+            type="password"
+            autoComplete="off"
+            value={adminKey}
+            onChange={(e) => setAdminKey(e.target.value)}
+            className="mt-1 w-full p-3 bg-stone-900/50 border border-stone-800/40 rounded-xl text-stone-300 focus:outline-none focus:border-amber-500/30"
+          />
+        </label>
+        <button
+          type="submit"
+          disabled={!adminKey}
+          className="px-4 py-2 rounded-lg border border-stone-700 text-sm text-stone-300 disabled:opacity-40"
+        >
+          Load config
+        </button>
+        {error && <p className="text-sm text-red-300">{error}</p>}
+      </form>
+    );
   }
 
   return (
@@ -70,7 +93,7 @@ export function ConfigEditor() {
       />
 
       <div className="rounded-xl border border-stone-800/30 bg-stone-900/20 p-4 text-xs text-stone-600 space-y-1">
-        <p>Edit JSON directly. Sensitive keys (api_key, github_token, database_url) are filtered out.</p>
+        <p>Edit JSON directly. Keys, tokens and passwords are neither shown nor changed here.</p>
         <p>Common keys: <code className="text-amber-400/60">web.api_base_url</code>, <code className="text-amber-400/60">contributor_id</code>, <code className="text-amber-400/60">live_updates.poll_ms</code></p>
       </div>
 
@@ -96,9 +119,8 @@ export function ConfigEditor() {
         </button>
         <button
           onClick={() => {
-            setEditText(JSON.stringify(config, null, 2));
             setSaved(false);
-            setError(null);
+            load().catch(() => setError("The API could not be reached."));
           }}
           className="px-5 py-2.5 rounded-xl border border-stone-800/40 text-stone-500 hover:text-stone-300 transition-all text-sm"
         >

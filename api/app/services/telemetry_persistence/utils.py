@@ -5,20 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-
-def redact_database_url(url: str) -> str:
-    if "@" not in url or "://" not in url:
-        return url
-    scheme, remainder = url.split("://", 1)
-    if "@" not in remainder:
-        return url
-    credentials, host = remainder.split("@", 1)
-    if ":" in credentials:
-        user = credentials.split(":", 1)[0]
-        credentials = f"{user}:***"
-    else:
-        credentials = "***"
-    return f"{scheme}://{credentials}@{host}"
+from app.core.redaction import redact_database_url  # noqa: F401
 
 
 def iso_or_none(value: datetime | None) -> str | None:
