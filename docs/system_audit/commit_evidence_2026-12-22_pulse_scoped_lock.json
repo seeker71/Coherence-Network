@@ -1,0 +1,82 @@
+{
+  "date": "2026-12-22",
+  "thread_branch": "claude/pulse-scoped-lock",
+  "commit_scope": "Pulse takes its store lock through the pinned kernel's scoped lock, and pull requests compile pulse on that kernel.",
+  "files_owned": [
+    ".github/workflows/test.yml",
+    "docs/system_audit/commit_evidence_2026-12-22_pulse_scoped_lock.json",
+    "pulse/form-persistence.bml",
+    "pulse/native-store.bml"
+  ],
+  "change_files": [
+    ".github/workflows/test.yml",
+    "docs/system_audit/commit_evidence_2026-12-22_pulse_scoped_lock.json",
+    "pulse/form-persistence.bml",
+    "pulse/native-store.bml"
+  ],
+  "change_intent": "runtime_fix",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "external-presence-bots-and-news"
+  ],
+  "task_ids": [
+    "pulse-scoped-lock-20261222"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "The deployment build error was reproduced with kernel 7e00c9906 on macOS. After the change all eight pulse programs compile without an error, the cell image door runs, the persistence fixture is observed, and eight processes taking the lock 25 times each counted to 200.",
+    "commands": [
+      "cd form && ./fkwu --check ../pulse/main.bml",
+      "printf '{\"store_path\":\"/tmp/p/store\",\"work_path\":\"/tmp/p/work\",\"mode\":\"fixture\"}' | ./fkwu ../pulse/observe.bml",
+      "python3 scripts/validate_commit_evidence.py --file docs/system_audit/commit_evidence_2026-12-22_pulse_scoped_lock.json"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The new Pulse job compiles the programs and runs the fixture on Linux."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "Deployment follows the merged commit."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "https://github.com/seeker71/Coherence-Network/actions/runs/42620990088"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "The pulse image builds on kernel 7e00c9906, so a merge can deploy again.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/health"
+    ],
+    "test_flows": [
+      "Pulse job on the pull request",
+      "Public health reading names kernel 7e00c9906 after the deployment"
+    ]
+  }
+}
