@@ -3,9 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { getApiBase } from "@/lib/api";
-import { readIdentity, NAME_KEY, EMAIL_KEY } from "@/lib/identity";
+import { signIn } from "@/lib/contributor-sign-in";
+import { readIdentity, NAME_KEY } from "@/lib/identity";
 
 const API = getApiBase();
+// Changes go through this site's own /api proxy, which adds the contributor's
+// key from its httpOnly cookie.
+const API_AS_CONTRIBUTOR = "";
 
 type Identity = {
   id: string;
@@ -107,6 +111,8 @@ export default function IdentityPage() {
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; type: "ok" | "error" } | null>(null);
+  const [needsKey, setNeedsKey] = useState(false);
+  const [heldKey, setHeldKey] = useState("");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
   // Load providers from API, fall back to static list
@@ -162,87 +168,81 @@ export default function IdentityPage() {
     setTimeout(() => setMessage(null), 2000);
   }, [name]);
 
+  /** Make one change as this contributor, getting a key for the name first if it is free. */
+  const change = useCallback(
+    async (what: string, path: string, init: RequestInit): Promise<Response | null> => {
+      if (!contributorId) return null;
+      setBusy(what);
+      setMessage(null);
+      try {
+        const signedIn = await signIn(contributorId, heldKey.trim() || undefined);
+        if (!signedIn.ok) {
+          setNeedsKey(signedIn.error === "name_held" || signedIn.error === "key_rejected");
+          setMessage({ text: signedIn.message, type: "error" });
+          return null;
+        }
+        setNeedsKey(false);
+        setHeldKey("");
+        const res = await fetch(`${API_AS_CONTRIBUTOR}${path}`, init);
+        if (res.ok) return res;
+        const err = await res.json().catch(() => ({}));
+        setMessage({
+          text: typeof err.detail === "string" ? err.detail : "That did not work. Check the value and try again.",
+          type: "error",
+        });
+      } catch {
+        setMessage({ text: "Network error.", type: "error" });
+      } finally {
+        setBusy(null);
+      }
+      return null;
+    },
+    [contributorId, heldKey],
+  );
+
   const linkProvider = useCallback(
     async (provider: string) => {
       const value = inputs[provider]?.trim();
-      if (!value || !contributorId) return;
-      setBusy(provider);
-      setMessage(null);
-      try {
-        const res = await fetch(`${API}/api/identity/link`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contributor_id: contributorId,
-            provider,
-            provider_id: value,
-            display_name: value,
-          }),
-        });
-        if (res.ok) {
-          setMessage({ text: `${provider} linked.`, type: "ok" });
-          setInputs((prev) => ({ ...prev, [provider]: "" }));
-          await loadIdentities(contributorId);
-        } else {
-          const err = await res.json().catch(() => ({}));
-          setMessage({ text: err.detail || "Link failed.", type: "error" });
-        }
-      } catch {
-        setMessage({ text: "Network error.", type: "error" });
-      }
-      setBusy(null);
-      setTimeout(() => setMessage(null), 3000);
+      if (!value) return;
+      const done = await change(provider, "/api/identity/link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contributor_id: contributorId,
+          provider,
+          provider_id: value,
+          display_name: value,
+        }),
+      });
+      if (!done) return;
+      setMessage({ text: `${provider} linked.`, type: "ok" });
+      setInputs((prev) => ({ ...prev, [provider]: "" }));
+      await loadIdentities(contributorId);
     },
-    [inputs, contributorId, loadIdentities],
+    [change, inputs, contributorId, loadIdentities],
   );
 
   const unlinkProvider = useCallback(
     async (provider: string) => {
-      if (!contributorId) return;
-      setBusy(provider);
-      try {
-        const res = await fetch(
-          `${API}/api/identity/${encodeURIComponent(contributorId)}/${provider}`,
-          { method: "DELETE" },
-        );
-        if (res.ok) {
-          setMessage({ text: `${provider} unlinked.`, type: "ok" });
-          await loadIdentities(contributorId);
-        }
-      } catch {
-        setMessage({ text: "Network error.", type: "error" });
-      }
-      setBusy(null);
-      setTimeout(() => setMessage(null), 3000);
+      const path = `/api/identity/${encodeURIComponent(contributorId)}/${provider}`;
+      if (!(await change(provider, path, { method: "DELETE" }))) return;
+      setMessage({ text: `${provider} unlinked.`, type: "ok" });
+      await loadIdentities(contributorId);
     },
-    [contributorId, loadIdentities],
+    [change, contributorId, loadIdentities],
   );
 
   const startGitHubOAuth = useCallback(async () => {
-    if (!contributorId) return;
-    setBusy("github-oauth");
-    try {
-      const res = await fetch(
-        `${API}/api/identity/verify/github?contributor_id=${encodeURIComponent(contributorId)}`,
-        { method: "POST" },
-      );
-      const data = await res.json();
-      if (data.redirect_url) {
-        window.location.href = data.redirect_url;
-        return;
-      }
-      if (data.status === "oauth_not_configured") {
-        setMessage({
-          text: "GitHub OAuth not configured. Use manual entry below.",
-          type: "ok",
-        });
-      }
-    } catch {
-      setMessage({ text: "Could not start GitHub OAuth.", type: "error" });
+    const path = `/api/identity/verify/github?contributor_id=${encodeURIComponent(contributorId)}`;
+    const res = await change("github-oauth", path, { method: "POST" });
+    if (!res) return;
+    const data = await res.json();
+    if (data.redirect_url) {
+      window.location.href = data.redirect_url;
+    } else {
+      setMessage({ text: "GitHub sign-in is not set up here. Enter your username below.", type: "ok" });
     }
-    setBusy(null);
-    setTimeout(() => setMessage(null), 4000);
-  }, [name]);
+  }, [change, contributorId]);
 
   const getLinked = (provider: string): Identity | undefined =>
     identities.find((i) => i.provider === provider);
@@ -298,6 +298,24 @@ export default function IdentityPage() {
         >
           {message.text}
         </div>
+      )}
+
+      {needsKey && (
+        <label className="block space-y-2 text-sm">
+          <span>Your API key for {contributorId}</span>
+          <input
+            type="password"
+            value={heldKey}
+            onChange={(e) => setHeldKey(e.target.value)}
+            placeholder="cc_..."
+            autoComplete="off"
+            spellCheck={false}
+            className="w-full rounded-xl border border-border/50 bg-background px-4 py-2.5 font-mono focus:outline-none focus:ring-2 focus:ring-ring"
+          />
+          <span className="block text-muted-foreground">
+            Enter it, then repeat what you were doing. This browser remembers it from then on.
+          </span>
+        </label>
       )}
 
       {/* You are — read-out of what the body already knows about this cell */}

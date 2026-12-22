@@ -1,26 +1,70 @@
 {
   "date": "2026-12-22",
   "thread_branch": "claude/identity-proofs",
-  "commit_scope": "An outside identity is recorded as verified only after a proof its holder alone can give.",
+  "commit_scope": "Links of a contributor change only with that contributor's API key, anyone gets a key for a free name at once, and an identity is verified only by a real proof.",
   "files_owned": [
+    "api/app/core/pending.py",
+    "api/app/deps/identity.py",
+    "api/app/middleware/attribution.py",
+    "api/app/models/INDEX.md",
+    "api/app/models/identity_fields.py",
     "api/app/routers/auth_keys.py",
     "api/app/routers/contributor_identity.py",
     "api/app/services/INDEX.md",
     "api/app/services/contributor_identity_service.py",
+    "api/app/services/contributor_key_store.py",
+    "api/app/services/contributor_registration_service.py",
     "api/app/services/identity_proof_service.py",
     "api/tests/INDEX.md",
+    "api/tests/test_contributor_registration.py",
+    "api/tests/test_cross_instance_identity.py",
     "api/tests/test_identity_proofs.py",
-    "docs/system_audit/commit_evidence_2026-12-22_identity_proofs.json"
+    "cli/lib/commands/identity.mjs",
+    "cli/lib/commands/setup.mjs",
+    "cli/lib/identity.mjs",
+    "docs/system_audit/commit_evidence_2026-12-22_identity_proofs.json",
+    "web/app/api/[...path]/route.ts",
+    "web/app/identity/keys/page.tsx",
+    "web/app/identity/page.tsx",
+    "web/app/session/logout/route.ts",
+    "web/app/session/welcome/route.ts",
+    "web/app/welcome/_components/WelcomeForm.tsx",
+    "web/lib/INDEX.md",
+    "web/lib/contributor-session.ts",
+    "web/lib/contributor-sign-in.ts",
+    "web/tests/contributor-session.test.ts"
   ],
   "change_files": [
+    "api/app/core/pending.py",
+    "api/app/deps/identity.py",
+    "api/app/middleware/attribution.py",
+    "api/app/models/INDEX.md",
+    "api/app/models/identity_fields.py",
     "api/app/routers/auth_keys.py",
     "api/app/routers/contributor_identity.py",
     "api/app/services/INDEX.md",
     "api/app/services/contributor_identity_service.py",
+    "api/app/services/contributor_key_store.py",
+    "api/app/services/contributor_registration_service.py",
     "api/app/services/identity_proof_service.py",
     "api/tests/INDEX.md",
+    "api/tests/test_contributor_registration.py",
+    "api/tests/test_cross_instance_identity.py",
     "api/tests/test_identity_proofs.py",
-    "docs/system_audit/commit_evidence_2026-12-22_identity_proofs.json"
+    "cli/lib/commands/identity.mjs",
+    "cli/lib/commands/setup.mjs",
+    "cli/lib/identity.mjs",
+    "docs/system_audit/commit_evidence_2026-12-22_identity_proofs.json",
+    "web/app/api/[...path]/route.ts",
+    "web/app/identity/keys/page.tsx",
+    "web/app/identity/page.tsx",
+    "web/app/session/logout/route.ts",
+    "web/app/session/welcome/route.ts",
+    "web/app/welcome/_components/WelcomeForm.tsx",
+    "web/lib/INDEX.md",
+    "web/lib/contributor-session.ts",
+    "web/lib/contributor-sign-in.ts",
+    "web/tests/contributor-session.test.ts"
   ],
   "change_intent": "runtime_fix",
   "idea_ids": [
@@ -54,9 +98,10 @@
   },
   "local_validation": {
     "status": "pass",
-    "summary": "21 new tests pass: forged and genuine proofs for GitHub, Ethereum and Solana, addresses that are not a gist, expiry, reuse, and self-declared links. GitHub's answers were stand-ins. 19 tests of the neighbouring identity and key routes pass.",
+    "summary": "Registration, proof, key, claim and attribution tests pass, and all 166 web tests. Twelve callers at once got one first key in each of 40 rounds on PostgreSQL 14. The CLI set up, linked, was refused a held name and unlinked against a local API. GitHub's answers were stand-ins.",
     "commands": [
-      "cd api && python -m pytest -q tests/test_identity_proofs.py tests/test_auth_keys_api.py tests/test_cross_instance_identity.py",
+      "cd api && python -m pytest -q tests/test_identity_proofs.py tests/test_contributor_registration.py tests/test_auth_keys_api.py tests/test_cross_instance_identity.py tests/test_attribution_middleware.py",
+      "cd web && npx vitest run && npx tsc --noEmit",
       "python3 scripts/validate_commit_evidence.py --file docs/system_audit/commit_evidence_2026-12-22_identity_proofs.json"
     ]
   },
@@ -77,9 +122,9 @@
   ],
   "e2e_validation": {
     "status": "pending",
-    "expected_behavior_delta": "Echoing a challenge no longer answers verified; a provider without a check answers 422; a linked identity cannot declare itself verified.",
+    "expected_behavior_delta": "Changing a contributor's links without that contributor's key answers 401 or 403, onboarding a held name answers 409, and echoing a challenge no longer verifies.",
     "public_endpoints": [
-      "https://api.coherencycoin.com/api/auth/verify/challenge",
+      "https://api.coherencycoin.com/api/identity/link",
       "https://api.coherencycoin.com/api/auth/verify/proof"
     ],
     "test_flows": [

@@ -12,13 +12,17 @@ from __future__ import annotations
 
 import json
 import logging
+import secrets
 import urllib.parse
 
-from fastapi import APIRouter, Header, HTTPException, Query
+from fastapi import APIRouter, Header, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 
-from app.routers.auth_keys import verify_contributor_key
+from app.core.pending import Pending, PendingFull
+from app.deps.identity import require_self
+from app.models.identity_fields import ContributorName, IdentityHandle, ProviderKey
+from app.routers.auth_keys import proof_errors, verify_contributor_key
 from app.services import (
     contributor_identity_service,
     cross_instance_identity_service,
@@ -37,17 +41,17 @@ router = APIRouter(prefix="/identity", tags=["identity"])
 # ---------------------------------------------------------------------------
 
 class LinkIdentityRequest(BaseModel):
-    contributor_id: str
-    provider: str
-    provider_id: str
+    contributor_id: ContributorName
+    provider: ProviderKey
+    provider_id: IdentityHandle
     display_name: str | None = None
     avatar_url: str | None = None
     metadata: dict | None = None
 
 
 class VerifyEthereumRequest(BaseModel):
-    contributor_id: str
-    address: str
+    contributor_id: ContributorName
+    address: IdentityHandle
     message: str | None = None  # accepted from earlier callers; the open challenge is what is checked
     signature: str
 
@@ -67,13 +71,13 @@ def _get_oauth_config(provider: str) -> dict:
 # ---------------------------------------------------------------------------
 
 @router.get("/providers", summary="List all supported identity providers")
-async def list_providers() -> dict:
+def list_providers() -> dict:
     """Return all supported identity providers grouped by category."""
     return {"categories": registry_as_dict()}
 
 
 @router.get("/me", summary="Identity for authenticated API key")
-async def identity_me(x_api_key: str | None = Header(None, alias="X-API-Key")) -> dict:
+def identity_me(x_api_key: str | None = Header(None, alias="X-API-Key")) -> dict:
     """Resolve contributor from a personal API key (R6)."""
     if not x_api_key or not x_api_key.strip():
         raise HTTPException(status_code=401, detail="Missing X-API-Key header")
@@ -92,19 +96,14 @@ async def identity_me(x_api_key: str | None = Header(None, alias="X-API-Key")) -
 
 
 @router.post("/link", summary="Link an identity to a contributor")
-async def link_identity(body: LinkIdentityRequest) -> dict:
-    """Link an identity to a contributor. No API key needed.
+def link_identity(body: LinkIdentityRequest, request: Request) -> dict:
+    """Link an identity to a contributor, with that contributor's API key.
 
-    Anyone can link their GitHub, email, wallet address, or any other
-    identity to their contributor name. What is linked here is unverified
-    until it is proven through /api/auth/verify.
+    Contributors can link their GitHub, email, wallet address, or any other
+    identity to their own name. What is linked here is unverified until it is
+    proven through /api/auth/verify.
     """
-    if body.provider not in contributor_identity_service.SUPPORTED_PROVIDERS:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Unsupported provider '{body.provider}'. "
-                   f"Supported: {contributor_identity_service.SUPPORTED_PROVIDERS}",
-        )
+    require_self(request, body.contributor_id)
     return contributor_identity_service.link_identity(
         contributor_id=body.contributor_id,
         provider=body.provider,
@@ -117,14 +116,15 @@ async def link_identity(body: LinkIdentityRequest) -> dict:
 
 
 @router.get("/{contributor_id}", summary="Get all linked identities for a contributor")
-async def get_identities(contributor_id: str) -> list[dict]:
+def get_identities(contributor_id: str) -> list[dict]:
     """Return all linked identities for a contributor."""
     return contributor_identity_service.get_identities(contributor_id)
 
 
 @router.delete("/{contributor_id}/{provider}", summary="Unlink an identity")
-async def unlink_identity(contributor_id: str, provider: str) -> dict:
-    """Remove a linked identity from a contributor."""
+def unlink_identity(contributor_id: str, provider: str, request: Request) -> dict:
+    """Remove a linked identity from a contributor, with that contributor's API key."""
+    require_self(request, contributor_id)
     removed = contributor_identity_service.unlink_identity(contributor_id, provider)
     if not removed:
         raise HTTPException(status_code=404, detail="Identity not found")
@@ -132,7 +132,7 @@ async def unlink_identity(contributor_id: str, provider: str) -> dict:
 
 
 @router.get("/lookup/{provider}/{provider_id}", summary="Find contributor by identity")
-async def find_by_identity(provider: str, provider_id: str) -> dict:
+def find_by_identity(provider: str, provider_id: str) -> dict:
     """Look up which contributor owns a specific identity."""
     contributor_id = contributor_identity_service.find_contributor_by_identity(provider, provider_id)
     if not contributor_id:
@@ -144,14 +144,20 @@ async def find_by_identity(provider: str, provider_id: str) -> dict:
 # GitHub OAuth flow
 # ---------------------------------------------------------------------------
 
+# state -> contributor_id, for sign-ins that went to GitHub and have not come back
+_github_sign_ins: Pending[str, str] = Pending(seconds=600)
+
+
 @router.post("/verify/github", summary="Start GitHub OAuth verification")
-async def verify_github_start(
+def verify_github_start(
+    request: Request,
     contributor_id: str = Query(..., description="Contributor to link"),
 ) -> dict:
     """Start GitHub OAuth flow. Returns a redirect URL.
 
     If GitHub OAuth is not configured, returns an error suggesting manual entry.
     """
+    require_self(request, contributor_id)
     oauth = _get_oauth_config("github")
     client_id = oauth.get("client_id", "")
     if not client_id:
@@ -161,7 +167,13 @@ async def verify_github_start(
             "manual_link_url": "/api/identity/link",
         }
     # Build GitHub authorize URL
-    state = urllib.parse.quote(contributor_id, safe="")
+    # GitHub hands `state` back through the browser, so it is a one-time token
+    # and the contributor it stands for stays here.
+    state = secrets.token_urlsafe(32)
+    try:
+        _github_sign_ins.put(state, contributor_id)
+    except PendingFull:
+        raise HTTPException(status_code=503, detail="Too many sign-ins are open; try again later")
     redirect_uri = _get_callback_url("github")
     params = urllib.parse.urlencode({
         "client_id": client_id,
@@ -174,7 +186,7 @@ async def verify_github_start(
 
 
 @router.get("/callback/github", summary="GitHub OAuth callback")
-async def github_callback(
+def github_callback(
     code: str = Query(...),
     state: str = Query(""),
 ) -> dict:
@@ -187,9 +199,9 @@ async def github_callback(
     if not client_id or not client_secret:
         raise HTTPException(status_code=500, detail="GitHub OAuth not configured")
 
-    contributor_id = urllib.parse.unquote(state) if state else ""
-    if not contributor_id:
-        raise HTTPException(status_code=400, detail="Missing contributor_id in state")
+    contributor_id = _github_sign_ins.take(state)
+    if contributor_id is None:
+        raise HTTPException(status_code=400, detail="This sign-in has ended or was already used; start it again")
 
     # Exchange code for access token
     try:
@@ -260,21 +272,20 @@ async def github_callback(
 # ---------------------------------------------------------------------------
 
 @router.post("/verify/ethereum", summary="Verify Ethereum address via signature")
-async def verify_ethereum(body: VerifyEthereumRequest) -> dict:
+def verify_ethereum(body: VerifyEthereumRequest, request: Request) -> dict:
     """Verify an Ethereum address by its signature of a challenge from this server.
 
     Request the message from POST /api/auth/verify/challenge. A signature of any
     other message is refused: it may have been published for another purpose.
     """
-    address = body.address.strip()
-    try:
-        await identity_proof_service.check(body.contributor_id, "ethereum", address, body.signature)
-    except identity_proof_service.ProofRejected as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
-    except identity_proof_service.ProofUnavailable as exc:
-        raise HTTPException(status_code=503, detail=str(exc))
-
-    result = contributor_identity_service.verify_identity(body.contributor_id, "ethereum", address)
+    require_self(request, body.contributor_id)
+    with proof_errors():
+        identity_proof_service.check(
+            body.contributor_id, "ethereum", body.address, body.signature
+        )
+    result = contributor_identity_service.verify_identity(
+        body.contributor_id, "ethereum", body.address
+    )
     return {"status": "linked", **result}
 
 
@@ -303,14 +314,17 @@ class PubkeyClaimRequest(BaseModel):
 
 
 @router.post("/claim", summary="Claim an ed25519 pubkey for the contributor")
-async def claim_pubkey(body: PubkeyClaimRequest) -> dict:
+def claim_pubkey(body: PubkeyClaimRequest, request: Request) -> dict:
     """Link a contributor to a pubkey after verifying signed proof of possession.
 
     First-time claim: signature over claim_payload must verify against
     the new pubkey. Re-claiming the same pubkey is idempotent. Rotating
     to a different pubkey requires a rotation_signature from the OLD key
     over a payload that names the old pubkey in `rotates_from`.
+
+    The contributor's API key shows whose name the pubkey is linked to.
     """
+    require_self(request, body.contributor_id)
     try:
         return cross_instance_identity_service.claim_pubkey(
             contributor_id=body.contributor_id,

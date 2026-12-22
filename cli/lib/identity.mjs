@@ -10,7 +10,7 @@ import { stdin, stdout } from "node:process";
 import { execSync } from "node:child_process";
 import { hostname } from "node:os";
 import { createHash } from "node:crypto";
-import { getContributorId, parseContributorId, saveConfig, loadKeys, saveKeys } from "./config.mjs";
+import { getApiKey, getContributorId, parseContributorId, saveConfig, saveKeys } from "./config.mjs";
 import { post } from "./api.mjs";
 
 const ONBOARD_PROVIDERS = ["github", "ethereum", "x", "discord", "email"];
@@ -42,38 +42,66 @@ function detectIdentity() {
 }
 
 /**
- * Ensure the user has a contributor identity.
+ * Get an API key for a name and save it. A free name needs no proof; for a name
+ * that already has a key, the key in use here is sent along by the client.
+ * Returns the API's answer, or null after the client has printed why not.
+ */
+export async function registerContributor(name, provider = "name", providerId = name) {
+  const result = await post("/api/onboard", {
+    name,
+    provider,
+    provider_id: providerId,
+    display_name: name,
+  });
+  if (!result?.api_key) return null;
+  saveKeys({
+    contributor_id: result.contributor_id,
+    api_key: result.api_key,
+    provider: result.provider,
+    provider_id: result.provider_id,
+    created_at: result.created_at,
+    scopes: result.scopes,
+  });
+  saveConfig({ contributor_id: result.contributor_id });
+  return result;
+}
+
+/** Link one identity to a contributor; true when it was linked. */
+export async function linkAccount(contributorId, provider, providerId, displayName = providerId) {
+  const result = await post("/api/identity/link", {
+    contributor_id: contributorId,
+    provider,
+    provider_id: providerId,
+    display_name: displayName,
+  });
+  return result !== null;
+}
+
+/**
+ * Ensure the user has a contributor identity and a key to act as it.
  * If not, run guided onboarding (interactive) or auto-detect (non-interactive).
  */
 export async function ensureIdentity() {
-  let id = parseContributorId(getContributorId());
-  if (id) return id;
+  const id = parseContributorId(getContributorId());
+  if (id) {
+    if (!getApiKey()) await registerContributor(id);
+    return id;
+  }
 
   // Non-interactive environment — auto-detect and register silently
   if (!stdin.isTTY) {
     const detected = detectIdentity();
     saveConfig({ contributor_id: detected.id });
-
-    // Register with the network
-    await post("/api/identity/link", {
-      contributor_id: detected.id,
-      provider: "name",
-      provider_id: detected.id,
-      display_name: detected.id,
-    });
+    if (!(await registerContributor(detected.id))) {
+      console.error(`No API key yet for ${detected.id}. Run: coh setup`);
+      return detected.id;
+    }
 
     // Try to link git identity too
     try {
       const gitUser = execSync("git config user.name", { encoding: "utf8", timeout: 3000 }).trim();
       const gitEmail = execSync("git config user.email", { encoding: "utf8", timeout: 3000 }).trim();
-      if (gitEmail) {
-        await post("/api/identity/link", {
-          contributor_id: detected.id,
-          provider: "email",
-          provider_id: gitEmail,
-          display_name: gitUser || detected.id,
-        });
-      }
+      if (gitEmail) await linkAccount(detected.id, "email", gitEmail, gitUser || detected.id);
     } catch {}
 
     console.error(`Registered as: ${detected.id} (from ${detected.source})`);
@@ -94,38 +122,32 @@ export async function ensureIdentity() {
   const name = await prompt(rl, `Your name [${detected.id}]: `) || detected.id;
 
   saveConfig({ contributor_id: name });
-  id = name;
-
-  // Link name identity
-  await post("/api/identity/link", {
-    contributor_id: name,
-    provider: "name",
-    provider_id: name,
-    display_name: name,
-  });
+  if (await registerContributor(name)) {
+    console.log(`\x1b[32m✓\x1b[0m API key saved to ~/.coherence-network/keys.json`);
+  } else {
+    console.log(`\x1b[33m!\x1b[0m No API key yet for ${name}. Run: coh setup`);
+    rl.close();
+    return name;
+  }
 
   console.log();
   console.log("Link an identity to get credit for your work.");
   console.log("Format: provider:handle (e.g. github:seeker71)");
   console.log();
 
+  const linkAndTell = async (provider, handle) => {
+    if (await linkAccount(name, provider, handle)) {
+      console.log(`  \x1b[32m✓\x1b[0m Linked ${provider}:${handle}`);
+    } else {
+      console.log(`  \x1b[33m!\x1b[0m Could not link. Try later: coh identity link ${provider} ${handle}`);
+    }
+  };
+
   // Ask for primary identity
   const primary = await prompt(rl, "Primary identity (e.g. github:seeker71): ");
-  if (primary && primary.includes(":")) {
-    const [provider, handle] = primary.split(":", 2);
-    if (provider && handle) {
-      const result = await post("/api/identity/link", {
-        contributor_id: name,
-        provider: provider.toLowerCase(),
-        provider_id: handle,
-        display_name: handle,
-      });
-      if (result) {
-        console.log(`  \x1b[32m✓\x1b[0m Linked ${provider}:${handle}`);
-      } else {
-        console.log(`  \x1b[33m!\x1b[0m Could not link. Try later: coh identity link ${provider} ${handle}`);
-      }
-    }
+  const [primaryProvider, primaryHandle] = primary.split(":", 2);
+  if (primaryProvider && primaryHandle) {
+    await linkAndTell(primaryProvider.toLowerCase(), primaryHandle);
   }
 
   // Offer additional providers
@@ -134,49 +156,7 @@ export async function ensureIdentity() {
   if (more.toLowerCase() === "y" || more.toLowerCase() === "yes") {
     for (const provider of ONBOARD_PROVIDERS) {
       const value = await prompt(rl, `  ${provider} handle (enter to skip): `);
-      if (value) {
-        const result = await post("/api/identity/link", {
-          contributor_id: name,
-          provider,
-          provider_id: value,
-          display_name: value,
-        });
-        if (result) {
-          console.log(`  \x1b[32m✓\x1b[0m Linked ${provider}:${value}`);
-        } else {
-          console.log(`  \x1b[33m!\x1b[0m Could not link. Try later: coh identity link ${provider} ${value}`);
-        }
-      }
-    }
-  }
-
-  // Generate personal API key if none exists yet
-  const existingKeys = loadKeys();
-  if (!existingKeys.api_key) {
-    // Pick the first linked identity provider for keying
-    let keyProvider = "name";
-    let keyProviderId = name;
-    if (primary && primary.includes(":")) {
-      const [kp, ki] = primary.split(":", 2);
-      if (kp && ki) { keyProvider = kp.toLowerCase(); keyProviderId = ki; }
-    }
-    const keyResult = await post("/api/auth/keys", {
-      contributor_id: name,
-      provider: keyProvider,
-      provider_id: keyProviderId,
-    });
-    if (keyResult && keyResult.api_key) {
-      saveKeys({
-        contributor_id: name,
-        api_key: keyResult.api_key,
-        provider: keyProvider,
-        provider_id: keyProviderId,
-        created_at: keyResult.created_at,
-        scopes: keyResult.scopes,
-      });
-      console.log(`\x1b[32m✓\x1b[0m API key generated and saved to ~/.coherence-network/keys.json`);
-    } else {
-      console.log(`\x1b[33m!\x1b[0m Could not generate API key now. Run: coh setup`);
+      if (value) await linkAndTell(provider, value);
     }
   }
 
@@ -187,5 +167,5 @@ export async function ensureIdentity() {
   console.log();
 
   rl.close();
-  return id;
+  return name;
 }

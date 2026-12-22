@@ -95,14 +95,17 @@ def link_identity(
         )
         if existing:
             verified = verified or (existing.verified and existing.provider_id == provider_id)
+            if existing.provider_id != provider_id:
+                existing.linked_at = now
             existing.provider_id = provider_id
             existing.display_name = display_name
             existing.avatar_url = avatar_url
             existing.verified = verified
             existing.metadata_json = meta_json
-            existing.linked_at = now
+            linked_at = existing.linked_at
             record_id = existing.id
         else:
+            linked_at = now
             record_id = f"cid_{uuid4().hex[:12]}"
             rec = ContributorIdentityRecord(
                 id=record_id,
@@ -125,7 +128,7 @@ def link_identity(
         "display_name": display_name,
         "avatar_url": avatar_url,
         "verified": verified,
-        "linked_at": now.isoformat(),
+        "linked_at": linked_at.isoformat(),
         "metadata_json": meta_json,
     }
 
@@ -175,12 +178,20 @@ def get_identities(contributor_id: str) -> list[dict]:
 
 
 def find_contributor_by_identity(provider: str, provider_id: str) -> str | None:
-    """Look up a contributor_id by provider+provider_id. Returns None if not found."""
+    """Look up a contributor_id by provider+provider_id. Returns None if not found.
+
+    When several contributors link the same identity, the one who proved it is
+    returned, otherwise the one who linked it first.
+    """
     _ensure_schema()
     with _session() as s:
         rec = (
             s.query(ContributorIdentityRecord)
             .filter_by(provider=provider, provider_id=provider_id)
+            .order_by(
+                ContributorIdentityRecord.verified.desc(),
+                ContributorIdentityRecord.linked_at,
+            )
             .first()
         )
         if rec:

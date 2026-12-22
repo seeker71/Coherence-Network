@@ -9,7 +9,7 @@ import {
   saveConfig,
   parseContributorId,
 } from "../config.mjs";
-import { ensureIdentity } from "../identity.mjs";
+import { ensureIdentity, linkAccount } from "../identity.mjs";
 
 export async function showIdentity() {
   const rawId = getContributorId();
@@ -52,13 +52,7 @@ export async function linkIdentity(args) {
     return;
   }
   const contributor = await ensureIdentity();
-  const result = await post("/api/identity/link", {
-    contributor_id: contributor,
-    provider,
-    provider_id: providerId,
-    display_name: providerId,
-  });
-  if (result) {
+  if (await linkAccount(contributor, provider, providerId)) {
     console.log(`\x1b[32m✓\x1b[0m Linked ${provider}:${providerId}`);
   } else {
     console.log("Link failed.");

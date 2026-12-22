@@ -16,18 +16,17 @@ import base64
 import binascii
 import re
 import secrets
-import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 from urllib.parse import urlsplit
 
 import httpx
 
-CHALLENGE_SECONDS = 3600
-_MAX_PENDING = 10_000
+from app.core.pending import Pending, PendingFull
 
-# (contributor_id, provider) -> (token, issued at). Held in this process, so a
-# restart asks people to request a new challenge.
-_pending: dict[tuple[str, str], tuple[str, float]] = {}
+CHALLENGE_SECONDS = 3600
+
+# (contributor_id, provider) -> token
+_challenges: Pending[tuple[str, str], str] = Pending(CHALLENGE_SECONDS)
 
 
 class ProofRejected(Exception):
@@ -48,29 +47,26 @@ def issue(contributor_id: str, provider: str) -> str:
         raise ProofRejected(_no_check(provider))
     if not contributor_id.strip() or not contributor_id.isprintable():
         raise ProofRejected("contributor_id needs visible characters on one line")
-    now = time.monotonic()
-    for key in [k for k, (_, at) in _pending.items() if now - at > CHALLENGE_SECONDS]:
-        del _pending[key]
-    if len(_pending) >= _MAX_PENDING:
-        raise ProofUnavailable("Too many challenges are open; try again later")
     token = secrets.token_hex(16)
-    _pending[(contributor_id, provider)] = (token, now)
+    try:
+        _challenges.put((contributor_id, provider), token)
+    except PendingFull as exc:
+        raise ProofUnavailable("Too many challenges are open; try again later") from exc
     return token
 
 
-async def check(contributor_id: str, provider: str, provider_id: str, proof: str) -> None:
+def check(contributor_id: str, provider: str, provider_id: str, proof: str) -> None:
     """Return when the proof holds; raise otherwise. A proof that holds uses up its challenge."""
     if provider not in _CHECKS:
         raise ProofRejected(_no_check(provider))
     key = (contributor_id, provider)
-    held = _pending.get(key)
-    if held is None or time.monotonic() - held[1] > CHALLENGE_SECONDS:
+    token = _challenges.get(key)
+    if token is None:
         raise ProofRejected("No open challenge. Request one first: POST /api/auth/verify/challenge")
-    await _CHECKS[provider](challenge_text(contributor_id, held[0]), provider_id.strip(), proof.strip())
+    _CHECKS[provider](challenge_text(contributor_id, token), provider_id, proof.strip())
     # Two requests may have checked the same challenge at once; one of them uses it.
-    if _pending.get(key) != held:
+    if _challenges.take(key, token) is None:
         raise ProofRejected("This challenge was already used or replaced")
-    del _pending[key]
 
 
 def _no_check(provider: str) -> str:
@@ -84,7 +80,7 @@ def _no_check(provider: str) -> str:
 _GIST_PATH = re.compile(r"/(?:[A-Za-z0-9-]+/)?([0-9a-fA-F]{20,40})/?")
 
 
-async def _github(text: str, login: str, proof: str) -> None:
+def _github(text: str, login: str, proof: str) -> None:
     try:
         url = urlsplit(proof)
         path = _GIST_PATH.fullmatch(url.path)
@@ -95,11 +91,12 @@ async def _github(text: str, login: str, proof: str) -> None:
         raise ProofRejected("The proof is the address of a gist: https://gist.github.com/<account>/<id>")
     # Only the id is taken from the caller; the host asked is always GitHub's own.
     try:
-        async with httpx.AsyncClient(timeout=10, follow_redirects=False) as client:
-            answer = await client.get(
-                f"https://api.github.com/gists/{path.group(1)}",
-                headers={"Accept": "application/vnd.github+json"},
-            )
+        answer = httpx.get(
+            f"https://api.github.com/gists/{path.group(1)}",
+            headers={"Accept": "application/vnd.github+json"},
+            timeout=10,
+            follow_redirects=False,
+        )
         if answer.status_code == 404:
             raise ProofRejected("GitHub has no public gist at that address")
         answer.raise_for_status()
@@ -125,7 +122,7 @@ async def _github(text: str, login: str, proof: str) -> None:
 _MISMATCH = "The signature is not the claimed address's signature of the challenge text"
 
 
-async def _ethereum(text: str, address: str, proof: str) -> None:
+def _ethereum(text: str, address: str, proof: str) -> None:
     try:
         from eth_account import Account
         from eth_account.messages import encode_defunct
@@ -164,7 +161,7 @@ def _signature_bytes(text: str) -> bytes:
     raise ValueError("not a signature")
 
 
-async def _solana(text: str, address: str, proof: str) -> None:
+def _solana(text: str, address: str, proof: str) -> None:
     from nacl.exceptions import CryptoError
     from nacl.signing import VerifyKey
 
@@ -174,7 +171,7 @@ async def _solana(text: str, address: str, proof: str) -> None:
         raise ProofRejected(_MISMATCH) from exc
 
 
-_CHECKS: dict[str, Callable[[str, str, str], Awaitable[None]]] = {
+_CHECKS: dict[str, Callable[[str, str, str], None]] = {
     "github": _github,
     "ethereum": _ethereum,
     "solana": _solana,

@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+import { signIn } from "@/lib/contributor-sign-in";
 
 type Props = {
   initialName: string;
@@ -29,26 +31,14 @@ export function WelcomeForm({ initialName }: Props) {
     setStatus("saving");
     setMessage("");
 
-    try {
-      const response = await fetch("/session/welcome", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: trimmed }),
-      });
-
-      if (!response.ok) {
-        const text = await response.text();
-        throw new Error(text || `HTTP ${response.status}`);
-      }
-
-      const payload = (await response.json()) as { contributor_id?: string };
-      const contributorId = String(payload.contributor_id || trimmed);
+    const answer = await signIn(trimmed);
+    if (answer.ok) {
       setStatus("saved");
-      setMessage(`Welcome, ${contributorId}.`);
+      setMessage(`Welcome, ${answer.contributorId}.`);
       router.refresh();
-    } catch (error) {
+    } else {
       setStatus("error");
-      setMessage(String(error));
+      setMessage(answer.message);
     }
   }
 
@@ -75,6 +65,15 @@ export function WelcomeForm({ initialName }: Props) {
         {status === "saved" && message ? <span className="text-sm text-green-700">{message}</span> : null}
         {status === "error" && message ? <span className="text-sm text-destructive">{message}</span> : null}
       </div>
+      {status === "saved" ? (
+        <p className="text-sm text-muted-foreground">
+          This browser now holds the key to your name.{" "}
+          <Link href="/identity/keys" className="underline">
+            Make a spare key
+          </Link>{" "}
+          to use your name elsewhere, or if this browser forgets it.
+        </p>
+      ) : null}
     </form>
   );
 }

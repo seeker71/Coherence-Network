@@ -2,7 +2,8 @@
 
 Two paths, checked in order:
 
-1. `Authorization: Bearer cc_<contributor>_<hex>` — looked up against the
+1. `Authorization: Bearer cc_<contributor>_<hex>`, or the same key in
+   `X-API-Key` — looked up against the
    `contributor_key_store`. If the store recognises the key and the key
    is not revoked, `request.state.attribution_source = "verified"` and
    scopes are populated from the stored row.
@@ -25,8 +26,11 @@ a signal. Routes that need authorisation use separate dependencies.
 from __future__ import annotations
 
 import logging
+import string
 from typing import Awaitable, Callable, Optional, Tuple
+from urllib.parse import quote
 
+from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
@@ -39,26 +43,35 @@ logger = logging.getLogger(__name__)
 AttributionTriple = Tuple[Optional[str], Optional[str], list[str]]
 
 
+def _header_text(name: str) -> str:
+    """The name as a header can carry it: letters outside ASCII are percent-encoded."""
+    return quote(name, safe=string.punctuation + " ")
+
+
+def _presented_keys(headers) -> list[str]:
+    """The distinct contributor keys a request carries, the bearer key first."""
+    scheme, _, bearer = (headers.get("authorization") or "").partition(" ")
+    candidates = [bearer if scheme.lower() == "bearer" else "", headers.get("x-api-key") or ""]
+    return list(dict.fromkeys(k.strip() for k in candidates if k.strip().startswith("cc_")))
+
+
 def _extract(headers) -> AttributionTriple:
     """Pure extraction: given request headers, return (contributor_id, source, scopes).
 
     Imported from contributor_key_store lazily so the module stays usable
     during tests that monkey-patch the store.
     """
-    # 1. Authorization: Bearer cc_...
-    auth = headers.get("authorization") or ""
-    if auth.lower().startswith("bearer "):
-        raw_key = auth.split(" ", 1)[1].strip()
-        if raw_key.startswith("cc_"):
-            try:
-                from app.services import contributor_key_store
+    # 1. A contributor key
+    for raw_key in _presented_keys(headers):
+        try:
+            from app.services import contributor_key_store
 
-                row = contributor_key_store.verify(raw_key)
-                if row is not None:
-                    return row.contributor_id, "verified", list(row.scopes)
-            except Exception:
-                logger.exception("attribution: key verify raised")
-                # Fall through to claimed/none
+            row = contributor_key_store.verify(raw_key)
+            if row is not None:
+                return row.contributor_id, "verified", list(row.scopes)
+        except Exception:
+            logger.exception("attribution: key verify raised")
+            # Fall through to claimed/none
 
     # 2. X-Contributor-Id: <handle>  (trust-me-bro signal)
     claimed = headers.get("x-contributor-id")
@@ -81,7 +94,11 @@ class AttributionMiddleware(BaseHTTPMiddleware):
         request: Request,
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
-        contributor_id, source, scopes = _extract(request.headers)
+        if _presented_keys(request.headers):
+            # Reads the database, so it runs beside the event loop, not on it.
+            contributor_id, source, scopes = await run_in_threadpool(_extract, request.headers)
+        else:
+            contributor_id, source, scopes = _extract(request.headers)
         request.state.contributor_id = contributor_id
         request.state.attribution_source = source
         request.state.contributor_scopes = scopes
@@ -89,7 +106,7 @@ class AttributionMiddleware(BaseHTTPMiddleware):
         response = await call_next(request)
 
         if contributor_id:
-            response.headers["X-Attributed-To"] = contributor_id
+            response.headers["X-Attributed-To"] = _header_text(contributor_id)
             response.headers["X-Attribution-Source"] = source or "none"
         else:
             response.headers["X-Attribution-Source"] = "none"

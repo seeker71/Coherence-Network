@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 225
+**Total files**: 226
 
 | File | Purpose |
 |---|---|
@@ -78,6 +78,7 @@
 | [contributor_keys_service.py](contributor_keys_service.py) | Contributor key management — Ed25519 keypairs for verifiable identity. |
 | [contributor_profile_service.py](contributor_profile_service.py) | Contributor Profile Service — what the system knows about a contributor. |
 | [contributor_recognition_service.py](contributor_recognition_service.py) | _no top-of-file purpose_ |
+| [contributor_registration_service.py](contributor_registration_service.py) | Who may hold a key for a contributor name, and how a first key is given. |
 | [contributor_service.py](contributor_service.py) | Contributor service — thin helpers used by auth_keys and other non-router code. |
 | [creations_importer.py](creations_importer.py) | Auto-import creations from a presence's known URLs. |
 | [cross_instance_identity_service.py](cross_instance_identity_service.py) | Cross-instance identity — recognition by shared pubkey, not central registry. |

@@ -94,17 +94,25 @@ export default function KeysPage() {
     try {
       const res = await fetch(`${api}/api/auth/keys`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: {
+          "content-type": "application/json",
+          // A name that already has a key gives another one to its holder.
+          ...(activeKey.trim() ? { Authorization: `Bearer ${activeKey.trim()}` } : {}),
+        },
         body: JSON.stringify({
           contributor_id: contributorId.trim(),
-          provider: "name",
-          provider_id: contributorId.trim(),
           label: label.trim() || null,
         }),
       });
       if (!res.ok) {
-        const text = await res.text();
-        throw new Error(`${res.status} ${res.statusText}: ${text || "mint failed"}`);
+        const answer = await res.json().catch(() => null);
+        throw new Error(
+          res.status === 409
+            ? `${contributorId.trim()} already has a key. Paste it below first, then mint another.`
+            : typeof answer?.detail === "string"
+              ? answer.detail
+              : `The key could not be made (${res.status}).`,
+        );
       }
       const body = (await res.json()) as MintResponse;
       setMintedOnce(body);
@@ -116,7 +124,7 @@ export default function KeysPage() {
     } finally {
       setMinting(false);
     }
-  }, [api, contributorId, label, persistActiveKey]);
+  }, [api, activeKey, contributorId, label, persistActiveKey]);
 
   // --- List -----------------------------------------------------------
   const list = useCallback(async () => {
@@ -208,6 +216,10 @@ export default function KeysPage() {
       {/* --- Mint panel --- */}
       <section className="rounded-2xl border border-border/40 bg-gradient-to-b from-card/60 to-card/30 p-6 space-y-4">
         <h2 className="text-lg font-medium">Mint a new key</h2>
+        <p className="text-sm text-muted-foreground">
+          Anyone can have one: choose a name nobody holds yet. For a name that
+          already has a key, use a browser signed in with it, or paste it below.
+        </p>
         <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] items-end">
           <label className="space-y-1">
             <span className="text-xs uppercase tracking-wider text-muted-foreground">

@@ -11,8 +11,10 @@ import respx
 from httpx import ASGITransport, AsyncClient
 from nacl.signing import SigningKey
 
+from app.core import pending
 from app.main import app
 from app.services import contributor_identity_service as identities
+from app.services import contributor_key_store as keys
 from app.services import identity_proof_service as proofs
 
 GIST = "0123456789abcdef0123456789abcdef"
@@ -33,8 +35,10 @@ def who() -> str:
 
 
 async def _post(path: str, **body) -> httpx.Response:
+    """Post as the contributor the body names."""
+    key = keys.mint(body["contributor_id"]).raw_key
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        return await client.post(path, json=body)
+        return await client.post(path, json=body, headers={"X-API-Key": key})
 
 
 async def _challenge(who: str, provider: str) -> dict:
@@ -72,7 +76,7 @@ async def test_echoing_the_challenge_proves_nothing(who, provider, provider_id) 
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("provider", ["email", "x", "name", "bitcoin", "unheard-of"])
+@pytest.mark.parametrize("provider", ["email", "x", "name", "bitcoin"])
 async def test_a_provider_without_a_check_is_refused(who, provider) -> None:
     answer = await _post("/api/auth/verify/challenge", contributor_id=who, provider=provider)
     assert answer.status_code == 422
@@ -178,8 +182,8 @@ async def test_a_challenge_is_bound_to_its_contributor_and_expires(who, monkeypa
     await _challenge(who + "-other", "solana")
     assert (await _prove(who + "-other", "solana", address, signature)).status_code == 400
 
-    now = proofs.time.monotonic()
-    monkeypatch.setattr(proofs.time, "monotonic", lambda: now + proofs.CHALLENGE_SECONDS + 5)
+    now = pending.time.monotonic()
+    monkeypatch.setattr(pending.time, "monotonic", lambda: now + proofs.CHALLENGE_SECONDS + 5)
     assert (await _prove(who, "solana", address, signature)).status_code == 400
     assert _verified(who) == []
 

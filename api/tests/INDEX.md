@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 186
+**Total files**: 187
 
 | File | Purpose |
 |---|---|
@@ -46,6 +46,7 @@
 | [test_contribution_flow.py](test_contribution_flow.py) | Tests for Contribution as Flow — resonance-weighted contribution scoring. |
 | [test_contributions.py](test_contributions.py) | Tests for the contributions-api spec (specs/contributions-api.md). |
 | [test_contributor_key_store.py](test_contributor_key_store.py) | DB-backed contributor API key store. |
+| [test_contributor_registration.py](test_contributor_registration.py) | Anyone gets a key for a free name; only its holder changes what is linked to it. |
 | [test_cross_instance_identity.py](test_cross_instance_identity.py) | Cross-instance identity — recognition by shared pubkey, not central registry. |
 | [test_cursor_fact_report_routing.py](test_cursor_fact_report_routing.py) | _no top-of-file purpose_ |
 | [test_db_contention_probe.py](test_db_contention_probe.py) | Stone: the DB write-lane contention leading-indicator (2026-07-02). |

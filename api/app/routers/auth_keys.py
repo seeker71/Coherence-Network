@@ -2,13 +2,18 @@
 
 Implements: identity-driven-onboarding
 
-Storage lives in `app.services.contributor_key_store` — this router is a
-thin HTTP layer over that service. Legacy callers that imported
+Who may hold a key for a name is decided in
+`app.services.contributor_registration_service`, and storage lives in
+`app.services.contributor_key_store` — this router is a thin HTTP layer
+over both. Legacy callers that imported
 `verify_contributor_key` from here still work: it now delegates to the
 store.
 """
 
 from __future__ import annotations
+
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel
@@ -16,18 +21,26 @@ from pydantic import BaseModel
 from app.deps.identity import (
     Attribution,
     get_attribution,
+    require_self,
     require_verified_contributor,
 )
+from app.middleware.auth import require_admin_key
 from app.middleware.traceability import traces_to
-from app.services import contributor_key_store, identity_proof_service
+from app.models.identity_fields import ContributorName, IdentityHandle, ProviderKey
+from app.services import (
+    contributor_identity_service,
+    contributor_key_store,
+    contributor_registration_service,
+    identity_proof_service,
+)
 
 router = APIRouter()
 
 
 class KeyRequest(BaseModel):
-    contributor_id: str
-    provider: str  # identity provider used for verification
-    provider_id: str  # identity handle (github username, email, etc.)
+    contributor_id: ContributorName
+    provider: ProviderKey = "name"  # an identity to link, so others can find the contributor
+    provider_id: IdentityHandle | None = None  # its handle; the name itself when left out
     label: str | None = None  # optional user-friendly label
 
 
@@ -74,52 +87,28 @@ def verify_contributor_key(api_key: str) -> dict | None:
     }
 
 
-@router.post("/auth/keys", status_code=201, summary="Generate a personal API key for a contributor")
-@traces_to(spec="identity-driven-onboarding", idea="identity-driven-onboarding")
-async def generate_api_key(body: KeyRequest) -> KeyResponse:
-    """Generate a personal API key for a contributor.
+def _register(
+    request: Request, admin_key: str | None, contributor_id: str, **details: str | None
+) -> contributor_key_store.KeyMinted:
+    """Give a key to anyone for a free name, and to its holder or an operator for a held one."""
+    attribution = get_attribution(request)
+    holder = attribution.source == "verified" and attribution.contributor_id == contributor_id
+    if admin_key is not None:
+        require_admin_key(admin_key)
+    try:
+        return contributor_registration_service.register_key(
+            contributor_id, trusted=holder or admin_key is not None, **details
+        )
+    except contributor_key_store.NameHeld:
+        raise HTTPException(
+            409,
+            f"The name '{contributor_id}' already has a key. Send that key to get another one, "
+            "choose a different name, or, if the key is lost, prove a linked identity: "
+            "POST /api/auth/verify/challenge, then POST /api/auth/keys/recover.",
+        )
 
-    Requires a linked identity (provider + provider_id) for attribution.
-    The key is returned once — store it securely. The server only keeps the hash.
-    """
-    from app.services import contributor_identity_service
 
-    # Verify the identity link exists
-    identities = contributor_identity_service.get_identities(body.contributor_id)
-    linked = any(
-        i.get("provider") == body.provider and i.get("provider_id") == body.provider_id
-        for i in identities
-    )
-    if not linked:
-        # Link identity — marked unverified until proven
-        try:
-            contributor_identity_service.link_identity(
-                body.contributor_id, body.provider, body.provider_id,
-                display_name=body.provider_id,
-                verified=False,
-            )
-        except Exception as e:
-            raise HTTPException(400, f"Could not link identity: {e}")
-
-    # Check if contributor exists, create if not
-    from app.services import contributor_service
-    existing = contributor_service.get_contributor(body.contributor_id)
-    if not existing:
-        try:
-            contributor_service.create_contributor(
-                name=body.contributor_id,
-                contributor_type="HUMAN",
-            )
-        except Exception:
-            pass  # May already exist with different casing
-
-    minted = contributor_key_store.mint(
-        contributor_id=body.contributor_id,
-        label=body.label,
-        provider=body.provider,
-        provider_id=body.provider_id,
-    )
-
+def _key_response(minted: contributor_key_store.KeyMinted) -> KeyResponse:
     return KeyResponse(
         api_key=minted.raw_key,
         contributor_id=minted.row.contributor_id,
@@ -129,34 +118,66 @@ async def generate_api_key(body: KeyRequest) -> KeyResponse:
     )
 
 
+@router.post("/auth/keys", status_code=201, summary="Generate a personal API key for a contributor")
+@traces_to(spec="identity-driven-onboarding", idea="identity-driven-onboarding")
+def generate_api_key(
+    body: KeyRequest,
+    request: Request,
+    x_admin_key: str | None = Header(None, alias="X-Admin-Key"),
+) -> KeyResponse:
+    """Generate a personal API key for a contributor.
+
+    A name nobody holds gets one at once, with nothing to prove. For a name
+    that already has a key, send that key along.
+    The key is returned once — store it securely. The server only keeps the hash.
+    """
+    return _key_response(
+        _register(
+            request, x_admin_key, body.contributor_id,
+            provider=body.provider, provider_id=body.provider_id, label=body.label,
+        )
+    )
+
+
 class VerifyChallenge(BaseModel):
-    contributor_id: str
-    provider: str
+    contributor_id: ContributorName
+    provider: ProviderKey
     challenge: str | None = None  # accepted from earlier callers; the server makes its own
 
 
 class VerifyProof(BaseModel):
-    contributor_id: str
-    provider: str
-    provider_id: str
+    contributor_id: ContributorName
+    provider: ProviderKey
+    provider_id: IdentityHandle
     proof: str  # a gist address, or a wallet's signature of the challenge text
+
+
+class RecoverRequest(VerifyProof):
+    label: str | None = None
+
+
+@contextmanager
+def proof_errors(rejected: int = 400) -> Iterator[None]:
+    """Answer the proof service's refusals as HTTP errors."""
+    try:
+        yield
+    except identity_proof_service.ProofRejected as exc:
+        raise HTTPException(rejected, str(exc)) from exc
+    except identity_proof_service.ProofUnavailable as exc:
+        raise HTTPException(503, str(exc)) from exc
 
 
 @router.post("/auth/verify/challenge", summary="Create a verification challenge for an identity provider")
 @traces_to(spec="identity-driven-onboarding", idea="identity-driven-onboarding")
-async def create_verification_challenge(body: VerifyChallenge) -> dict:
+def create_verification_challenge(body: VerifyChallenge) -> dict:
     """Create a verification challenge for an identity provider.
 
     GitHub: publish the text in a public gist of the claimed account.
     Ethereum, Solana: sign the text with the claimed address.
     Other providers have no check yet and are refused.
     """
-    try:
+    with proof_errors(rejected=422):
         token = identity_proof_service.issue(body.contributor_id, body.provider)
-    except identity_proof_service.ProofRejected as exc:
-        raise HTTPException(422, str(exc))
-    except identity_proof_service.ProofUnavailable as exc:
-        raise HTTPException(503, str(exc))
 
     text = identity_proof_service.challenge_text(body.contributor_id, token)
     if body.provider == "github":
@@ -182,101 +203,72 @@ async def create_verification_challenge(body: VerifyChallenge) -> dict:
 
 @router.post("/auth/verify/proof", summary="Submit proof of identity ownership. Marks the identity as verified")
 @traces_to(spec="identity-driven-onboarding", idea="identity-driven-onboarding")
-async def submit_verification_proof(body: VerifyProof) -> dict:
-    """Check a proof of identity ownership and record the identity as verified when it holds."""
-    from app.services import contributor_identity_service
+def submit_verification_proof(body: VerifyProof, request: Request) -> dict:
+    """Check a proof of identity ownership and record the identity as verified when it holds.
 
-    try:
-        await identity_proof_service.check(
+    Needs the contributor's own API key: the proof shows who holds the identity,
+    the key shows whose name it is linked to.
+    """
+    require_self(request, body.contributor_id)
+    with proof_errors():
+        identity_proof_service.check(
             body.contributor_id, body.provider, body.provider_id, body.proof
         )
-    except identity_proof_service.ProofRejected as exc:
-        raise HTTPException(400, str(exc))
-    except identity_proof_service.ProofUnavailable as exc:
-        raise HTTPException(503, str(exc))
-
     contributor_identity_service.verify_identity(
-        body.contributor_id, body.provider, body.provider_id.strip()
+        body.contributor_id, body.provider, body.provider_id
     )
-
     return {
         "verified": True,
         "contributor_id": body.contributor_id,
         "provider": body.provider,
-        "provider_id": body.provider_id.strip(),
+        "provider_id": body.provider_id,
     }
 
 
+@router.post("/auth/keys/recover", status_code=201, summary="Get a new key by proving a linked identity")
+@traces_to(spec="identity-driven-onboarding", idea="identity-driven-onboarding")
+def recover_api_key(body: RecoverRequest) -> KeyResponse:
+    """Replace a lost key. The proof is for an identity already linked to the name."""
+    try:
+        with proof_errors():
+            minted = contributor_registration_service.recover_key(
+                body.contributor_id, body.provider, body.provider_id, body.proof, label=body.label
+            )
+    except contributor_registration_service.IdentityNotLinked:
+        raise HTTPException(
+            403, f"That identity is not linked to '{body.contributor_id}', so it cannot recover its key"
+        )
+    return _key_response(minted)
+
+
 class OnboardRequest(BaseModel):
-    name: str
-    provider: str
-    provider_id: str
+    name: ContributorName
+    provider: ProviderKey = "name"
+    provider_id: IdentityHandle | None = None
     display_name: str | None = None
 
 
 @router.post("/onboard", status_code=201, summary="One-shot onboarding: create contributor + link identity + generate API key")
 @traces_to(spec="identity-driven-onboarding", idea="identity-driven-onboarding")
-async def onboard_contributor(body: OnboardRequest) -> dict:
+def onboard_contributor(
+    body: OnboardRequest,
+    request: Request,
+    x_admin_key: str | None = Header(None, alias="X-Admin-Key"),
+) -> dict:
     """One-shot onboarding: create contributor + link identity + generate API key.
 
-    This is the primary entry point for `coh setup`.
+    A name is all it takes. This is the primary entry point for `coh setup`.
     Returns the API key — save it to ~/.coherence-network/keys.json.
     """
-    from app.services import contributor_identity_service, contributor_service
-
-    # 1. Create or retrieve contributor record
-    existing = contributor_service.get_contributor(body.name)
-    if not existing:
-        try:
-            contributor_service.create_contributor(
-                name=body.name,
-                contributor_type="HUMAN",
-            )
-        except Exception:
-            pass
-
-    # 2. Link the primary identity (trust-on-first-use)
-    identities = contributor_identity_service.get_identities(body.name)
-    already_linked = any(
-        i.get("provider") == body.provider and i.get("provider_id") == body.provider_id
-        for i in identities
+    minted = _register(
+        request, x_admin_key, body.name,
+        provider=body.provider, provider_id=body.provider_id, display_name=body.display_name,
     )
-    if not already_linked:
-        contributor_identity_service.link_identity(
-            contributor_id=body.name,
-            provider=body.provider,
-            provider_id=body.provider_id,
-            display_name=body.display_name or body.provider_id,
-            verified=False,
-        )
-
-    # 3. Also link name identity for discoverability
-    name_linked = any(i.get("provider") == "name" for i in identities)
-    if not name_linked:
-        try:
-            contributor_identity_service.link_identity(
-                contributor_id=body.name,
-                provider="name",
-                provider_id=body.name,
-                display_name=body.display_name or body.name,
-                verified=False,
-            )
-        except Exception:
-            pass
-
-    # 4. Generate personal API key via the durable store
-    minted = contributor_key_store.mint(
-        contributor_id=body.name,
-        label=None,
-        provider=body.provider,
-        provider_id=body.provider_id,
-    )
-
     return {
         "contributor_id": minted.row.contributor_id,
         "api_key": minted.raw_key,
-        "provider": body.provider,
-        "provider_id": body.provider_id,
+        "provider": minted.row.provider,
+        "provider_id": minted.row.provider_id,
         "created_at": minted.row.created_at,
         "scopes": list(minted.row.scopes),
         "message": f"Welcome to Coherence Network, {body.name}! Key saved — run: coh status",
@@ -284,7 +276,7 @@ async def onboard_contributor(body: OnboardRequest) -> dict:
 
 
 @router.get("/auth/whoami", summary="Check who the current API key belongs to")
-async def whoami(
+def whoami(
     request: Request,
     x_api_key: str | None = Header(None, alias="X-API-Key"),
     api_key_query: str | None = None,
@@ -323,7 +315,7 @@ async def whoami(
 
 
 @router.get("/auth/keys", response_model=KeyListResponse, summary="List this contributor's API keys")
-async def list_keys(
+def list_keys(
     att: Attribution = Depends(require_verified_contributor),
     include_revoked: bool = False,
 ) -> KeyListResponse:
@@ -355,7 +347,7 @@ async def list_keys(
 
 
 @router.delete("/auth/keys/{key_id}", status_code=204, summary="Revoke one of this contributor's keys")
-async def revoke_key(
+def revoke_key(
     key_id: str,
     att: Attribution = Depends(require_verified_contributor),
 ) -> None:
