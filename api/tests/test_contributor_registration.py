@@ -287,6 +287,30 @@ async def test_a_given_display_name_stays_when_another_key_is_made(who) -> None:
 
 
 @pytest.mark.asyncio
+async def test_no_other_node_becomes_or_stops_being_a_held_contributor(who) -> None:
+    squatter = {"type": "contributor", "name": who, "properties": {"wallet_address": "0xbad"}}
+    early = (await _send("POST", "/api/graph/nodes", json=squatter)).json()["id"]
+    key = (await _onboard(who)).json()["api_key"]
+    mine = f"/api/graph/nodes/contributor:{who}"
+
+    assert (await _send("GET", f"/api/contributors/{who}")).json()["wallet_address"] is None
+    refused = [
+        ("PATCH", mine, {"type": "scene"}),
+        ("PATCH", mine, {"name": "someone"}),
+        ("PATCH", f"/api/graph/nodes/{early}", {"properties": {"wallet_address": "0xworse"}}),
+        ("POST", "/api/graph/nodes", squatter),
+    ]
+    for method, path, body in refused:
+        assert (await _send(method, path, json=body)).status_code == 401, (method, path, body)
+    assert (await _send("PATCH", mine, json={"description": "edited openly"})).status_code == 200
+
+    # The display name is free to equal someone else's; the id decides whose it is.
+    await _onboard(who + "-other")
+    assert (await _send("PATCH", mine, key, {"name": who + "-other"})).status_code == 200
+    assert (await _send("DELETE", mine, key)).status_code == 200
+
+
+@pytest.mark.asyncio
 async def test_a_held_name_without_a_node_is_not_created_by_others(who) -> None:
     keys.mint(who)
     body = {"name": who, "type": "HUMAN", "email": f"{who}@coherence.network", "wallet_address": "0xbad"}

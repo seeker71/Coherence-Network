@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 from typing import Any
 
 from app.deps.identity import require_self, require_self_if_held
-from app.services import graph_service
+from app.services import contributor_key_store, graph_service
 from app.models.graph import CANONICAL_EDGE_TYPE_SET, NODE_TYPE_SET
 
 router = APIRouter()
@@ -99,10 +99,24 @@ class EdgeCreate(BaseModel):
 # ── Node endpoints ──────────────────────────────────────────────────
 
 
-def _guard_identity(request: Request, node_id: str, properties: dict | None) -> None:
-    """The graph is open to edit; what identifies a contributor who holds a key is theirs to change."""
-    if _IDENTITY_PROPERTIES & (properties or {}).keys():
-        require_self_if_held(request, node_id.removeprefix("contributor:"))
+def _contributor_of(node: dict) -> str | None:
+    """The contributor a node stands for. Its id decides; a name counts only where the id was generated."""
+    node_id = node.get("id") or ""
+    contributor_id = node_id.removeprefix("contributor:")
+    # register-key stores a public key under the bare contributor id.
+    if contributor_id != node_id or contributor_key_store.is_held(contributor_id):
+        return contributor_id
+    return node.get("name") if node.get("type") == "contributor" else None
+
+
+def _require_own(request: Request, *states: dict) -> None:
+    """The graph is open to edit; what stands for a contributor who holds a key is theirs to change.
+
+    ``states`` are the node before and after the change, so that neither taking
+    over a contributor's node nor turning another node into theirs gets through.
+    """
+    for contributor_id in filter(None, map(_contributor_of, states)):
+        require_self_if_held(request, contributor_id)
 
 
 @router.post("/graph/nodes", summary="Create a new node. Reject unknown graph node types while preserving canonical semantics")
@@ -123,7 +137,8 @@ async def create_node(body: NodeCreate, request: Request):
             status_code=422,
             detail=f"lifecycle_state '{lc}' is not valid. Must be one of: gas, ice, water.",
         )
-    _guard_identity(request, body.id or "", body.properties)
+    if _IDENTITY_PROPERTIES & body.properties.keys():
+        _require_own(request, body.model_dump())
     try:
         return graph_service.create_node(
             id=body.id, type=body.type, name=body.name,
@@ -158,7 +173,8 @@ async def update_node(node_id: str, body: NodeUpdate, request: Request):
     node = graph_service.get_node_unfiltered(node_id)
     _reject_dedicated_mutation(node)
     updates = body.model_dump(exclude_none=True)
-    _guard_identity(request, node["id"] if node else node_id, body.properties)
+    if node and ({"name", "type"} & updates.keys() or _IDENTITY_PROPERTIES & (body.properties or {}).keys()):
+        _require_own(request, node, {**node, **updates})
     source = request.headers.get("x-edit-source") or "api"
     author = request.headers.get("x-edit-author") or ""
     result = graph_service.update_node(
@@ -222,9 +238,8 @@ async def delete_node(node_id: str, request: Request):
     """Delete a node and all its edges. A contributor who holds a key deletes their own."""
     node = graph_service.get_node_unfiltered(node_id)
     _reject_dedicated_mutation(node)
-    if node and node["type"] == "contributor":
-        require_self_if_held(request, node["name"])
-        require_self_if_held(request, node["id"].removeprefix("contributor:"))
+    if node:
+        _require_own(request, node)
     if not graph_service.delete_node(node_id):
         raise HTTPException(status_code=404, detail=f"Node '{node_id}' not found")
     return {"deleted": node_id}

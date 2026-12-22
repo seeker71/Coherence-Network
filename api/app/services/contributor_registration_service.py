@@ -14,6 +14,7 @@ from app.services import (
     contributor_identity_service,
     contributor_key_store,
     contributor_service,
+    graph_service,
 )
 from app.services.contributor_key_store import KeyMinted
 
@@ -87,5 +88,6 @@ def recover_key(
 
 
 def _record_contributor(contributor_id: str) -> None:
-    if contributor_service.get_contributor(contributor_id) is None:
+    # By id: a contributor with the same display name can be someone else.
+    if graph_service.get_node(f"contributor:{contributor_id}") is None:
         contributor_service.create_contributor(name=contributor_id)

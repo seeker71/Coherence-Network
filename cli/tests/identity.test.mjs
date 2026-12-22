@@ -153,6 +153,22 @@ test("a key stored without a name is asked whose it is", async (t) => {
   assert.equal(carols.sent("POST /api/onboard").length, 0);
 });
 
+test("no work goes out under a held name with a key the API does not know", async (t) => {
+  for (const [whoami, reason] of [
+    [() => [200, { authenticated: false }], /already has a key, which is not stored here/],
+    [() => [503, {}], /Try again later/],
+  ]) {
+    const { coh, sent } = await world(t, {
+      "GET /api/auth/whoami": whoami,
+      "POST /api/onboard": () => [409, { detail: "held" }],
+    }, { keys: { api_key: "stale" }, config: { contributor_id: "bob" } });
+    const { code, output } = await coh(["stake", "i", "5"]);
+    assert.equal(code, 1);
+    assert.match(output, reason);
+    assert.equal(sent("POST /api/ideas/i/stake").length, 0);
+  }
+});
+
 test("validation refusals are printed in words", async (t) => {
   const refusal = () => [422, { detail: [{ loc: ["body", "provider"], msg: "Value error, unsupported provider 'twitter'" }] }];
   const { coh } = await world(t, { "POST /api/identity/link": refusal, "POST /api/onboard": refusal }, {

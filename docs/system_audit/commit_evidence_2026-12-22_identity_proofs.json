@@ -174,7 +174,7 @@
   },
   "local_validation": {
     "status": "pass",
-    "summary": "60 identity and registration tests, 45 key, attribution and CLI-flow tests, 174 web tests and 9 CLI tests pass; the web type check is clean. On a throwaway PostgreSQL 14, 25 rounds of 8 simultaneous callers left one link and one first key each. The CLI ran against a local API: register, link, verify with a Solana signature, lose the key, recover it; holding the published proof without the secret was refused. GitHub's answers were stand-ins.",
+    "summary": "79 identity, registration, key and attribution tests, 18 CLI-flow tests, 174 web tests and 10 CLI tests pass; the web type check is clean. On a throwaway PostgreSQL 14, 25 rounds of 8 simultaneous callers left one link and one first key each. The CLI ran against a local API: register, link, verify with a Solana signature, lose the key, recover it; holding the published proof without the secret was refused. GitHub's answers were stand-ins.",
     "commands": [
       "cd api && python -m pytest -q tests/test_identity_proofs.py tests/test_contributor_registration.py tests/test_auth_keys_api.py tests/test_attribution_middleware.py tests/test_cross_instance_identity.py tests/test_flow_cli.py",
       "cd web && npx vitest run && npx tsc --noEmit",

@@ -89,7 +89,9 @@ export async function ensureIdentity() {
   if (unattributed) {
     const caller = await get("/api/auth/whoami");
     if (caller?.source === "verified") return sameContributor(caller.contributor_id, configured);
-    if (configured) return configured; // an operator's key belongs to no single contributor
+    if (!caller) throw new Error("Could not ask the API whose key this is. Try again later.");
+    // An operator's key belongs to no single contributor. Any other key is not known there.
+    if (caller.source === "operator" && configured) return configured;
   }
   if (!configured) return stdin.isTTY ? welcome() : registerDetected();
   if (!getContributorRecord(configured)) {
