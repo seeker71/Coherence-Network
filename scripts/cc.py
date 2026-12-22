@@ -48,19 +48,20 @@ from pathlib import Path
 import httpx
 
 CONFIG_PATH = Path.home() / ".coherence-network" / "config.json"
+KEYS_PATH = CONFIG_PATH.with_name("keys.json")
 API_BASE = "https://api.coherencycoin.com"
 API_KEY = "dev-key"
 
 _client = httpx.Client(timeout=30.0, headers={"X-Api-Key": API_KEY})
 
 
-def _api(method: str, path: str, body: dict | None = None) -> dict | list | None:
+def _api(method: str, path: str, body: dict | None = None, headers: dict | None = None) -> dict | list | None:
     url = f"{API_BASE}{path}"
     try:
         if method == "GET":
             r = _client.get(url)
         elif method == "POST":
-            r = _client.post(url, json=body)
+            r = _client.post(url, json=body, headers=headers)
         elif method == "PATCH":
             r = _client.patch(url, json=body)
         else:
@@ -92,6 +93,17 @@ def _resolve_contributor_id(cli_arg: str | None) -> str:
     except (OSError, json.JSONDecodeError, TypeError, AttributeError):
         pass
     return "anonymous"
+
+
+def _contributor_key(contributor_id: str) -> str | None:
+    """The API key that `coh` stored for this contributor."""
+    try:
+        keys = json.loads(KEYS_PATH.read_text(encoding="utf-8"))
+        in_use = keys.get("contributor_id") == contributor_id
+        record = keys if in_use else keys["contributors"][contributor_id]
+        return record["api_key"]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
 
 
 # ── Commands ──────────────────────────────────────────────────────────
@@ -937,9 +949,14 @@ def cmd_keygen(_args):
 
 
 def cmd_register_key(args):
-    """Register a public key for a contributor."""
+    """Register a public key for a contributor, with that contributor's own API key."""
+    api_key = _contributor_key(args.contributor_id)
+    if not api_key:
+        print(f"No API key for {args.contributor_id} in {KEYS_PATH}. "
+              f"Get one: coh identity set {args.contributor_id}", file=sys.stderr)
+        sys.exit(1)
     data = _api("POST", f"/api/contributors/{args.contributor_id}/register-key",
-                {"public_key_hex": args.public_key_hex})
+                {"public_key_hex": args.public_key_hex}, headers={"X-Api-Key": api_key})
     if not data:
         print("Failed to register key", file=sys.stderr)
         return

@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 48
+**Total files**: 49
 
 | File | Purpose |
 |---|---|
@@ -38,6 +38,7 @@
 | [graph.py](graph.py) | Universal Node + Edge data model. |
 | [graph_health.py](graph_health.py) | Pydantic models for graph health (fractal-self-balance / spec-172). |
 | [idea.py](idea.py) | Idea portfolio models for federated prioritization. |
+| [identity_fields.py](identity_fields.py) | Request field types shared by the identity and key routes. |
 | [import_stack.py](import_stack.py) | Import stack models — spec 022. |
 | [lens_translation.py](lens_translation.py) | Pydantic models for worldview lens registry and translations (spec-181). |
 | [memory.py](memory.py) | Models for the agent-memory-system spec. |

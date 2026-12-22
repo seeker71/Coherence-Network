@@ -5,8 +5,9 @@
 // the cookie server-side and translates it into X-API-Key + Authorization
 // for upstream FastAPI; the raw key never touches the browser bundle.
 import { cookies } from "next/headers";
-import Link from "next/link";
 
+import { NAME_COOKIE } from "@/lib/contributor-session";
+import { SignOut } from "./_components/SignOut";
 import { WelcomeForm } from "./_components/WelcomeForm";
 
 export const metadata = {
@@ -16,7 +17,7 @@ export const metadata = {
 
 export default async function WelcomePage() {
   const cookieStore = await cookies();
-  const existingName = cookieStore.get("coh_contributor_name")?.value || "";
+  const existingName = cookieStore.get(NAME_COOKIE)?.value || "";
 
   return (
     <main className="max-w-xl mx-auto px-6 py-12 space-y-8">
@@ -34,12 +35,9 @@ export default async function WelcomePage() {
             You are here as <span className="font-medium">{existingName}</span>.
           </p>
           <p className="text-sm text-muted-foreground">
-            If you would like to be known by a different name, you can name yourself again below. To step out of this browser, use
-            <Link href="/session/logout" className="underline ml-1">
-              sign out
-            </Link>
-            .
+            If you would like to be known by a different name, you can name yourself again below.
           </p>
+          <SignOut key={existingName} name={existingName} />
         </section>
       ) : null}
 

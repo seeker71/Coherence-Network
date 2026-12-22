@@ -8,7 +8,6 @@
 
 import { post } from "../api.mjs";
 import { ensureIdentity } from "../identity.mjs";
-import { getContributorId } from "../config.mjs";
 
 function parseFlags(args) {
   const flags = {};
@@ -24,10 +23,10 @@ function parseFlags(args) {
 export async function contribute(args = []) {
   const flags = parseFlags(args);
   const hasFlags = flags.type || flags.cc || flags.idea || flags.desc;
+  const contributor = await ensureIdentity();
 
   if (hasFlags) {
     // Non-interactive mode (for agents and scripts)
-    const contributor = getContributorId() || "anonymous";
     const type = flags.type || "other";
     const amount = flags.cc || 1.0;
     const ideaId = flags.idea || undefined;
@@ -51,7 +50,6 @@ export async function contribute(args = []) {
   }
 
   // Interactive mode
-  const contributor = await ensureIdentity();
   const { createInterface } = await import("node:readline/promises");
   const { stdin, stdout } = await import("node:process");
   const rl = createInterface({ input: stdin, output: stdout });

@@ -2,14 +2,13 @@
  * Interactive onboarding: coh setup
  *
  * Guides a new contributor through identity + API key setup.
- * Non-interactive mode: coh setup --name <name> --provider <p> --id <id>
+ * Non-interactive mode: coh setup --name <name> [--provider <p> --id <id>]
  */
 
-import { post } from "../api.mjs";
 import { join } from "node:path";
-import { homedir } from "node:os";
 import { createInterface } from "node:readline";
-import { loadKeys, saveKeys, saveConfig, CONFIG_DIR } from "../config.mjs";
+import { getContributorId, getContributorRecord, CONFIG_DIR } from "../config.mjs";
+import { registerContributor } from "../identity.mjs";
 
 const KEYS_FILE = join(CONFIG_DIR, "keys.json");
 
@@ -21,8 +20,8 @@ export async function setup(args) {
   const force = args.includes("--force") || args.includes("--reset");
 
   // Check if already set up
-  const keys = loadKeys();
-  if (keys.api_key && keys.contributor_id && !force) {
+  const keys = getContributorRecord(getContributorId());
+  if (keys && !force) {
     console.log(`\n\x1b[32m✓\x1b[0m Already set up as \x1b[1m${keys.contributor_id}\x1b[0m`);
     console.log(`  API key: ${keys.api_key.slice(0, 12)}...`);
     if (keys.provider) console.log(`  Provider: ${keys.provider}:${keys.provider_id}`);
@@ -35,10 +34,10 @@ export async function setup(args) {
   const providerIdx = args.indexOf("--provider");
   const idIdx = args.indexOf("--id");
 
-  if (nameIdx >= 0 && providerIdx >= 0 && idIdx >= 0) {
+  if (nameIdx >= 0 && (providerIdx >= 0) === (idIdx >= 0)) {
     const name = args[nameIdx + 1];
-    const provider = args[providerIdx + 1];
-    const providerId = args[idIdx + 1];
+    const provider = providerIdx >= 0 ? args[providerIdx + 1] : undefined;
+    const providerId = idIdx >= 0 ? args[idIdx + 1] : undefined;
     return await completeSetup(name, provider, providerId);
   }
 
@@ -78,37 +77,21 @@ Everything you create, contribute, and invest will be attributed to you.
 }
 
 async function completeSetup(name, provider, providerId) {
-  console.log(`\n  Setting up \x1b[1m${name}\x1b[0m with ${provider}:${providerId}...`);
+  console.log(`\n  Setting up \x1b[1m${name}\x1b[0m...`);
 
   // One-shot onboard: create contributor + link identity + generate key
-  const result = await post("/api/onboard", {
-    name,
-    provider,
-    provider_id: providerId,
-    display_name: name,
-  });
-
-  if (!result || !result.api_key) {
-    console.log(`\x1b[31m✗\x1b[0m Setup failed: ${JSON.stringify(result)}`);
+  const result = await registerContributor(name, provider, providerId);
+  if (result.failure) {
+    console.error(`\x1b[31m✗\x1b[0m ${result.message}`);
+    process.exitCode = 1;
     return;
   }
-
-  // Save API key to keys.json and contributor_id to config.json
-  saveKeys({
-    contributor_id: name,
-    api_key: result.api_key,
-    provider,
-    provider_id: providerId,
-    created_at: result.created_at,
-    scopes: result.scopes,
-  });
-  saveConfig({ contributor_id: name });
 
   console.log(`
 \x1b[32m✓\x1b[0m Setup complete!
 
-  Contributor: \x1b[1m${name}\x1b[0m
-  Identity:    ${provider}:${providerId}
+  Contributor: \x1b[1m${result.contributor_id}\x1b[0m
+  Identity:    ${result.provider}:${result.provider_id}
   API key:     ${result.api_key.slice(0, 20)}...
   Saved to:    ${KEYS_FILE}
 

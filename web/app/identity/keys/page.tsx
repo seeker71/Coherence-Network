@@ -3,14 +3,17 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
+import { KeyShownOnce } from "@/components/identity/SpareKey";
 import { getApiBase } from "@/lib/api";
+import { errorText } from "@/lib/error-text";
 
 /**
  * /identity/keys — mint, list, and revoke personal API keys.
  *
- * This is a power-user / operator surface. It deliberately does not try
- * to own "who is logged in" for the whole web app — there is no session
- * state yet and keys are paste-driven.
+ * This is a power-user / operator surface, for whichever key is pasted here.
+ * It leaves the browser's contributor session (/welcome) as it is. That
+ * session's key rides along in an httpOnly cookie, so a signed-in contributor
+ * can mint another key for their own name without pasting one.
  *
  * Two panels:
  *
@@ -92,19 +95,29 @@ export default function KeysPage() {
     setMintError(null);
     setMintedOnce(null);
     try {
-      const res = await fetch(`${api}/api/auth/keys`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          contributor_id: contributorId.trim(),
-          provider: "name",
-          provider_id: contributorId.trim(),
-          label: label.trim() || null,
-        }),
-      });
+      const ask = (key: string) =>
+        fetch(`${api}/api/auth/keys`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            ...(key ? { Authorization: `Bearer ${key}` } : {}),
+          },
+          body: JSON.stringify({
+            contributor_id: contributorId.trim(),
+            label: label.trim() || null,
+          }),
+        });
+      // A name that already has a key gives another one to its holder. The key
+      // pasted here may be another name's; the browser's session is asked then.
+      const pasted = activeKey.trim();
+      let res = await ask(pasted);
+      if (res.status === 409 && pasted) res = await ask("");
       if (!res.ok) {
-        const text = await res.text();
-        throw new Error(`${res.status} ${res.statusText}: ${text || "mint failed"}`);
+        throw new Error(
+          res.status === 409
+            ? `${contributorId.trim()} already has a key. Paste it below first, then mint another.`
+            : await errorText(res, `The key could not be made (${res.status}).`),
+        );
       }
       const body = (await res.json()) as MintResponse;
       setMintedOnce(body);
@@ -116,7 +129,7 @@ export default function KeysPage() {
     } finally {
       setMinting(false);
     }
-  }, [api, contributorId, label, persistActiveKey]);
+  }, [api, activeKey, contributorId, label, persistActiveKey]);
 
   // --- List -----------------------------------------------------------
   const list = useCallback(async () => {
@@ -135,8 +148,7 @@ export default function KeysPage() {
         throw new Error("Key was rejected. It may be revoked or not yet minted.");
       }
       if (!res.ok) {
-        const text = await res.text();
-        throw new Error(`${res.status} ${res.statusText}: ${text || "list failed"}`);
+        throw new Error(await errorText(res, `${res.status}: list failed`));
       }
       const body = (await res.json()) as { keys: KeyListItem[] };
       setKeys(body.keys);
@@ -159,8 +171,7 @@ export default function KeysPage() {
           headers: { Authorization: `Bearer ${activeKey.trim()}` },
         });
         if (res.status !== 204 && !res.ok) {
-          const text = await res.text();
-          throw new Error(`${res.status} ${res.statusText}: ${text || "revoke failed"}`);
+          throw new Error(await errorText(res, `${res.status}: revoke failed`));
         }
         // Refresh the list.
         await list();
@@ -170,14 +181,6 @@ export default function KeysPage() {
     },
     [api, activeKey, list],
   );
-
-  const copyToClipboard = useCallback(async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      // Best effort only.
-    }
-  }, []);
 
   return (
     <main className="min-h-screen px-4 sm:px-6 lg:px-8 py-8 max-w-4xl mx-auto space-y-8">
@@ -208,6 +211,10 @@ export default function KeysPage() {
       {/* --- Mint panel --- */}
       <section className="rounded-2xl border border-border/40 bg-gradient-to-b from-card/60 to-card/30 p-6 space-y-4">
         <h2 className="text-lg font-medium">Mint a new key</h2>
+        <p className="text-sm text-muted-foreground">
+          Anyone can have one: choose a name nobody holds yet. For a name that
+          already has a key, use a browser signed in with it, or paste it below.
+        </p>
         <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] items-end">
           <label className="space-y-1">
             <span className="text-xs uppercase tracking-wider text-muted-foreground">
@@ -247,20 +254,7 @@ export default function KeysPage() {
 
         {mintedOnce && (
           <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-4 space-y-2">
-            <p className="text-xs uppercase tracking-wider text-amber-300">
-              Save this now — this is the only time you will see it
-            </p>
-            <div className="flex items-center gap-2">
-              <code className="flex-1 font-mono text-xs bg-background/40 rounded-md px-3 py-2 break-all">
-                {mintedOnce.api_key}
-              </code>
-              <button
-                onClick={() => copyToClipboard(mintedOnce.api_key)}
-                className="rounded-lg border border-border/40 px-3 py-2 text-xs hover:bg-accent/60"
-              >
-                Copy
-              </button>
-            </div>
+            <KeyShownOnce apiKey={mintedOnce.api_key} />
             <p className="text-xs text-muted-foreground">
               Contributor: {mintedOnce.contributor_id} · Scopes:{" "}
               {mintedOnce.scopes.join(", ")}

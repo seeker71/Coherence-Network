@@ -8,6 +8,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import * as ed from "@noble/ed25519";
 
+import { SignInPrompt, useSignIn } from "@/components/identity/SignIn";
+import { signedInName } from "@/lib/contributor-sign-in";
+import { errorText } from "@/lib/error-text";
 import { readIdentity, CONTRIBUTOR_KEY } from "@/lib/identity";
 
 // @noble/ed25519 v3's async API (signAsync / getPublicKeyAsync) uses
@@ -139,26 +142,22 @@ export function MeAliasesClient({
   // After a fresh claim, the private key is held in component state and
   // shown ONCE. The user must acknowledge before we drop it.
   const [freshPrivateKey, setFreshPrivateKey] = useState<string>("");
-  const [busyClaim, setBusyClaim] = useState(false);
+  const session = useSignIn();
+  const { asContributor, busy } = session;
   const [error, setError] = useState<string>("");
 
   // Rotation: user pastes their old private key to authorize the swap.
   const [showRotate, setShowRotate] = useState(false);
   const [oldPrivateKey, setOldPrivateKey] = useState("");
-  const [busyRotate, setBusyRotate] = useState(false);
   const [rotateSuccess, setRotateSuccess] = useState(false);
 
-  // First mount: if no contributor_id was passed via ?contributor_id=, try
-  // to read it from localStorage so a logged-in visitor lands on their own
-  // page automatically.
+  // First mount: if no contributor_id was passed via ?contributor_id=, a
+  // visitor lands on their own page: the signed-in contributor, or the one
+  // this browser remembers.
   useEffect(() => {
     if (initialContributorId) return;
-    try {
-      const local = readIdentity();
-      if (local.contributorId) setContributorId(local.contributorId);
-    } catch {
-      /* ignore */
-    }
+    const own = signedInName() || readIdentity().contributorId;
+    if (own) setContributorId(own);
   }, [initialContributorId]);
 
   const loadAliases = useCallback(async (id: string) => {
@@ -202,15 +201,7 @@ export function MeAliasesClient({
     }
   }, [contributorId, loadAliases]);
 
-  const claim = useCallback(async () => {
-    setError("");
-    setRotateSuccess(false);
-    const id = contributorId.trim();
-    if (!id) {
-      setError(labels.contributorIdHelp);
-      return;
-    }
-    setBusyClaim(true);
+  const claim = useCallback(async (id: string) => {
     try {
       const privBytes = ed.utils.randomSecretKey();
       const pubBytes = await ed.getPublicKeyAsync(privBytes);
@@ -233,8 +224,7 @@ export function MeAliasesClient({
         }),
       });
       if (!res.ok) {
-        const text = await res.text();
-        throw new Error(`claim failed (${res.status}): ${text}`);
+        throw new Error(await errorText(res, `claim failed (${res.status})`));
       }
       // Remember on the device too — convenience for the next visit.
       try {
@@ -248,21 +238,11 @@ export function MeAliasesClient({
       await loadAliases(id);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setBusyClaim(false);
     }
-  }, [contributorId, labels.contributorIdHelp, loadAliases]);
+  }, [loadAliases]);
 
-  const rotate = useCallback(async () => {
-    setError("");
-    setRotateSuccess(false);
-    const id = contributorId.trim();
+  const rotate = useCallback(async (id: string) => {
     const oldPriv = oldPrivateKey.trim();
-    if (!id || !oldPriv || !pubkey) {
-      setError(labels.rotateOldKeyPlaceholder);
-      return;
-    }
-    setBusyRotate(true);
     try {
       // Recover the OLD pubkey from the supplied OLD private key — this is
       // also the implicit check that the user actually holds it.
@@ -303,8 +283,7 @@ export function MeAliasesClient({
         }),
       });
       if (!res.ok) {
-        const text = await res.text();
-        throw new Error(`rotation failed (${res.status}): ${text}`);
+        throw new Error(await errorText(res, `rotation failed (${res.status})`));
       }
       setPubkey(newPubHex);
       setFreshPrivateKey(newPrivHex);
@@ -314,16 +293,15 @@ export function MeAliasesClient({
       await loadAliases(id);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setBusyRotate(false);
     }
-  }, [
-    contributorId,
-    labels.rotateOldKeyPlaceholder,
-    loadAliases,
-    oldPrivateKey,
-    pubkey,
-  ]);
+  }, [loadAliases, oldPrivateKey, pubkey]);
+
+  /** Sign in as this contributor, then claim or rotate. */
+  const change = (act: (id: string) => Promise<void>) => {
+    setError("");
+    setRotateSuccess(false);
+    void asContributor(contributorId.trim(), act);
+  };
 
   const hasContributor = contributorId.trim().length > 0;
   const hasPubkey = pubkey.length > 0 || (aliases?.length ?? 0) > 0;
@@ -357,6 +335,8 @@ export function MeAliasesClient({
         </p>
       ) : null}
 
+      <SignInPrompt {...session} />
+
       {/* Pubkey + claim flow */}
       <section className="space-y-3">
         {!hasContributor ? null : loading && aliases === null ? (
@@ -380,11 +360,11 @@ export function MeAliasesClient({
             <p className="text-sm text-muted-foreground">{labels.noPubkey}</p>
             <button
               type="button"
-              onClick={claim}
-              disabled={busyClaim || !hasContributor}
+              onClick={() => change(claim)}
+              disabled={busy || !hasContributor}
               className="rounded-lg border border-amber-400/40 bg-amber-500/10 px-4 py-2 text-sm text-amber-200 hover:bg-amber-500/20 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
-              {busyClaim ? labels.generating : labels.generateClaim}
+              {busy ? labels.generating : labels.generateClaim}
             </button>
           </article>
         )}
@@ -487,11 +467,11 @@ export function MeAliasesClient({
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={rotate}
-                  disabled={busyRotate || !oldPrivateKey.trim()}
+                  onClick={() => change(rotate)}
+                  disabled={busy || !oldPrivateKey.trim() || !pubkey}
                   className="rounded-lg border border-amber-400/40 bg-amber-500/10 px-4 py-2 text-sm text-amber-200 hover:bg-amber-500/20 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
-                  {busyRotate ? labels.rotateInProgress : labels.rotateAction}
+                  {busy ? labels.rotateInProgress : labels.rotateAction}
                 </button>
                 <button
                   type="button"

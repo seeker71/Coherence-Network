@@ -1,25 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const CONTRIBUTOR_KEY_COOKIE = "coh_contributor_key";
-const CONTRIBUTOR_NAME_COOKIE = "coh_contributor_name";
+import { endSession, fromThisSite } from "@/lib/contributor-session";
 
-function clear(response: NextResponse): NextResponse {
-  for (const name of [CONTRIBUTOR_KEY_COOKIE, CONTRIBUTOR_NAME_COOKIE]) {
-    response.cookies.set({
-      name,
-      value: "",
-      httpOnly: name === CONTRIBUTOR_KEY_COOKIE,
-      path: "/",
-      maxAge: 0,
-    });
-  }
-  return response;
-}
-
-export async function POST(): Promise<NextResponse> {
-  return clear(NextResponse.json({ ok: true }));
-}
-
-export async function GET(request: NextRequest): Promise<NextResponse> {
-  return clear(NextResponse.redirect(new URL("/", request.nextUrl.origin), 303));
+/** Sign out. Only a POST, because browsers and Next.js follow links ahead of a click. */
+export async function POST(request: NextRequest): Promise<NextResponse> {
+  if (!fromThisSite(request)) return NextResponse.json({ error: "bad_request" }, { status: 403 });
+  return endSession(new NextResponse(null, { status: 303, headers: { Location: "/welcome" } }));
 }

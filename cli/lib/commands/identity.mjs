@@ -1,24 +1,22 @@
 /**
- * Identity commands: show, link, unlink, lookup, setup
+ * Identity commands: show, link, unlink, verify, recover, lookup, set, setup
  */
 
+import { createInterface } from "node:readline/promises";
+import { stdin, stdout } from "node:process";
 import { get, post, del } from "../api.mjs";
 import {
   getContributorId,
+  getContributorRecord,
   getContributorSource,
-  saveConfig,
-  parseContributorId,
+  useContributor,
 } from "../config.mjs";
-import { ensureIdentity } from "../identity.mjs";
+import { ensureIdentity, linkAccount, registerContributor } from "../identity.mjs";
 
 export async function showIdentity() {
-  const rawId = getContributorId();
-  const id = parseContributorId(rawId);
+  const id = getContributorId();
   const source = getContributorSource();
   if (!id) {
-    if (rawId) {
-      console.log("Configured identity is invalid.");
-    }
     console.log("No identity configured.");
     console.log("  Fix: coh identity set <your_id>");
     return;
@@ -52,13 +50,7 @@ export async function linkIdentity(args) {
     return;
   }
   const contributor = await ensureIdentity();
-  const result = await post("/api/identity/link", {
-    contributor_id: contributor,
-    provider,
-    provider_id: providerId,
-    display_name: providerId,
-  });
-  if (result) {
+  if (await linkAccount(contributor, provider, providerId)) {
     console.log(`\x1b[32m✓\x1b[0m Linked ${provider}:${providerId}`);
   } else {
     console.log("Link failed.");
@@ -71,7 +63,7 @@ export async function unlinkIdentity(args) {
     console.log("Usage: coh identity unlink <provider>");
     return;
   }
-  const contributor = parseContributorId(getContributorId());
+  const contributor = getContributorId();
   if (!contributor) {
     console.log("No identity configured.");
     return;
@@ -104,16 +96,65 @@ export async function setIdentity(args) {
     process.exitCode = 1;
     return;
   }
-  const id = parseContributorId(args[0]);
-  if (!id) {
-    console.error(
-      "Error: invalid contributor_id — use only letters, numbers, hyphens, underscores, periods (max 64 chars)",
-    );
-    process.exitCode = 1;
+  const id = args[0].trim();
+  const stored = getContributorRecord(id);
+  if (stored) {
+    useContributor(stored);
+  } else {
+    const { failure, message } = await registerContributor(id);
+    if (failure) {
+      console.error(message);
+      process.exitCode = 1;
+      return;
+    }
+  }
+  console.log(`\x1b[32m✓\x1b[0m Identity set to: ${id}`);
+}
+
+/** Show a challenge, take the proof that answers it, and send both to `path`. */
+async function prove(path, purpose, claim) {
+  const { contributor_id, provider } = claim;
+  const challenge = await post("/api/auth/verify/challenge", { contributor_id, provider, purpose });
+  if (!challenge) return null;
+  console.log(`\n${challenge.instructions}\n`);
+  console.log("Leave this command open: it keeps the secret and sends it with your proof.");
+  const rl = createInterface({ input: stdin, output: stdout });
+  const proof = (await rl.question("Proof (gist address or signature): ")).trim();
+  rl.close();
+  return proof ? post(path, { ...claim, proof, secret: challenge.secret }) : null;
+}
+
+export async function verifyIdentity(args) {
+  const [provider, provider_id] = args;
+  if (!provider || !provider_id) {
+    console.log("Usage: coh identity verify <github|ethereum|solana> <handle>");
     return;
   }
-  saveConfig({ contributor_id: id });
-  console.log(`\x1b[32m✓\x1b[0m Identity set to: ${id}`);
+  const contributor_id = await ensureIdentity();
+  if (await prove("/api/auth/verify/proof", "verify", { contributor_id, provider, provider_id })) {
+    console.log(`\x1b[32m✓\x1b[0m Verified ${provider}:${provider_id}`);
+  } else {
+    console.log("Not verified.");
+    process.exitCode = 1;
+  }
+}
+
+/** Replace a lost key by proving an identity already linked to the name. */
+export async function recoverIdentity(args) {
+  const [contributor_id, provider, provider_id] = args;
+  if (!contributor_id || !provider || !provider_id) {
+    console.log("Usage: coh identity recover <contributor_id> <github|ethereum|solana> <handle>");
+    return;
+  }
+  const claim = { contributor_id, provider, provider_id };
+  const recovered = await prove("/api/auth/keys/recover", "recover", claim);
+  if (recovered?.api_key) {
+    useContributor({ ...claim, ...recovered });
+    console.log(`\x1b[32m✓\x1b[0m New key saved. Identity set to: ${recovered.contributor_id}`);
+  } else {
+    console.log("No key recovered.");
+    process.exitCode = 1;
+  }
 }
 
 export async function setupIdentity() {
@@ -192,7 +233,7 @@ export async function claimPubkey(args) {
  * List known cross-instance aliases for the current contributor.
  */
 export async function showAliases() {
-  const contributor = parseContributorId(getContributorId());
+  const contributor = getContributorId();
   if (!contributor) {
     console.log("No identity configured.");
     return;

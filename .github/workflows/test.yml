@@ -16,6 +16,7 @@ on:
       - "deploy/hostinger/**"
       - "scripts/test_hostinger_deploy_lock.sh"
       - "web/**"
+      - "cli/**"
   workflow_dispatch:
 
 concurrency:
@@ -67,6 +68,18 @@ jobs:
         run: python3 scripts/validate_workflow_references.py
       - name: API suite
         run: cd api && pytest -q -p no:cacheprovider --ignore=tests/holdout
+
+  cli:
+    name: CLI tests
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.user.login != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "20"
+      - run: cd cli && npm ci && node --test tests/identity.test.mjs
 
   pulse:
     name: Pulse on the pinned kernel

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { loadPublicWebConfig } from "@/lib/app-config";
+import { readSessionKey } from "@/lib/contributor-session";
 
 // Resolve the upstream API base from the merged config. In dev this is
 // localhost:8000 (overridable via API_URL env); in prod this is the public
@@ -31,8 +32,6 @@ const HOP_BY_HOP_HEADERS = new Set([
   // local build pointed at production is.
   "content-encoding",
 ]);
-
-const CONTRIBUTOR_KEY_COOKIE = "coh_contributor_key";
 
 export const dynamic = "force-dynamic";
 
@@ -72,7 +71,7 @@ function copyRequestHeaders(request: NextRequest): Headers {
   // require_api_key + AttributionMiddleware expect. Caller-supplied
   // X-API-Key / Authorization (e.g. from server components calling
   // their own services) wins over the cookie.
-  const contributorKey = request.cookies.get(CONTRIBUTOR_KEY_COOKIE)?.value;
+  const contributorKey = readSessionKey(request);
   if (contributorKey) {
     if (!headers.has("x-api-key")) {
       headers.set("X-API-Key", contributorKey);

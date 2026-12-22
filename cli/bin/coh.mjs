@@ -64,7 +64,7 @@ import { contribute } from "../lib/commands/contribute.mjs";
 import { handleContent } from "../lib/commands/content.mjs";
 import { ontology } from "../lib/commands/ontology.mjs";
 import { showStatus, showResonance } from "../lib/commands/status.mjs";
-import { showIdentity, linkIdentity, unlinkIdentity, lookupIdentity, setupIdentity, setIdentity, claimPubkey, showAliases } from "../lib/commands/identity.mjs";
+import { showIdentity, linkIdentity, unlinkIdentity, lookupIdentity, setupIdentity, setIdentity, verifyIdentity, recoverIdentity, claimPubkey, showAliases } from "../lib/commands/identity.mjs";
 import { setup } from "../lib/commands/setup.mjs";
 import { listNodes, sendMessage, sendCommand, readMessages } from "../lib/commands/nodes.mjs";
 import { listContributors, showContributor, showContributions } from "../lib/commands/contributors.mjs";
@@ -364,6 +364,8 @@ async function handleIdentity(args) {
     case "lookup":  return lookupIdentity(subArgs);
     case "setup":   return setupIdentity();
     case "set":     return setIdentity(subArgs);
+    case "verify":  return verifyIdentity(subArgs);
+    case "recover": return recoverIdentity(subArgs);
     case "claim":   return claimPubkey(subArgs);
     case "aliases": return showAliases();
     default:        return showIdentity();
@@ -460,18 +462,21 @@ async function handleFriction(args) {
 
 async function showWhoami() {
   const { get } = await import("../lib/api.mjs");
-  const { loadKeys } = await import("../lib/config.mjs");
-  const keys = loadKeys();
+  const { getApiKey, getContributorId, getContributorRecord } = await import("../lib/config.mjs");
+  const name = getContributorId();
+  const record = getContributorRecord(name);
+  const key = getApiKey();
   const B = "\x1b[1m", D = "\x1b[2m", R = "\x1b[0m", G = "\x1b[32m", Y = "\x1b[33m";
   console.log(`\n${B}  WHOAMI${R}`);
   console.log(`  ${"─".repeat(40)}`);
-  if (keys.contributor_id) {
-    console.log(`  Contributor: ${B}${keys.contributor_id}${R}`);
-    if (keys.provider) console.log(`  Identity:    ${keys.provider}:${keys.provider_id}`);
-    if (keys.api_key) console.log(`  API key:     ${keys.api_key.slice(0, 16)}...`);
+  if (name || key) {
+    console.log(`  Contributor: ${B}${name || "(none configured)"}${R}`);
+    if (record?.provider) console.log(`  Identity:    ${record.provider}:${record.provider_id}`);
+    if (key) console.log(`  API key:     ${key.slice(0, 16)}...`);
     const data = await get("/api/auth/whoami");
     if (data?.authenticated) {
       console.log(`  Network:     ${G}authenticated${R}`);
+      if (data.contributor_id !== name) console.log(`  ${Y}This key belongs to ${data.contributor_id}.${R}`);
       if (data.scopes) console.log(`  Scopes:      ${D}${data.scopes.join(", ")}${R}`);
     } else {
       console.log(`  Network:     ${Y}key not recognized by server${R}`);
@@ -683,12 +688,15 @@ function showHelp() {
 
 \x1b[1m${t("help.sectionIdentity")}\x1b[0m
   setup                   Interactive onboarding — creates contributor + API key
-  setup --reset           Re-run setup (replace existing key)
+  setup --reset           Re-run setup (keys of other names are kept)
   whoami                  Show authenticated contributor + key status
   identity                Show your linked accounts
-  identity set <contributor_id>  Set identity non-interactively
+  identity set <contributor_id>  Act as this contributor (registers a free name)
   identity link <p> <id>  Link a provider (github, discord, ethereum, ...)
   identity unlink <p>     Unlink a provider
+  identity verify <p> <id> Prove that a github, ethereum or solana identity is yours
+  identity recover <contributor_id> <p> <id>
+                          Replace a lost key by proving a linked identity
   identity lookup <p> <id> Find contributor by identity
   identity claim --pubkey <hex> --signature <hex>
                           Claim an ed25519 pubkey (proves possession)

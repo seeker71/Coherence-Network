@@ -23,17 +23,25 @@ import secrets
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Optional
+from urllib.parse import quote
 
 from sqlalchemy import String, Text, func, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
-from app.services.unified_db import Base, ensure_schema, session as db_session
+from app.services.unified_db import Base, ensure_schema, lock_name, session as db_session
 
 
 logger = logging.getLogger(__name__)
 
 
 DEFAULT_SCOPES: list[str] = ["own:read", "own:write", "contribute", "stake", "vote"]
+
+# `last_used_at` is written at most this often, so reading a key is rarely a write.
+LAST_USED_RESOLUTION_SECONDS = 60
+
+
+class NameHeld(Exception):
+    """A key was already given for this contributor name."""
 
 
 class ContributorApiKeyRecord(Base):
@@ -132,6 +140,20 @@ def _to_row(record: ContributorApiKeyRecord) -> KeyRow:
     )
 
 
+def _older_than(earlier: Optional[str], later: str, seconds: int) -> bool:
+    if earlier is None:
+        return True
+    gap = datetime.fromisoformat(later) - datetime.fromisoformat(earlier)
+    return abs(gap.total_seconds()) >= seconds
+
+
+def _is_held(session: Session, contributor_id: str) -> bool:
+    stmt = select(ContributorApiKeyRecord.id).where(
+        ContributorApiKeyRecord.contributor_id == contributor_id
+    )
+    return session.execute(stmt.limit(1)).first() is not None
+
+
 # --- public API ----------------------------------------------------------
 
 
@@ -143,18 +165,23 @@ def mint(
     provider_id: Optional[str] = None,
     scopes: Optional[list[str]] = None,
     now: Optional[datetime] = None,
+    only_first: bool = False,
 ) -> KeyMinted:
     """Mint a new personal API key for a contributor.
 
     The raw key is returned exactly once inside the KeyMinted result. Only
     the SHA-256 hash is persisted, so a lost key cannot be recovered — the
     contributor must mint a new one.
+
+    With `only_first`, raises `NameHeld` when any key, revoked or not, was
+    minted for the name before; two callers at once cannot both be first.
     """
     ensure_schema()
     if not contributor_id:
         raise ValueError("contributor_id is required")
 
-    raw_key = f"cc_{contributor_id}_{secrets.token_hex(16)}"
+    # Percent-encoded, because a key travels in an HTTP header.
+    raw_key = f"cc_{quote(contributor_id, safe='')}_{secrets.token_hex(16)}"
     key_hash = _hash_key(raw_key)
     created_at = _iso_utc(now)
     scopes_list = scopes if scopes is not None else DEFAULT_SCOPES
@@ -172,6 +199,10 @@ def mint(
     )
 
     with db_session() as session:
+        if only_first:
+            lock_name(session, f"contributor-key:{contributor_id}")
+            if _is_held(session, contributor_id):
+                raise NameHeld(contributor_id)
         session.add(record)
         session.flush()
         row = _to_row(record)
@@ -189,7 +220,8 @@ def verify(raw_key: str, *, now: Optional[datetime] = None) -> Optional[KeyRow]:
     """Verify a raw key and return its metadata row, or None.
 
     Revoked keys return None. Successful verifications refresh
-    `last_used_at`. Verification is cheap: one indexed primary-key lookup.
+    `last_used_at`, at most once a minute. Verification is cheap: one
+    indexed primary-key lookup.
     """
     if not raw_key:
         return None
@@ -202,9 +234,17 @@ def verify(raw_key: str, *, now: Optional[datetime] = None) -> Optional[KeyRow]:
             return None
         if record.revoked_at is not None:
             return None
-        record.last_used_at = stamp
-        session.flush()
+        if _older_than(record.last_used_at, stamp, LAST_USED_RESOLUTION_SECONDS):
+            record.last_used_at = stamp
+            session.flush()
         return _to_row(record)
+
+
+def is_held(contributor_id: str) -> bool:
+    """Whether a key, revoked or not, was ever given for this name."""
+    ensure_schema()
+    with db_session() as session:
+        return _is_held(session, contributor_id)
 
 
 def list_for(contributor_id: str, *, include_revoked: bool = False) -> list[KeyRow]:

@@ -359,7 +359,13 @@ TOOLS: list[Tool] = [
     ),
     Tool(
         name="coherence_link_identity",
-        description="Link a provider identity (GitHub, Discord, Ethereum, etc.) to a contributor. No registration required.",
+        description=(
+            "Link a provider identity (GitHub, Discord, Ethereum, etc.) to a contributor. "
+            "Needs that contributor's own API key; this server sends the one it is configured with. "
+            "To get one for a free name, run `coh setup --name <name>`, which stores it where this server reads it, "
+            "or POST /api/onboard with {\"name\": ...} and set the answer's api_key as mcp.api_key in "
+            "~/.coherence-network/config.json. Then restart this server."
+        ),
         inputSchema={
             "type": "object",
             "properties": {

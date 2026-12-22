@@ -1,0 +1,212 @@
+{
+  "date": "2026-12-22",
+  "thread_branch": "claude/identity-proofs",
+  "commit_scope": "Links of a contributor change only with that contributor's API key, anyone gets a key for a free name at once, and an identity is verified only by a real proof.",
+  "files_owned": [
+    ".github/workflows/test.yml",
+    "api/app/core/keyed.py",
+    "api/app/core/pending.py",
+    "api/app/deps/identity.py",
+    "api/app/deps/proofs.py",
+    "api/app/middleware/attribution.py",
+    "api/app/middleware/auth.py",
+    "api/app/models/INDEX.md",
+    "api/app/models/identity_fields.py",
+    "api/app/routers/auth_keys.py",
+    "api/app/routers/contributions.py",
+    "api/app/routers/contributor_identity.py",
+    "api/app/routers/contributors.py",
+    "api/app/routers/graph.py",
+    "api/app/routers/ideas.py",
+    "api/app/services/INDEX.md",
+    "api/app/services/contributor_identity_service.py",
+    "api/app/services/contributor_key_store.py",
+    "api/app/services/contributor_registration_service.py",
+    "api/app/services/github_sign_in_service.py",
+    "api/app/services/identity_proof_service.py",
+    "api/app/services/identity_providers.py",
+    "api/app/services/unified_db.py",
+    "api/tests/INDEX.md",
+    "api/tests/test_contributor_registration.py",
+    "api/tests/test_cross_instance_identity.py",
+    "api/tests/test_identity_proofs.py",
+    "cli/README.md",
+    "cli/README.template.md",
+    "cli/bin/coh.mjs",
+    "cli/lib/api.mjs",
+    "cli/lib/commands/contribute.mjs",
+    "cli/lib/commands/identity.mjs",
+    "cli/lib/commands/setup.mjs",
+    "cli/lib/config.mjs",
+    "cli/lib/identity.mjs",
+    "cli/tests/identity.test.mjs",
+    "docs/system_audit/commit_evidence_2026-12-22_identity_proofs.json",
+    "mcp-server/README.md",
+    "mcp-server/README.template.md",
+    "mcp-server/coherence_mcp_server/server.py",
+    "mcp-server/coherence_mcp_server/settings.py",
+    "mcp-server/tests/test_settings.py",
+    "scripts/cc.py",
+    "web/app/api/[...path]/route.ts",
+    "web/app/identity/keys/page.tsx",
+    "web/app/identity/page.tsx",
+    "web/app/join/_components/ContributorSetup.tsx",
+    "web/app/me/aliases/MeAliasesClient.tsx",
+    "web/app/session/logout/route.ts",
+    "web/app/session/welcome/route.ts",
+    "web/app/welcome/_components/SignOut.tsx",
+    "web/app/welcome/_components/WelcomeForm.tsx",
+    "web/app/welcome/page.tsx",
+    "web/components/identity/SignIn.tsx",
+    "web/components/identity/SpareKey.tsx",
+    "web/lib/INDEX.md",
+    "web/lib/contributor-session.ts",
+    "web/lib/contributor-sign-in.ts",
+    "web/lib/error-text.ts",
+    "web/messages/de.json",
+    "web/messages/en.json",
+    "web/messages/es.json",
+    "web/messages/fr.json",
+    "web/messages/id.json",
+    "web/messages/pt-br.json",
+    "web/tests/contributor-session.test.ts",
+    "web/tests/identity-pages.test.tsx"
+  ],
+  "change_files": [
+    ".github/workflows/test.yml",
+    "api/app/core/keyed.py",
+    "api/app/core/pending.py",
+    "api/app/deps/identity.py",
+    "api/app/deps/proofs.py",
+    "api/app/middleware/attribution.py",
+    "api/app/middleware/auth.py",
+    "api/app/models/INDEX.md",
+    "api/app/models/identity_fields.py",
+    "api/app/routers/auth_keys.py",
+    "api/app/routers/contributions.py",
+    "api/app/routers/contributor_identity.py",
+    "api/app/routers/contributors.py",
+    "api/app/routers/graph.py",
+    "api/app/routers/ideas.py",
+    "api/app/services/INDEX.md",
+    "api/app/services/contributor_identity_service.py",
+    "api/app/services/contributor_key_store.py",
+    "api/app/services/contributor_registration_service.py",
+    "api/app/services/github_sign_in_service.py",
+    "api/app/services/identity_proof_service.py",
+    "api/app/services/identity_providers.py",
+    "api/app/services/unified_db.py",
+    "api/tests/INDEX.md",
+    "api/tests/test_contributor_registration.py",
+    "api/tests/test_cross_instance_identity.py",
+    "api/tests/test_identity_proofs.py",
+    "cli/README.md",
+    "cli/README.template.md",
+    "cli/bin/coh.mjs",
+    "cli/lib/api.mjs",
+    "cli/lib/commands/contribute.mjs",
+    "cli/lib/commands/identity.mjs",
+    "cli/lib/commands/setup.mjs",
+    "cli/lib/config.mjs",
+    "cli/lib/identity.mjs",
+    "cli/tests/identity.test.mjs",
+    "docs/system_audit/commit_evidence_2026-12-22_identity_proofs.json",
+    "mcp-server/README.md",
+    "mcp-server/README.template.md",
+    "mcp-server/coherence_mcp_server/server.py",
+    "mcp-server/coherence_mcp_server/settings.py",
+    "mcp-server/tests/test_settings.py",
+    "scripts/cc.py",
+    "web/app/api/[...path]/route.ts",
+    "web/app/identity/keys/page.tsx",
+    "web/app/identity/page.tsx",
+    "web/app/join/_components/ContributorSetup.tsx",
+    "web/app/me/aliases/MeAliasesClient.tsx",
+    "web/app/session/logout/route.ts",
+    "web/app/session/welcome/route.ts",
+    "web/app/welcome/_components/SignOut.tsx",
+    "web/app/welcome/_components/WelcomeForm.tsx",
+    "web/app/welcome/page.tsx",
+    "web/components/identity/SignIn.tsx",
+    "web/components/identity/SpareKey.tsx",
+    "web/lib/INDEX.md",
+    "web/lib/contributor-session.ts",
+    "web/lib/contributor-sign-in.ts",
+    "web/lib/error-text.ts",
+    "web/messages/de.json",
+    "web/messages/en.json",
+    "web/messages/es.json",
+    "web/messages/fr.json",
+    "web/messages/id.json",
+    "web/messages/pt-br.json",
+    "web/tests/contributor-session.test.ts",
+    "web/tests/identity-pages.test.tsx"
+  ],
+  "change_intent": "runtime_fix",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-resonance-onboarding"
+  ],
+  "task_ids": [
+    "identity-proofs-20261222"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "79 identity, registration, key and attribution tests, 18 CLI-flow tests, 174 web tests and 10 CLI tests pass; the web type check is clean. On a throwaway PostgreSQL 14, 25 rounds of 8 simultaneous callers left one link and one first key each. The CLI ran against a local API: register, link, verify with a Solana signature, lose the key, recover it; holding the published proof without the secret was refused. GitHub's answers were stand-ins.",
+    "commands": [
+      "cd api && python -m pytest -q tests/test_identity_proofs.py tests/test_contributor_registration.py tests/test_auth_keys_api.py tests/test_attribution_middleware.py tests/test_cross_instance_identity.py tests/test_flow_cli.py",
+      "cd web && npx vitest run && npx tsc --noEmit",
+      "cd cli && node --test tests/identity.test.mjs",
+      "python3 scripts/validate_commit_evidence.py --file docs/system_audit/commit_evidence_2026-12-22_identity_proofs.json"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The Test workflow runs the API suite on the pull request."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "Deployment follows the merged commit."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "https://api.coherencycoin.com/api/identity/providers"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "Changing a contributor's links without that contributor's key answers 401 or 403, onboarding a held name answers 409, and echoing a challenge no longer verifies.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/identity/link",
+      "https://api.coherencycoin.com/api/auth/verify/proof"
+    ],
+    "test_flows": [
+      "API suite on the pull request",
+      "A challenge for an unsupported provider answers 422 after the merged commit deploys"
+    ]
+  }
+}

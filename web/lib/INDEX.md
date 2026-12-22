@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 39
+**Total files**: 42
 
 | File | Purpose |
 |---|---|
@@ -15,9 +15,12 @@
 | [attribution-target.ts](attribution-target.ts) | _no top-of-file purpose_ |
 | [automation-page-data.ts](automation-page-data.ts) | _no top-of-file purpose_ |
 | [contained-surface.ts](contained-surface.ts) | Contained surfaces — routes that render as their own self-contained app, |
+| [contributor-session.ts](contributor-session.ts) | _no top-of-file purpose_ |
+| [contributor-sign-in.ts](contributor-sign-in.ts) | _no top-of-file purpose_ |
 | [edge-spectrum.ts](edge-spectrum.ts) | Spectrum colors for the seven canonical edge-type families. |
 | [egress.ts](egress.ts) | _no top-of-file purpose_ |
 | [entry-paths.ts](entry-paths.ts) | _no top-of-file purpose_ |
+| [error-text.ts](error-text.ts) | What an API refusal says, for a person to read. `detail` is a sentence, or, |
 | [fetch.ts](fetch.ts) | _no top-of-file purpose_ |
 | [hati-grocery-balance.ts](hati-grocery-balance.ts) | Token-silent resilience policy for the private Hati grocery Sheet balance. |
 | [hati-grocery-handoff.ts](hati-grocery-handoff.ts) | _no top-of-file purpose_ |

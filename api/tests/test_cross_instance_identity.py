@@ -30,7 +30,7 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.main import app
-from app.services import cross_instance_identity_service
+from app.services import contributor_key_store, cross_instance_identity_service
 from app.services.identity_signing import (
     generate_keypair,
     sign_payload,
@@ -41,6 +41,12 @@ BASE = "http://test"
 
 def _iso_now() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+async def _claim(client: AsyncClient, body: dict):
+    """Post a claim with the API key of the contributor it names."""
+    key = contributor_key_store.mint(body["contributor_id"]).raw_key
+    return await client.post("/api/identity/claim", json=body, headers={"X-API-Key": key})
 
 
 @pytest.fixture(autouse=True)
@@ -84,7 +90,7 @@ async def test_claim_with_valid_signature_succeeds():
     claim = _signed_claim("alice")
     body = {k: v for k, v in claim.items() if not k.startswith("_")}
     async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE) as c:
-        r = await c.post("/api/identity/claim", json=body)
+        r = await _claim(c, body)
         assert r.status_code == 200, r.text
         data = r.json()
         assert data["contributor_id"] == "alice"
@@ -118,7 +124,7 @@ async def test_claim_with_invalid_signature_rejected():
         "claim_payload": claim["claim_payload"],
     }
     async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE) as c:
-        r = await c.post("/api/identity/claim", json=body)
+        r = await _claim(c, body)
         assert r.status_code == 401, r.text
 
     # Nothing was stored — pubkey is still free.
@@ -140,7 +146,7 @@ async def test_claim_is_idempotent_for_same_pubkey():
     claim = _signed_claim("carol")
     body = {k: v for k, v in claim.items() if not k.startswith("_")}
     async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE) as c:
-        r1 = await c.post("/api/identity/claim", json=body)
+        r1 = await _claim(c, body)
         assert r1.status_code == 200
 
         # A fresh signature over a fresh payload, but the SAME pubkey.
@@ -151,7 +157,7 @@ async def test_claim_is_idempotent_for_same_pubkey():
             public_key_hex=claim["public_key_hex"],
         )
         body2 = {k: v for k, v in claim2.items() if not k.startswith("_")}
-        r2 = await c.post("/api/identity/claim", json=body2)
+        r2 = await _claim(c, body2)
         assert r2.status_code == 200, r2.text
         data2 = r2.json()
         assert data2["claimed"] is True
@@ -169,7 +175,7 @@ async def test_pubkey_rotation_requires_old_key_signature():
     first = _signed_claim("dora")
     first_body = {k: v for k, v in first.items() if not k.startswith("_")}
     async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE) as c:
-        r = await c.post("/api/identity/claim", json=first_body)
+        r = await _claim(c, first_body)
         assert r.status_code == 200
 
         # Generate a NEW keypair and try to swap without rotation_signature.
@@ -186,7 +192,7 @@ async def test_pubkey_rotation_requires_old_key_signature():
             "claim_signature": new_sig,
             "claim_payload": new_payload,
         }
-        r_fail = await c.post("/api/identity/claim", json=no_rotation_body)
+        r_fail = await _claim(c, no_rotation_body)
         assert r_fail.status_code == 409, r_fail.text
 
         # Now include a rotation signature from the OLD key over a payload
@@ -207,7 +213,7 @@ async def test_pubkey_rotation_requires_old_key_signature():
             "rotation_signature": rotation_sig,
             "rotation_payload": rotation_payload,
         }
-        r_ok = await c.post("/api/identity/claim", json=with_rotation_body)
+        r_ok = await _claim(c, with_rotation_body)
         assert r_ok.status_code == 200, r_ok.text
         data = r_ok.json()
         assert data["public_key_hex"] == new_pub
@@ -234,7 +240,7 @@ async def test_recognize_cross_instance_identity_records_alias():
     claim = _signed_claim("eve")
     body = {k: v for k, v in claim.items() if not k.startswith("_")}
     async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE) as c:
-        r = await c.post("/api/identity/claim", json=body)
+        r = await _claim(c, body)
         assert r.status_code == 200
 
         envelope = {
@@ -294,7 +300,7 @@ async def test_aliases_endpoint_returns_known_cross_instance_links():
     claim = _signed_claim("frank")
     body = {k: v for k, v in claim.items() if not k.startswith("_")}
     async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE) as c:
-        await c.post("/api/identity/claim", json=body)
+        await _claim(c, body)
         await c.post(
             "/api/federation/identity/recognize",
             json={
@@ -335,14 +341,8 @@ async def test_recognition_summary_aggregates_without_exposing_identities():
     claim_a = _signed_claim("hank")
     claim_b = _signed_claim("ingrid")
     async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE) as c:
-        await c.post(
-            "/api/identity/claim",
-            json={k: v for k, v in claim_a.items() if not k.startswith("_")},
-        )
-        await c.post(
-            "/api/identity/claim",
-            json={k: v for k, v in claim_b.items() if not k.startswith("_")},
-        )
+        await _claim(c, {k: v for k, v in claim_a.items() if not k.startswith("_")})
+        await _claim(c, {k: v for k, v in claim_b.items() if not k.startswith("_")})
         # Recognitions on two peers.
         await c.post(
             "/api/federation/identity/recognize",
