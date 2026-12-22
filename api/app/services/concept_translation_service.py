@@ -103,7 +103,7 @@ def _find_bridging_concepts(
     max_results: int = 8,
 ) -> list[dict[str, Any]]:
     """Find ontology concepts that bridge source tokens to the target lens."""
-    all_concepts = concept_service._concepts  # type: ignore[attr-defined]
+    all_concepts = concept_service.every_concept()
     meta = _LENS_META[lens]
     lens_kws = set(meta["concept_keywords"])
 

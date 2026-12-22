@@ -63,13 +63,8 @@ def _recency_boost(published_at: Optional[str]) -> float:
     return 0.0
 
 
-def _phrase_boost(news_title: str, idea_keywords: set[str]) -> float:
-    """Check for exact phrase matches of idea keywords in the news title."""
-    title_lower = news_title.lower()
-    matches = 0
-    for kw in idea_keywords:
-        if kw in title_lower:
-            matches += 1
+def _phrase_boost(matches: int) -> float:
+    """The boost for how many idea keywords stand in the news title."""
     if matches >= 2:
         return 0.3
     elif matches == 1:
@@ -116,6 +111,13 @@ def compute_resonance(
     """
     results: list[IdeaResonanceResult] = []
 
+    # What an item says does not change from idea to idea: read each item once.
+    read_items = []
+    for item in news_items:
+        news_kws = extract_keywords(f"{item.title} {item.description}")
+        if news_kws:
+            read_items.append((item, news_kws, item.title.lower(), _recency_boost(item.published_at)))
+
     for idea in ideas:
         idea_id = idea.get("id", "")
         idea_name = idea.get("name", "")
@@ -133,59 +135,56 @@ def compute_resonance(
             ))
             continue
 
-        matches: list[ResonanceMatch] = []
+        scored: list[tuple] = []
 
-        for item in news_items:
-            news_text = f"{item.title} {item.description}"
-            news_kws = extract_keywords(news_text)
-
-            if not news_kws:
+        for item, news_kws, title_lower, recency_b in read_items:
+            # A match needs a shared keyword, so an item without one is passed by.
+            intersection = idea_kws & news_kws
+            if not intersection:
                 continue
 
             # Jaccard similarity
-            intersection = idea_kws & news_kws
-            union = idea_kws | news_kws
-            keyword_overlap = len(intersection) / len(union) if union else 0.0
-
-            # Phrase boost (2x weight for exact matches in title)
-            phrase_b = _phrase_boost(item.title, idea_kws)
+            keyword_overlap = len(intersection) / len(idea_kws | news_kws)
 
             # Phrase matches: idea keywords found in news title
-            title_lower = item.title.lower()
             phrase_match_list = [kw for kw in idea_kws if kw in title_lower]
 
-            # Recency boost
-            recency_b = _recency_boost(item.published_at)
+            # Phrase boost (2x weight for exact matches in title)
+            phrase_b = _phrase_boost(len(phrase_match_list))
 
             # Final score
             raw_score = keyword_overlap * 2.0 + phrase_b + recency_b
             final_score = min(1.0, raw_score) * confidence
 
-            if final_score > 0.01 and intersection:
-                # Build human-readable reason
-                kw_list = sorted(intersection)[:8]
-                reason_parts = [f"Matched keywords: {', '.join(kw_list)}"]
-                if phrase_match_list:
-                    reason_parts.append(f"Title contains: {', '.join(sorted(phrase_match_list)[:5])}")
-                if recency_b > 0:
-                    reason_parts.append(f"Recency boost: +{recency_b}")
+            if final_score > 0.01:
+                scored.append((round(final_score, 4), item, intersection, phrase_match_list, recency_b))
 
-                matches.append(ResonanceMatch(
-                    news_item=item.to_dict(),
-                    idea_id=idea_id,
-                    idea_name=idea_name,
-                    resonance_score=round(final_score, 4),
-                    matched_keywords=sorted(intersection),
-                    phrase_matches=sorted(phrase_match_list),
-                    reason=". ".join(reason_parts),
-                ))
+        # Only the strongest few are written out.
+        scored.sort(key=lambda row: row[0], reverse=True)
+        matches: list[ResonanceMatch] = []
+        for score, item, intersection, phrase_match_list, recency_b in scored[:top_n]:
+            matched = sorted(intersection)
+            phrases = sorted(phrase_match_list)
+            # Build human-readable reason
+            reason_parts = [f"Matched keywords: {', '.join(matched[:8])}"]
+            if phrases:
+                reason_parts.append(f"Title contains: {', '.join(phrases[:5])}")
+            if recency_b > 0:
+                reason_parts.append(f"Recency boost: +{recency_b}")
+            matches.append(ResonanceMatch(
+                news_item=item.to_dict(),
+                idea_id=idea_id,
+                idea_name=idea_name,
+                resonance_score=score,
+                matched_keywords=matched,
+                phrase_matches=phrases,
+                reason=". ".join(reason_parts),
+            ))
 
-        # Sort by resonance score descending, take top N
-        matches.sort(key=lambda m: m.resonance_score, reverse=True)
         results.append(IdeaResonanceResult(
             idea_id=idea_id,
             idea_name=idea_name,
-            matches=matches[:top_n],
+            matches=matches,
         ))
 
     return results

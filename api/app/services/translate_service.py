@@ -219,7 +219,7 @@ def _find_bridging_concepts(
 
     scored: list[tuple[float, dict[str, Any]]] = []
 
-    for concept in concept_service._concepts:
+    for concept in concept_service.every_concept():
         concept_tokens: set[str] = set()
         concept_tokens.update(_tokenize(concept.get("name", "")))
         concept_tokens.update(_tokenize(concept.get("description", "")))

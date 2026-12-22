@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
 from app.middleware.auth import require_api_key
@@ -182,7 +183,9 @@ async def get_news_resonance(
     project_many(portfolio.ideas, "idea", target_lang)
     idea_dicts = _ideas_as_dicts(portfolio.ideas)
 
-    results = news_resonance_service.compute_resonance(items, idea_dicts, top_n=top_n)
+    results = await run_in_threadpool(
+        news_resonance_service.compute_resonance, items, idea_dicts, top_n=top_n
+    )
     result_payload = [r.to_dict() for r in results]
     if target_lang and target_lang != "en":
         for r in result_payload:
@@ -235,7 +238,9 @@ async def get_personalized_resonance(
         # If no staked ideas found, return all ideas (graceful fallback)
         filtered_ideas = all_ideas
 
-    results = news_resonance_service.compute_resonance(items, filtered_ideas, top_n=top_n)
+    results = await run_in_threadpool(
+        news_resonance_service.compute_resonance, items, filtered_ideas, top_n=top_n
+    )
 
     return {
         "contributor_id": contributor_id,
