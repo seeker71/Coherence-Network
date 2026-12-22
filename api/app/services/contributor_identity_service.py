@@ -78,7 +78,8 @@ def link_identity(
     """Link an identity to a contributor. Returns the record as a dict.
 
     If an identity for the same contributor+provider already exists, it is
-    updated rather than duplicated.
+    updated rather than duplicated. Linking a verified identity again keeps it
+    verified; naming a different provider_id starts unverified.
     """
     _ensure_schema()
 
@@ -93,6 +94,7 @@ def link_identity(
             .first()
         )
         if existing:
+            verified = verified or (existing.verified and existing.provider_id == provider_id)
             existing.provider_id = provider_id
             existing.display_name = display_name
             existing.avatar_url = avatar_url
@@ -126,6 +128,24 @@ def link_identity(
         "linked_at": now.isoformat(),
         "metadata_json": meta_json,
     }
+
+
+def verify_identity(contributor_id: str, provider: str, provider_id: str) -> dict:
+    """Record an identity as verified. Call only after identity_proof_service.check has passed."""
+    linked = next(
+        (i for i in get_identities(contributor_id)
+         if i["provider"] == provider and i["provider_id"] == provider_id),
+        {},
+    )
+    return link_identity(
+        contributor_id,
+        provider,
+        provider_id,
+        display_name=linked.get("display_name") or provider_id,
+        avatar_url=linked.get("avatar_url"),
+        verified=True,
+        metadata=json.loads(linked.get("metadata_json") or "{}"),
+    )
 
 
 def get_identities(contributor_id: str) -> list[dict]:

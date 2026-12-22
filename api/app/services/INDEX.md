@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 224
+**Total files**: 225
 
 | File | Purpose |
 |---|---|
@@ -137,6 +137,7 @@
 | [idea_standing_questions.py](idea_standing_questions.py) | Standing-question maintenance for ideas. |
 | [idea_views.py](idea_views.py) | Read-only idea views — lifecycle, activity feed, concept resonance matches. |
 | [idea_write_ops.py](idea_write_ops.py) | Idea CRUD writes — create, update, batch update, slug update, tags, questions. |
+| [identity_proof_service.py](identity_proof_service.py) | What counts as proof that a contributor holds an outside identity. |
 | [identity_providers.py](identity_providers.py) | Identity provider registry — single source of truth for all supported providers. |
 | [identity_signing.py](identity_signing.py) | Ed25519 signing helpers for contributor identity. |
 | [influence_teaching_translator_service.py](influence_teaching_translator_service.py) | Influence teaching translator for field story traces. |

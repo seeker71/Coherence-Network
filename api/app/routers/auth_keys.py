@@ -10,9 +10,6 @@ store.
 
 from __future__ import annotations
 
-import secrets
-from datetime import datetime, timezone
-
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel
 
@@ -22,7 +19,7 @@ from app.deps.identity import (
     require_verified_contributor,
 )
 from app.middleware.traceability import traces_to
-from app.services import contributor_key_store
+from app.services import contributor_key_store, identity_proof_service
 
 router = APIRouter()
 
@@ -135,18 +132,14 @@ async def generate_api_key(body: KeyRequest) -> KeyResponse:
 class VerifyChallenge(BaseModel):
     contributor_id: str
     provider: str
-    challenge: str  # What the user needs to prove
+    challenge: str | None = None  # accepted from earlier callers; the server makes its own
 
 
 class VerifyProof(BaseModel):
     contributor_id: str
     provider: str
     provider_id: str
-    proof: str  # The proof (GitHub gist URL, signed message, etc.)
-
-
-# Pending challenges: contributor_id → {provider, challenge, expires}
-_CHALLENGES: dict[str, dict] = {}
+    proof: str  # a gist address, or a wallet's signature of the challenge text
 
 
 @router.post("/auth/verify/challenge", summary="Create a verification challenge for an identity provider")
@@ -154,39 +147,34 @@ _CHALLENGES: dict[str, dict] = {}
 async def create_verification_challenge(body: VerifyChallenge) -> dict:
     """Create a verification challenge for an identity provider.
 
-    GitHub: create a public gist with the challenge text
-    Ethereum: sign the challenge with your wallet
-    Email: we'd send a code (not implemented yet)
+    GitHub: publish the text in a public gist of the claimed account.
+    Ethereum, Solana: sign the text with the claimed address.
+    Other providers have no check yet and are refused.
     """
-    challenge_token = secrets.token_hex(16)
+    try:
+        token = identity_proof_service.issue(body.contributor_id, body.provider)
+    except identity_proof_service.ProofRejected as exc:
+        raise HTTPException(422, str(exc))
+    except identity_proof_service.ProofUnavailable as exc:
+        raise HTTPException(503, str(exc))
 
+    text = identity_proof_service.challenge_text(body.contributor_id, token)
     if body.provider == "github":
         instructions = (
-            f"Create a public GitHub gist containing exactly this text:\n"
-            f"  coherence-verify:{body.contributor_id}:{challenge_token}\n"
+            f"Create a public GitHub gist with this text on a line of its own:\n"
+            f"  {text}\n"
             f"Then submit the gist URL as proof."
-        )
-    elif body.provider in ("ethereum", "solana"):
-        instructions = (
-            f"Sign this message with your wallet:\n"
-            f"  coherence-verify:{body.contributor_id}:{challenge_token}\n"
-            f"Then submit the signature as proof."
         )
     else:
         instructions = (
-            f"To verify {body.provider}, add this to your profile or bio:\n"
-            f"  coherence-verify:{challenge_token}\n"
-            f"Then submit your profile URL as proof."
+            f"Sign exactly this message with your wallet:\n"
+            f"  {text}\n"
+            f"Then submit the signature as proof."
         )
 
-    _CHALLENGES[body.contributor_id] = {
-        "provider": body.provider,
-        "challenge": challenge_token,
-        "expires": datetime.now(timezone.utc).isoformat(),
-    }
-
     return {
-        "challenge": challenge_token,
+        "challenge": token,
+        "message": text,
         "instructions": instructions,
         "expires_in": "1 hour",
     }
@@ -195,55 +183,27 @@ async def create_verification_challenge(body: VerifyChallenge) -> dict:
 @router.post("/auth/verify/proof", summary="Submit proof of identity ownership. Marks the identity as verified")
 @traces_to(spec="identity-driven-onboarding", idea="identity-driven-onboarding")
 async def submit_verification_proof(body: VerifyProof) -> dict:
-    """Submit proof of identity ownership. Marks the identity as verified."""
+    """Check a proof of identity ownership and record the identity as verified when it holds."""
     from app.services import contributor_identity_service
 
-    pending = _CHALLENGES.get(body.contributor_id)
-    if not pending or pending["provider"] != body.provider:
-        raise HTTPException(400, "No pending challenge. Request one first: POST /api/auth/verify/challenge")
-
-    challenge_token = pending["challenge"]
-    verified = False
-
-    if body.provider == "github":
-        # Verify: fetch the gist and check it contains the challenge
-        try:
-            import httpx
-            resp = httpx.get(body.proof, timeout=10, follow_redirects=True)
-            if f"coherence-verify:{body.contributor_id}:{challenge_token}" in resp.text:
-                verified = True
-        except Exception:
-            raise HTTPException(400, "Could not fetch gist URL")
-
-    elif body.provider in ("ethereum", "solana"):
-        # For MVP: trust the signature (real verification needs web3 library)
-        if challenge_token in body.proof:
-            verified = True
-
-    else:
-        # Generic: check if proof contains challenge token
-        if challenge_token in body.proof:
-            verified = True
-
-    if not verified:
-        raise HTTPException(400, "Verification failed — challenge token not found in proof")
-
-    # Mark identity as verified
     try:
-        contributor_identity_service.verify_identity(
-            body.contributor_id, body.provider, body.provider_id,
+        await identity_proof_service.check(
+            body.contributor_id, body.provider, body.provider_id, body.proof
         )
-    except Exception:
-        pass  # verify_identity may not exist yet — the link is still there
+    except identity_proof_service.ProofRejected as exc:
+        raise HTTPException(400, str(exc))
+    except identity_proof_service.ProofUnavailable as exc:
+        raise HTTPException(503, str(exc))
 
-    # Clean up challenge
-    _CHALLENGES.pop(body.contributor_id, None)
+    contributor_identity_service.verify_identity(
+        body.contributor_id, body.provider, body.provider_id.strip()
+    )
 
     return {
         "verified": True,
         "contributor_id": body.contributor_id,
         "provider": body.provider,
-        "provider_id": body.provider_id,
+        "provider_id": body.provider_id.strip(),
     }
 
 

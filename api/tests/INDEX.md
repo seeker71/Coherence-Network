@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 183
+**Total files**: 186
 
 | File | Purpose |
 |---|---|
@@ -102,6 +102,7 @@
 | [test_idea_lifecycle_closure.py](test_idea_lifecycle_closure.py) | Tests for idea lifecycle closure (spec: idea-lifecycle-closure). |
 | [test_idea_scoring.py](test_idea_scoring.py) | Tests for idea_scoring (spec: ideas-prioritization). |
 | [test_idea_standing_questions.py](test_idea_standing_questions.py) | Tests for idea_standing_questions (spec: standing-questions-roi-and-next-task-generation). |
+| [test_identity_proofs.py](test_identity_proofs.py) | An identity counts as verified only after a proof its holder alone can give. |
 | [test_import_lineage_edges.py](test_import_lineage_edges.py) | Lineage importer replays explicit graph edges from manifests. |
 | [test_ingest_lock_retry.py](test_ingest_lock_retry.py) | Stone: retry the ingest on a lock-timeout cancellation (2026-07-02). |
 | [test_inspired_by.py](test_inspired_by.py) | Flow-centric tests for the inspired-by resolver and /api/inspired-by. |
@@ -121,6 +122,7 @@
 | [test_monitor_pipeline_stale_running.py](test_monitor_pipeline_stale_running.py) | Stale-running pipeline monitoring tests. |
 | [test_morning_coherence_brief.py](test_morning_coherence_brief.py) | _no top-of-file purpose_ |
 | [test_mvp_acceptance.py](test_mvp_acceptance.py) | MVP acceptance summary and judge endpoint tests. |
+| [test_observation_liveness.py](test_observation_liveness.py) | Concurrent liveness while the compatibility carrier observes a request. |
 | [test_on_demand_attunement.py](test_on_demand_attunement.py) | Flow test for on-demand attunement. |
 | [test_peer_resonance_service.py](test_peer_resonance_service.py) | _no top-of-file purpose_ |
 | [test_permanent_storage.py](test_permanent_storage.py) | Flow tests for permanent_storage_service — story-protocol-integration R3, R10. |
@@ -170,6 +172,7 @@
 | [test_tool_embodiment_rows.py](test_tool_embodiment_rows.py) | Real tool telemetry groups into the rows the Form embodiment gate consumes. |
 | [test_trace_symbol_spaces_form.py](test_trace_symbol_spaces_form.py) | Proof that trace symbol spaces stay grounded in raw field traces. |
 | [test_translations_router.py](test_translations_router.py) | Tests for POST /api/translations and GET /api/translations/{entity_type}/{entity_id}. |
+| [test_ttl_cache_ownership.py](test_ttl_cache_ownership.py) | Expensive reads publish fresh results and share an owned computation. |
 | [test_utils_breath_balance.py](test_utils_breath_balance.py) | Tests for /api/utils/breath_balance — the first kernel-served route to use a transcendental native (ln). |
 | [test_utils_coherence_weight.py](test_utils_coherence_weight.py) | Tests for /api/utils/coherence_weight — the first transmuted endpoint. |
 | [test_utils_concept_match_score.py](test_utils_concept_match_score.py) | Tests for /api/utils/concept_match_score — the string-MEMBERSHIP scoring half |

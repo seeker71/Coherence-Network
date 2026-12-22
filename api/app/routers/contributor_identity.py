@@ -19,7 +19,11 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 
 from app.routers.auth_keys import verify_contributor_key
-from app.services import contributor_identity_service, cross_instance_identity_service
+from app.services import (
+    contributor_identity_service,
+    cross_instance_identity_service,
+    identity_proof_service,
+)
 from app.services.config_service import get_config
 from app.services.identity_providers import registry_as_dict
 
@@ -38,14 +42,13 @@ class LinkIdentityRequest(BaseModel):
     provider_id: str
     display_name: str | None = None
     avatar_url: str | None = None
-    verified: bool = False
     metadata: dict | None = None
 
 
 class VerifyEthereumRequest(BaseModel):
     contributor_id: str
     address: str
-    message: str
+    message: str | None = None  # accepted from earlier callers; the open challenge is what is checked
     signature: str
 
 
@@ -93,7 +96,8 @@ async def link_identity(body: LinkIdentityRequest) -> dict:
     """Link an identity to a contributor. No API key needed.
 
     Anyone can link their GitHub, email, wallet address, or any other
-    identity to their contributor name. Verification is optional.
+    identity to their contributor name. What is linked here is unverified
+    until it is proven through /api/auth/verify.
     """
     if body.provider not in contributor_identity_service.SUPPORTED_PROVIDERS:
         raise HTTPException(
@@ -107,7 +111,7 @@ async def link_identity(body: LinkIdentityRequest) -> dict:
         provider_id=body.provider_id,
         display_name=body.display_name,
         avatar_url=body.avatar_url,
-        verified=body.verified,
+        verified=False,
         metadata=body.metadata,
     )
 
@@ -257,51 +261,21 @@ async def github_callback(
 
 @router.post("/verify/ethereum", summary="Verify Ethereum address via signature")
 async def verify_ethereum(body: VerifyEthereumRequest) -> dict:
-    """Verify an Ethereum address by checking a signed message.
+    """Verify an Ethereum address by its signature of a challenge from this server.
 
-    If eth_account is not installed, accepts the address as unverified.
+    Request the message from POST /api/auth/verify/challenge. A signature of any
+    other message is refused: it may have been published for another purpose.
     """
-    verified = False
-    verification_note = ""
-
+    address = body.address.strip()
     try:
-        from eth_account.messages import encode_defunct
-        from eth_account import Account
+        await identity_proof_service.check(body.contributor_id, "ethereum", address, body.signature)
+    except identity_proof_service.ProofRejected as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except identity_proof_service.ProofUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
 
-        message = encode_defunct(text=body.message)
-        recovered = Account.recover_message(message, signature=body.signature)
-        if recovered.lower() == body.address.lower():
-            verified = True
-            verification_note = "Signature verified via eth_account"
-        else:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Signature does not match address. Recovered: {recovered}",
-            )
-    except ImportError:
-        # eth_account not installed — accept as unverified
-        verified = False
-        verification_note = "eth_account not installed; address recorded as unverified"
-    except HTTPException:
-        raise
-    except Exception as exc:
-        verified = False
-        verification_note = f"Signature verification failed: {exc}"
-
-    result = contributor_identity_service.link_identity(
-        contributor_id=body.contributor_id,
-        provider="ethereum",
-        provider_id=body.address,
-        display_name=body.address[:8] + "..." + body.address[-4:] if len(body.address) > 12 else body.address,
-        verified=verified,
-        metadata={"verification_note": verification_note},
-    )
-    return {
-        "status": "linked",
-        "verified": verified,
-        "verification_note": verification_note,
-        **result,
-    }
+    result = contributor_identity_service.verify_identity(body.contributor_id, "ethereum", address)
+    return {"status": "linked", **result}
 
 
 # ---------------------------------------------------------------------------
