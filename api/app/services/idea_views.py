@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 
 
 def get_idea_lifecycle(idea_id: str) -> dict | None:
-    from app.services.idea_service import _read_ideas, get_idea  # noqa: F401
+    from app.services.idea_service import ideas_snapshot, get_idea  # noqa: F401
     """Return lifecycle closure state for an idea (R6).
 
     Returns None when the idea does not exist.
@@ -104,7 +104,7 @@ def get_resonance_feed(window_hours: int = 24, limit: int = 20) -> list[dict]:
 def get_resonance_feed_page(
     window_hours: int = 24, limit: int = 20, offset: int = 0
 ) -> tuple[list[dict], int]:
-    from app.services.idea_service import _read_ideas, get_idea  # noqa: F401
+    from app.services.idea_service import ideas_snapshot, get_idea  # noqa: F401
     """Return ideas with recent activity plus the total active count.
 
     Activity is determined by governance change requests updated within the
@@ -138,7 +138,7 @@ def get_resonance_feed_page(
     except Exception:
         logger.warning("governance_service unavailable for idea activity", exc_info=True)
 
-    ideas = _read_ideas(persist_ensures=False)
+    ideas = ideas_snapshot()
 
     # Build lookup
     idea_map: dict[str, Idea] = {idea.id: idea for idea in ideas}
@@ -185,7 +185,7 @@ def get_concept_resonance_matches(
     limit: int = 5,
     min_score: float = 0.05,
 ) -> IdeaConceptResonanceResponse | None:
-    from app.services.idea_service import _read_ideas, get_idea  # noqa: F401
+    from app.services.idea_service import ideas_snapshot, get_idea  # noqa: F401
     """Return conceptually related ideas, sorted to favor cross-domain overlap."""
     source = get_idea(idea_id)
     if source is None:
@@ -197,7 +197,7 @@ def get_concept_resonance_matches(
         return IdeaConceptResonanceResponse(idea_id=source.id, matches=[], total=0)
 
     matches: list[IdeaConceptResonanceMatch] = []
-    for candidate in _read_ideas(persist_ensures=False):
+    for candidate in ideas_snapshot():
         if candidate.id == source.id:
             continue
 

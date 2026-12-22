@@ -80,11 +80,12 @@ section [form.bml] {
    },node_children(labels)));
    nil?(rules) ? form_error("native Pulse routing needs the current web host rules") : "(" ++ hch-join(rules," || ") ++ ")";
   }
-  // The Python compatibility host is heavy per request on this host; eight in flight at the edge keeps
-  // bots from saturating its loop so /api/ping and the health probe keep answering (2026-10-26).
+  // At each router one visitor holds sixteen places and all together sixty-four, so one busy client is told
+  // to wait while the others are served. The visitor is the address Cloudflare names: a request that reaches this
+  // host without Cloudflare can name any address, and then only the sixty-four bound it.
   def dcc-api(service) {
    let labels = dcc-labels(json-object-get(service,"labels"));
-   let bounds = [["traefik.http.middlewares.api-inflight.inflightreq.amount","8"],["traefik.http.routers.coherence-api.middlewares","api-inflight"],["traefik.http.routers.existing-api-reads.middlewares","api-inflight"]];
+   let bounds = [["traefik.http.middlewares.api-visitor.inflightreq.amount","16"],["traefik.http.middlewares.api-visitor.inflightreq.sourcecriterion.requestheadername","Cf-Connecting-Ip"],["traefik.http.middlewares.api-inflight.inflightreq.amount","64"],["traefik.http.routers.coherence-api.middlewares","api-visitor,api-inflight"],["traefik.http.routers.existing-api-reads.middlewares","api-visitor,api-inflight"]];
    dcc-set(service,"labels",foldl((out,p) => dcc-set(out,p[0],json-node-string(p[1])),labels,bounds));
   }
   def dcc-pulse(service,web_rules) {

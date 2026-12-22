@@ -179,8 +179,8 @@ def list_tracked_idea_ids() -> list[str]:
 
 def count_ideas() -> IdeaCountResponse:
     """Return total idea count and breakdown by manifestation status."""
-    from app.services.idea_service import _read_ideas
-    ideas = _read_ideas()
+    from app.services.idea_service import ideas_snapshot
+    ideas = ideas_snapshot()
     by_status = IdeaCountByStatus(
         none=sum(1 for i in ideas if i.manifestation_status == ManifestationStatus.NONE),
         partial=sum(1 for i in ideas if i.manifestation_status == ManifestationStatus.PARTIAL),

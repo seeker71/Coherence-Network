@@ -413,6 +413,7 @@ def _cached_flow(
     detail: bool = False,
     unblock_queue_limit: int | None = inventory_service.FLOW_UNBLOCK_QUEUE_DEFAULT_LIMIT,
     include_items: bool = True,
+    linked_only: bool = False,
 ) -> dict:
     """Memoized flow aggregation, projected to the shape the caller asked for.
 
@@ -447,6 +448,7 @@ def _cached_flow(
         detail=detail,
         unblock_queue_limit=unblock_queue_limit,
         include_items=include_items,
+        linked_only=linked_only,
     )
 
 
@@ -480,6 +482,9 @@ def spec_process_implementation_validation_flow(
         description="Rows of the unblock queue carried; summary.queue_items stays the whole count.",
     ),
     include_items: bool = Query(True, description="false answers the summary and queue without items."),
+    linked_only: bool = Query(
+        False, description="true answers only the ideas with a spec, work, proof, contributor or asset linked."
+    ),
 ) -> JSONResponse:
     # The payload is JSON-shaped already (the inventory cache clones it by JSON round-trip);
     # handing it to the response directly skips FastAPI's encoder walk, measured at 0.9 s
@@ -500,6 +505,7 @@ def spec_process_implementation_validation_flow(
         detail=bool(idea_id) if detail is None else detail,
         unblock_queue_limit=unblock_queue_limit,
         include_items=include_items,
+        linked_only=linked_only,
     )
     return JSONResponse(content=payload)
 

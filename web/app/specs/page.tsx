@@ -139,7 +139,7 @@ async function loadSpecs(workspaceId: string): Promise<{ source: string; items: 
   const API = getApiBase();
   const inventoryUrl = withWorkspaceScope(`${API}/api/inventory/system-lineage?runtime_window_seconds=86400`, workspaceId);
   const registryUrl = withWorkspaceScope(`${API}/api/spec-registry`, workspaceId);
-  const flowUrl = withWorkspaceScope(`${API}/api/inventory/flow?runtime_window_seconds=86400`, workspaceId);
+  const flowUrl = withWorkspaceScope(`${API}/api/inventory/flow?runtime_window_seconds=86400&linked_only=true`, workspaceId);
   const [inventoryRes, registryRes, flowRes] = await Promise.all([
     fetch(inventoryUrl, { cache: "no-store" }),
     fetch(registryUrl, { cache: "no-store" }),

@@ -18,6 +18,7 @@ from urllib.parse import quote, urlparse
 import httpx
 
 from app.config_loader import get_bool, get_float, get_str
+from app.core.ttl_cache import ttl_cached
 from app.models.agent import AgentTaskCreate, TaskType
 from app.models.spec_registry import SpecRegistryCreate, SpecRegistryUpdate
 from app.services import (
@@ -221,19 +222,6 @@ def _inventory_timing_enabled() -> bool:
 
 def _cache_key(*parts: object) -> str:
     return "|".join(str(part) for part in parts)
-
-
-def _inventory_environment_cache_key() -> str:
-    from app.services import unified_db as _udb
-    return "|".join(
-        [
-            f"db={_udb.database_url()}",
-            f"idea_portfolio={get_str('storage', 'idea_portfolio_path')}",
-            f"value_lineage={get_str('storage', 'value_lineage_path')}",
-            f"runtime_events={get_str('runtime', 'events_path')}",
-            f"runtime_idea_map={get_str('runtime', 'idea_map_path')}",
-        ]
-    )
 
 
 def _clone_payload(payload: dict[str, Any]) -> dict[str, Any]:
@@ -4963,24 +4951,36 @@ def flow_list_item(row: dict[str, Any]) -> dict[str, Any]:
     return item
 
 
+_FLOW_LINKS = ("spec", "process", "implementation", "validation", "contributors", "contributions", "assets")
+
+
+def _is_linked_flow_item(row: dict[str, Any]) -> bool:
+    """Whether anything is tracked for the idea; for most ideas nothing is yet."""
+    return any(isinstance(row.get(name), dict) and row[name].get("tracked") for name in _FLOW_LINKS)
+
+
 def project_flow_payload(
     payload: dict[str, Any],
     *,
     detail: bool,
     unblock_queue_limit: int | None,
     include_items: bool = True,
+    linked_only: bool = False,
 ) -> dict[str, Any]:
     """The route's answer from the builder's payload.
 
     `detail` keeps the builder's full rows; otherwise each item takes the list shape.
     `unblock_queue_limit` bounds the queue (None keeps every row); `summary.queue_items`
     stays the whole count. `include_items=False` answers the summary and queue alone.
+    `linked_only` keeps the items something is tracked for; the summary counts every idea still.
     The `filter` block records the shape so a reader can see what it was given.
     """
     queue = payload.get("unblock_queue")
     queue_rows = queue if isinstance(queue, list) else []
     items = payload.get("items")
     item_rows = items if isinstance(items, list) else []
+    if linked_only:
+        item_rows = [row for row in item_rows if isinstance(row, dict) and _is_linked_flow_item(row)]
     projected = {key: value for key, value in payload.items() if key not in ("unblock_queue", "items")}
     filter_block = payload.get("filter")
     projected["filter"] = {
@@ -4988,6 +4988,7 @@ def project_flow_payload(
         "detail": bool(detail),
         "unblock_queue_limit": unblock_queue_limit,
         "include_items": bool(include_items),
+        "linked_only": bool(linked_only),
     }
     projected["unblock_queue"] = (
         list(queue_rows) if unblock_queue_limit is None else queue_rows[: max(0, int(unblock_queue_limit))]
@@ -4999,6 +5000,12 @@ def project_flow_payload(
     else:
         projected["items"] = [flow_list_item(row) for row in item_rows if isinstance(row, dict)]
     return projected
+
+
+@ttl_cached(ttl_seconds=10)
+def _flow_active_tasks() -> dict[str, dict[str, Any]]:
+    """The active tasks by fingerprint, read once for the flows of many ideas."""
+    return agent_service.active_tasks_by_fingerprint()
 
 
 def build_spec_process_implementation_validation_flow(
@@ -5041,20 +5048,20 @@ def build_spec_process_implementation_validation_flow(
 
     stage_timings: dict[str, float] = {}
     stage_start = time.perf_counter()
-    portfolio = idea_service.list_ideas(include_internal=True)
+    ideas = idea_service.ideas_snapshot()
     stage_timings["ideas"] = round((time.perf_counter() - stage_start) * 1000.0, 2)
     stage_start = time.perf_counter()
-    idea_name_map = {item.id: item.name for item in portfolio.ideas}
-    idea_interfaces_map = {item.id: list(item.interfaces) for item in portfolio.ideas}
+    idea_name_map = {item.id: item.name for item in ideas}
+    idea_interfaces_map = {item.id: item.interfaces for item in ideas}
     idea_signal_map = {
         item.id: {
-            "value_gap": float(item.value_gap),
+            "value_gap": round(max(item.potential_value - item.actual_value, 0.0), 4),
             "confidence": float(item.confidence),
             "estimated_cost": float(item.estimated_cost),
             "potential_value": float(item.potential_value),
             "actual_value": float(item.actual_value),
         }
-        for item in portfolio.ideas
+        for item in ideas
     }
 
     stage_timings["idea_map"] = round((time.perf_counter() - stage_start) * 1000.0, 2)
@@ -5397,7 +5404,7 @@ def build_spec_process_implementation_validation_flow(
     # Ensure ALL portfolio ideas appear in the flow, even without runtime evidence.
     # This surfaces curated graph ideas with real differentiated scores.
     if not requested_idea_id:
-        for portfolio_idea in portfolio.ideas:
+        for portfolio_idea in ideas:
             pid = portfolio_idea.id
             if pid not in flows:
                 flows[pid] = _new_flow_row(pid, portfolio_idea.name)
@@ -5406,8 +5413,7 @@ def build_spec_process_implementation_validation_flow(
 
     items: list[dict[str, Any]] = []
     unblock_queue: list[dict[str, Any]] = []
-    # one pass over the task store for every idea below; a lookup per idea scanned it 4,600 times (91 s on production)
-    active_tasks = agent_service.active_tasks_by_fingerprint()
+    active_tasks = _flow_active_tasks()
     for current_idea_id in sorted(flows.keys()):
         if (
             requested_idea_id is None

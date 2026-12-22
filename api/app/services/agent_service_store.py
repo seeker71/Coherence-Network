@@ -1,6 +1,7 @@
 """Agent task store: in-memory store, persistence, serialization."""
 
 import json
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -27,7 +28,8 @@ _store_loaded = False
 _store_loaded_path: str | None = None
 _store_loaded_test_context: str | None = None
 _store_loaded_includes_output = False
-_store_loaded_at_monotonic = 0.0
+_store_loaded_at_monotonic = 0.0  # when the last load began
+_LOAD_LOCK = threading.RLock()
 
 
 def _default_store_path() -> Path:
@@ -199,6 +201,10 @@ def _save_store_to_disk() -> None:
     path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
 
+def _store_expired() -> bool:
+    return time.monotonic() - _store_loaded_at_monotonic >= _db_store_reload_ttl_seconds()
+
+
 def _ensure_store_loaded(*, force_reload: bool = False, include_output: bool = False) -> None:
     global _store_loaded, _store_loaded_path, _store_loaded_test_context
     global _store_loaded_includes_output, _store_loaded_at_monotonic
@@ -218,18 +224,33 @@ def _ensure_store_loaded(*, force_reload: bool = False, include_output: bool = F
         return
 
     if agent_task_store_service.enabled():
-        now = time.monotonic()
-        need_upgrade = include_output and not _store_loaded_includes_output
-        expired = (now - _store_loaded_at_monotonic) >= _db_store_reload_ttl_seconds()
-        should_reload = force_reload or not _store_loaded or need_upgrade or expired
-        if should_reload:
-            _store.clear()
-            _store.update(_load_store_from_disk(include_output=include_output))
+        def lacks_what_is_asked() -> bool:
+            return not _store_loaded or (include_output and not _store_loaded_includes_output)
+
+        must_load = force_reload or lacks_what_is_asked()
+        if not must_load and not _store_expired():
+            return
+        asked_at = time.monotonic()
+        # One caller loads at a time. An expired store is still whole, so the others read on.
+        if not _LOAD_LOCK.acquire(blocking=must_load):
+            return
+        try:
+            fresh = _store_loaded_at_monotonic >= asked_at if force_reload else not _store_expired()
+            if fresh and not lacks_what_is_asked():
+                return
+            started_at = time.monotonic()
+            known = set(_store)
+            loaded = _load_store_from_disk(include_output=include_output)
+            _store.update(loaded)
+            for task_id in known - loaded.keys():
+                _store.pop(task_id, None)
             _store_loaded = True
             _store_loaded_path = current_path
             _store_loaded_test_context = current_test
             _store_loaded_includes_output = include_output
-            _store_loaded_at_monotonic = now
+            _store_loaded_at_monotonic = started_at
+        finally:
+            _LOAD_LOCK.release()
         return
 
     if _store_loaded and _store_loaded_path == current_path and not force_reload:

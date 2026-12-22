@@ -1,6 +1,7 @@
 # Default local/agent pytest circulation.
 # Use --suite full for an explicitly broader collection.
 tests/test_agent_monitor_helpers.py
+tests/test_agent_store_loading.py
 tests/test_breath_service.py
 tests/test_commit_evidence_validator.py
 tests/test_config_exposure.py
@@ -20,6 +21,7 @@ tests/test_flow_multilingual.py
 tests/test_flow_personal_feed.py
 tests/test_flow_pipeline.py
 tests/test_flow_presence.py
+tests/test_ideas_snapshot.py
 tests/test_presence_invitation.py
 tests/test_flow_projects.py
 tests/test_flow_proposals.py

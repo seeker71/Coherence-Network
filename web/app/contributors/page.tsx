@@ -137,7 +137,7 @@ function ContributorsPageContent() {
     let cancelled = false;
     void (async () => {
       const flowJson = await fetchJsonOrNull<FlowResponse>(
-        `${API_URL}/api/inventory/flow?runtime_window_seconds=86400`,
+        `${API_URL}/api/inventory/flow?runtime_window_seconds=86400&linked_only=true`,
         { cache: "no-store" },
         20000,
         3,

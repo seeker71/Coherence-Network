@@ -98,7 +98,7 @@ def _build_idea_workspace_lookup() -> dict[str, str]:
     """
     try:
         from app.services import idea_service
-        ideas = idea_service._read_ideas(persist_ensures=False)
+        ideas = idea_service.ideas_snapshot()
     except Exception:
         return {}
     lookup: dict[str, str] = {}

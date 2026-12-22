@@ -64,11 +64,9 @@ def set_parent_idea(idea_id: str, parent_idea_id: str) -> bool:
 
 
 def list_children_of(parent_idea_id: str) -> list[IdeaWithScore]:
-    from app.services.idea_service import (
-        _read_ideas, _resolve_idea_raw, _write_ideas, _write_single_idea,
-    )  # noqa: F401
+    from app.services.idea_service import _resolve_idea_raw, ideas_snapshot  # noqa: F401
     """Return all ideas whose parent_idea_id matches the given id, sorted by free-energy score desc."""
-    ideas = _read_ideas(persist_ensures=False)
+    ideas = ideas_snapshot()
     children = [i for i in ideas if i.parent_idea_id == parent_idea_id]
     scored = [_with_score(i) for i in children]
     scored.sort(key=lambda i: i.free_energy_score, reverse=True)
@@ -79,15 +77,13 @@ def list_children_of(parent_idea_id: str) -> list[IdeaWithScore]:
 
 
 def get_rollup_progress(idea_id: str) -> RollupProgress | None:
-    from app.services.idea_service import (
-        _read_ideas, _resolve_idea_raw, _write_ideas, _write_single_idea,
-    )  # noqa: F401
+    from app.services.idea_service import _resolve_idea_raw, ideas_snapshot  # noqa: F401
     """Return rollup progress for a super-idea: children validated / total children.
 
     Works for any idea type but is most meaningful for super-ideas.
     Returns None when idea_id does not exist.
     """
-    ideas = _read_ideas(persist_ensures=False)
+    ideas = ideas_snapshot()
     parent = _resolve_idea_raw(idea_id, ideas)
     if parent is None:
         return None

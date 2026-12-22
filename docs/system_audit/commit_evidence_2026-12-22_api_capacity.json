@@ -1,0 +1,145 @@
+{
+  "date": "2026-12-22",
+  "thread_branch": "claude/api-capacity",
+  "commit_scope": "The API serves 64 requests at once, 16 for each visitor, and the slow idea, flow and vision answers read shared data once.",
+  "files_owned": [
+    "api/app/form_recipes/deployment_compose_care.bml",
+    "api/app/routers/automation_usage.py",
+    "api/app/routers/inventory.py",
+    "api/app/services/agent_service_active_task.py",
+    "api/app/services/agent_service_list.py",
+    "api/app/services/agent_service_pipeline_status.py",
+    "api/app/services/agent_service_store.py",
+    "api/app/services/automation_usage_service.py",
+    "api/app/services/idea_dashboards.py",
+    "api/app/services/idea_governance_views.py",
+    "api/app/services/idea_hierarchy.py",
+    "api/app/services/idea_internal_filter.py",
+    "api/app/services/idea_lifecycle_ops.py",
+    "api/app/services/idea_read.py",
+    "api/app/services/idea_selection.py",
+    "api/app/services/idea_service.py",
+    "api/app/services/idea_views.py",
+    "api/app/services/idea_write_ops.py",
+    "api/app/services/inventory/cache.py",
+    "api/app/services/inventory_service.py",
+    "api/app/services/right_sizing_service.py",
+    "api/app/services/vision_content_service.py",
+    "api/tests/INDEX.md",
+    "api/tests/core_suite.txt",
+    "api/tests/test_agent_store_loading.py",
+    "api/tests/test_flow_core_api.py",
+    "api/tests/test_governance_health.py",
+    "api/tests/test_ideas_snapshot.py",
+    "docs/system_audit/commit_evidence_2026-12-22_api_capacity.json",
+    "web/app/contributors/page.tsx",
+    "web/app/flow/FlowSummaryCards.tsx",
+    "web/app/flow/load-flow-data.ts",
+    "web/app/flow/page.tsx",
+    "web/app/specs/page.tsx"
+  ],
+  "change_files": [
+    "api/app/form_recipes/deployment_compose_care.bml",
+    "api/app/routers/automation_usage.py",
+    "api/app/routers/inventory.py",
+    "api/app/services/agent_service_active_task.py",
+    "api/app/services/agent_service_list.py",
+    "api/app/services/agent_service_pipeline_status.py",
+    "api/app/services/agent_service_store.py",
+    "api/app/services/automation_usage_service.py",
+    "api/app/services/idea_dashboards.py",
+    "api/app/services/idea_governance_views.py",
+    "api/app/services/idea_hierarchy.py",
+    "api/app/services/idea_internal_filter.py",
+    "api/app/services/idea_lifecycle_ops.py",
+    "api/app/services/idea_read.py",
+    "api/app/services/idea_selection.py",
+    "api/app/services/idea_service.py",
+    "api/app/services/idea_views.py",
+    "api/app/services/idea_write_ops.py",
+    "api/app/services/inventory/cache.py",
+    "api/app/services/inventory_service.py",
+    "api/app/services/right_sizing_service.py",
+    "api/app/services/vision_content_service.py",
+    "api/tests/INDEX.md",
+    "api/tests/core_suite.txt",
+    "api/tests/test_agent_store_loading.py",
+    "api/tests/test_flow_core_api.py",
+    "api/tests/test_governance_health.py",
+    "api/tests/test_ideas_snapshot.py",
+    "docs/system_audit/commit_evidence_2026-12-22_api_capacity.json",
+    "web/app/contributors/page.tsx",
+    "web/app/flow/FlowSummaryCards.tsx",
+    "web/app/flow/load-flow-data.ts",
+    "web/app/flow/page.tsx",
+    "web/app/specs/page.tsx"
+  ],
+  "change_intent": "runtime_fix",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "external-presence-bots-and-news"
+  ],
+  "task_ids": [
+    "api-capacity-20261222"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "Against production data, read-only: one idea 305 to 1 ms, the flow of one idea 1118 to 75 ms, vision hub 965 to 96 ms, whole flow 3.4 to 2.4 s with the same 4680 items. The core suite passes except for four tests that need the compiled kernel and fail on main here too.",
+    "commands": [
+      "cd api && pytest -q",
+      "cd web && npx tsc --noEmit",
+      "python3 scripts/validate_commit_evidence.py --file docs/system_audit/commit_evidence_2026-12-22_api_capacity.json"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The full suite runs on Linux with the kernel."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "Deployment follows the merged commit."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "api/tests/test_ideas_snapshot.py",
+    "api/tests/test_agent_store_loading.py"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "Twelve simultaneous requests of one visitor are all answered, and /flow and /specs load in under two seconds.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/inventory/flow",
+      "https://coherencycoin.com/flow",
+      "https://coherencycoin.com/specs"
+    ],
+    "test_flows": [
+      "Twelve simultaneous GET /api/auth/whoami after the deployment",
+      "Time /flow, /specs, /demo and one idea page"
+    ]
+  }
+}

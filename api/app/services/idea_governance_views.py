@@ -29,8 +29,8 @@ def compute_governance_health(window_days: int = 30) -> GovernanceHealth:
     Returns a snapshot answering: "Is governance producing results,
     and where is it stuck?"
     """
-    from app.services.idea_service import _read_ideas
-    ideas = _read_ideas()
+    from app.services.idea_service import ideas_snapshot
+    ideas = ideas_snapshot()
     total = len(ideas)
     scored = [_with_score(i) for i in ideas]
 
@@ -94,8 +94,8 @@ def compute_governance_health(window_days: int = 30) -> GovernanceHealth:
 
 def list_showcase_ideas() -> IdeaShowcaseResponse:
     """Return funder-facing showcase ideas with proof and budget context."""
-    from app.services.idea_service import _read_ideas
-    ideas = _read_ideas(persist_ensures=False)
+    from app.services.idea_service import ideas_snapshot
+    ideas = ideas_snapshot()
     visible = [
         idea
         for idea in ideas
