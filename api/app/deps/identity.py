@@ -1,8 +1,9 @@
 """Request-level attribution — who the current caller claims to be.
 
 Routes read the result of the attribution middleware through these
-helpers. Nothing in this module does authentication: attribution is a
-signal, and the source is explicit (`"verified"` vs `"claimed"`).
+helpers. A verified attribution lets a contributor administer what is their
+own (`require_verified_contributor`, `require_self`); a claimed one is a hint
+and never opens anything.
 
 See `app/middleware/attribution.py` for how the fields land on
 `request.state` in the first place.
@@ -14,6 +15,8 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from fastapi import HTTPException, Request
+
+from app.services import contributor_key_store
 
 
 AttributionSource = Literal["verified", "claimed"]
@@ -73,6 +76,18 @@ def require_self(request: Request, contributor_id: str) -> None:
             status_code=403,
             detail=f"This key belongs to a different contributor than '{contributor_id}'",
         )
+
+
+def require_self_if_held(request: Request, contributor_id: str) -> None:
+    """Like ``require_self``, once someone holds the name; until then anyone may act."""
+    if contributor_key_store.is_held(contributor_id):
+        require_self(request, contributor_id)
+
+
+def holds(request: Request, contributor_id: str) -> bool:
+    """Whether the request carries a key of this very contributor."""
+    att = get_attribution(request)
+    return att.source == "verified" and att.contributor_id == contributor_id
 
 
 def require_attribution(request: Request) -> Attribution:

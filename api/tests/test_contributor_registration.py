@@ -2,20 +2,22 @@
 
 from __future__ import annotations
 
+import asyncio
 import threading
 from uuid import uuid4
 
 import httpx
 import pytest
+import respx
 from httpx import ASGITransport, AsyncClient
 from nacl.encoding import RawEncoder
 from nacl.signing import SigningKey
 
 from app.core.pending import Pending, PendingFull
 from app.main import app
-from app.routers import contributor_identity as identity_routes
 from app.services import contributor_identity_service as identities
 from app.services import contributor_key_store as keys
+from app.services import github_sign_in_service, graph_service
 
 
 @pytest.fixture
@@ -86,18 +88,15 @@ async def test_an_operator_can_give_a_key_for_a_held_name(who) -> None:
 
 
 def test_two_callers_at_once_cannot_both_be_first(who) -> None:
-    start, given, refused = threading.Barrier(6), [], []
+    given, refused = [], []
 
-    def ask() -> None:
-        start.wait()
+    def ask(_: int) -> None:
         try:
             given.append(keys.mint(who, only_first=True))
         except keys.NameHeld:
             refused.append(who)
 
-    callers = [threading.Thread(target=ask) for _ in range(6)]
-    [c.start() for c in callers]
-    [c.join() for c in callers]
+    _at_once(6, ask)
     assert len(given) == len(keys.list_for(who)) == 1
     assert len(refused) == 5
 
@@ -126,10 +125,15 @@ async def test_a_key_for_any_name_travels_in_a_header() -> None:
     ("POST", "/api/identity/link", {"provider": "github", "provider_id": "octocat"}),
     ("DELETE", "/api/identity/{who}/name", None),
     ("POST", "/api/identity/verify/github?contributor_id={who}", None),
-    ("POST", "/api/identity/verify/ethereum", {"address": "0x0", "signature": "0x0"}),
-    ("POST", "/api/auth/verify/proof", {"provider": "github", "provider_id": "octocat", "proof": "x"}),
+    ("POST", "/api/identity/verify/ethereum", {"address": "0x0", "signature": "0x0", "secret": "x"}),
+    ("POST", "/api/auth/verify/proof", {"provider": "github", "provider_id": "octocat", "proof": "x", "secret": "x"}),
     ("POST", "/api/identity/claim",
      {"public_key_hex": "00", "claim_signature": "00", "claim_payload": {}}),
+    ("POST", "/api/contributors/{who}/register-key", {"public_key_hex": "00"}),
+    ("POST", "/api/contributors/contributor:{who}/register-key", {"public_key_hex": "00"}),
+    ("PATCH", "/api/graph/nodes/contributor:{who}", {"properties": {"public_key": "00"}}),
+    ("DELETE", "/api/graph/nodes/contributor:{who}", None),
+    ("POST", "/api/graph/nodes", {"id": "", "type": "concept", "name": "n", "properties": {"public_key": "00"}}),
 ])
 async def test_every_change_needs_the_contributors_own_key(who, method, path, body) -> None:
     await _onboard(who)
@@ -137,6 +141,8 @@ async def test_every_change_needs_the_contributors_own_key(who, method, path, bo
     before = identities.get_identities(who)
     path = path.format(who=who)
     body = body and {"contributor_id": who, **body}
+    if body and "id" in body:
+        body["id"] = who
 
     nobody = await _send(method, path, json=body, X_Contributor_Id=who)
     assert nobody.status_code == 401
@@ -161,7 +167,7 @@ def test_a_proven_link_is_found_before_an_earlier_claim(who) -> None:
     assert identities.find_contributor_by_identity("github", handle) == who + "-claims"
     identities.link_identity(who + "-claims", "github", handle)  # said again, still the first
     assert identities.find_contributor_by_identity("github", handle) == who + "-claims"
-    identities.verify_identity(who, "github", handle)
+    identities.link_identity(who, "github", handle, verified=True)
     assert identities.find_contributor_by_identity("github", handle) == who
 
 
@@ -178,13 +184,13 @@ async def test_a_lost_key_is_replaced_by_proving_a_linked_identity(who) -> None:
     linked = {"contributor_id": who, "provider": "solana", "provider_id": address}
     assert (await _send("POST", "/api/identity/link", key, linked)).status_code == 200
 
-    challenge = await _send("POST", "/api/auth/verify/challenge", json=linked)
-    text = challenge.json()["message"].encode()
+    asked = await _send("POST", "/api/auth/verify/challenge", json={**linked, "purpose": "recover"})
+    text, secret = asked.json()["message"].encode(), asked.json()["secret"]
 
     async def recover(address: str, wallet: SigningKey) -> httpx.Response:
         proof = _base58(wallet.sign(text).signature)
         return await _send("POST", "/api/auth/keys/recover",
-                           json={**linked, "provider_id": address, "proof": proof})
+                           json={**linked, "provider_id": address, "proof": proof, "secret": secret})
 
     assert (await recover(foreign, stranger)).status_code == 403  # proven, but not linked
     assert (await recover(address, stranger)).status_code == 400  # linked, but not proven
@@ -198,36 +204,133 @@ async def test_a_lost_key_is_replaced_by_proving_a_linked_identity(who) -> None:
 
 
 @pytest.mark.asyncio
-async def test_a_github_sign_in_is_bound_to_who_started_it(who, monkeypatch) -> None:
-    monkeypatch.setattr(identity_routes, "_get_oauth_config",
-                        lambda provider: {"client_id": "id", "client_secret": "secret"})
+async def test_a_github_sign_in_is_finished_by_who_started_it(who, monkeypatch) -> None:
+    monkeypatch.setattr(github_sign_in_service, "get_config", lambda: {
+        "oauth": {"github": {"client_id": "id", "client_secret": "secret"}}})
     key = (await _onboard(who)).json()["api_key"]
-    started = await _send("POST", f"/api/identity/verify/github?contributor_id={who}", key)
-    state = httpx.URL(started.json()["redirect_url"]).params["state"]
-    assert who not in state
+    other = (await _onboard(who + "-other")).json()["api_key"]
 
-    for forged in ("", who, state + "x"):
-        answer = await _send("GET", f"/api/identity/callback/github?code=c&state={forged}")
-        assert answer.status_code == 400
-    assert identity_routes._github_sign_ins.take(state) == who
+    async def signed_in() -> str:
+        started = await _send("POST", f"/api/identity/verify/github?contributor_id={who}", key)
+        state = httpx.URL(started.json()["redirect_url"]).params["state"]
+        for forged in ("", who, state + "x", state.replace(who, who + "-other")):
+            answer = await _send("GET", f"/api/identity/callback/github?code=c&state={forged}")
+            assert answer.status_code == 400
+        with respx.mock:
+            respx.post("https://github.com/login/oauth/access_token").respond(json={"access_token": "t"})
+            respx.get("https://api.github.com/user").respond(json={"login": "octocat", "id": 1})
+            back = await _send("GET", f"/api/identity/callback/github?code=c&state={state}")
+        assert back.status_code == 303
+        assert "github" not in [i["provider"] for i in identities.get_identities(who)]
+        return httpx.URL(back.headers["location"]).params["github_sign_in"]
+
+    async def finish(sign_in: str, key: str | None) -> int:
+        return (await _send("POST", "/api/identity/verify/github/finish", key, {"sign_in": sign_in})).status_code
+
+    sign_in = await signed_in()
+    assert await finish(sign_in, None) == 401
+    assert await finish(sign_in, other) == 403
+    assert await finish(sign_in, key) == 400  # a refusal ends it as well
+    assert await finish(await signed_in(), key) == 200
+    assert [i["provider_id"] for i in identities.get_identities(who) if i["verified"]] == ["octocat"]
 
 
-# --- the store behind challenges and sign-ins --------------------------------------
+# --- work signed with an outside identity --------------------------------------------
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("path", ["/api/contributions/record", "/api/ideas/{idea}/stake", "/api/ideas/{idea}/fork"])
+async def test_open_work_leaves_a_held_contributors_links_alone(path) -> None:
+    async def work(handle: str) -> int:
+        idea = f"idea-{handle}"
+        made = await _send("POST", "/api/ideas", json={
+            "id": idea, "name": idea, "description": "d", "potential_value": 1, "estimated_cost": 1,
+        }, X_API_Key="dev-key")
+        assert made.status_code == 201, made.text
+        who = {"provider": "github", "provider_id": handle}
+        body = {**who, "type": "code", "amount_cc": 1}
+        query = f"?provider=github&provider_id={handle}" if path.endswith("fork") else ""
+        return (await _send("POST", path.format(idea=idea) + query, json=body)).status_code
+
+    held, free = (f"h{uuid4().hex[:8]}" for _ in range(2))
+    await _onboard(f"github:{held}")
+    identities.link_identity(f"github:{held}", "github", held + "-work", verified=True)
+    before = identities.get_identities(f"github:{held}")
+    assert await work(held) in (200, 201)
+    assert identities.get_identities(f"github:{held}") == before
+
+    assert await work(free) in (200, 201)
+    assert identities.find_contributor_by_identity("github", free) == f"github:{free}"
+
+
+@pytest.mark.asyncio
+async def test_graduating_again_changes_identities_only_with_the_key() -> None:
+    email = f"{uuid4().hex[:10]}@example.com"
+    first = {"author_name": "Ana", "email": email}
+    who = (await _send("POST", "/api/contributors/graduate", json=first)).json()["contributor_id"]
+    key = (await _onboard(who)).json()["api_key"]
+    second = {**first, "author_name": "Mallory", "public_key": "ab" * 32, "locale": "de"}
+
+    seen = (await _send("POST", "/api/contributors/graduate", json=second)).json()
+    assert (seen["contributor_id"], seen["public_key"], seen["locale"]) == (who, None, "de")
+    assert graph_service.get_node(f"contributor:{who}")["name"] == "Ana"
+    seen = (await _send("POST", "/api/contributors/graduate", key, second)).json()
+    assert (seen["public_key"], seen["author_display_name"]) == ("ab" * 32, "Mallory")
+
+
+@pytest.mark.asyncio
+async def test_a_given_display_name_stays_when_another_key_is_made(who) -> None:
+    body = {"name": who, "provider": "name", "provider_id": "Alice Smith"}
+    key = (await _send("POST", "/api/onboard", json=body)).json()["api_key"]
+    await _onboard(who, key)
+    assert [i["provider_id"] for i in identities.get_identities(who)] == ["Alice Smith"]
+
+
+@pytest.mark.asyncio
+async def test_a_held_name_without_a_node_is_not_created_by_others(who) -> None:
+    keys.mint(who)
+    body = {"name": who, "type": "HUMAN", "email": f"{who}@coherence.network", "wallet_address": "0xbad"}
+    assert (await _send("POST", "/api/contributors", json=body)).status_code == 401
+    assert graph_service.get_node(f"contributor:{who}") is None
+
+
+def _at_once(count: int, act) -> None:
+    start = threading.Barrier(count)
+    callers = [threading.Thread(target=lambda n=n: (start.wait(), act(n))) for n in range(count)]
+    [c.start() for c in callers]
+    [c.join() for c in callers]
+
+
+def test_links_made_at_once_leave_one_per_provider(who) -> None:
+    _at_once(6, lambda n: identities.link_identity(who, "github", f"handle-{n}"))
+    assert [i["provider"] for i in identities.get_identities(who)] == ["github"]
+    assert identities.unlink_identity(who, "github")
+    assert identities.get_identities(who) == []
+
+
+@pytest.mark.asyncio
+async def test_stakes_made_at_once_all_count(who) -> None:
+    await _send("POST", "/api/ideas", X_API_Key="dev-key", json={
+        "id": who, "name": who, "description": "d", "potential_value": 10, "estimated_cost": 1})
+    stake = {"contributor_id": who, "amount_cc": 10}
+    answers = await asyncio.gather(*(_send("POST", f"/api/ideas/{who}/stake", json=stake) for _ in range(5)))
+    assert [a.status_code for a in answers] == [200] * 5
+    assert graph_service.get_node(who)["potential_value"] == 35
+
+
+# --- the store behind sign-ins -----------------------------------
 
 
 def test_pending_ends_is_bounded_and_is_taken_once(monkeypatch) -> None:
     now = [0.0]
     monkeypatch.setattr("app.core.pending.time.monotonic", lambda: now[0])
     held: Pending[str, str] = Pending(seconds=10, limit=2)
-    held.put("a", "1")
-    held.put("b", "2")
+    assert held.add("a", "1") and held.add("b", "2")
+    assert held.add("a", "3") is False
     with pytest.raises(PendingFull):
-        held.put("c", "3")
-    held.put("a", "4")  # replacing needs no room
-    assert held.take("a", expected="1") is None
-    assert held.take("a", expected="4") == "4"
+        held.add("c", "3")
+    assert held.take("a") == "1"
     assert held.take("a") is None
     now[0] = 11
-    assert held.get("b") is None
-    held.put("c", "3")
-    held.put("d", "5")
+    assert held.take("b") is None
+    assert held.add("c", "3") and held.add("d", "5")

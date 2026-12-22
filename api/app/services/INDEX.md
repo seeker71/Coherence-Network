@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 226
+**Total files**: 227
 
 | File | Purpose |
 |---|---|
@@ -73,7 +73,7 @@
 | [contribution_cost_service.py](contribution_cost_service.py) | _no top-of-file purpose_ |
 | [contribution_ledger_service.py](contribution_ledger_service.py) | Contribution Ledger — append-only persistent record of all contributor resources. |
 | [contributor_hygiene.py](contributor_hygiene.py) | _no top-of-file purpose_ |
-| [contributor_identity_service.py](contributor_identity_service.py) | Contributor Identity Service — flexible multi-identity linking. |
+| [contributor_identity_service.py](contributor_identity_service.py) | Which outside identities (GitHub, Ethereum, email, ...) belong to which contributor. |
 | [contributor_key_store.py](contributor_key_store.py) | Per-contributor API key store. |
 | [contributor_keys_service.py](contributor_keys_service.py) | Contributor key management — Ed25519 keypairs for verifiable identity. |
 | [contributor_profile_service.py](contributor_profile_service.py) | Contributor Profile Service — what the system knows about a contributor. |
@@ -113,6 +113,7 @@
 | [gatherings_importer.py](gatherings_importer.py) | Gatherings importer — scan presences for event listings, plant the missing ones. |
 | [geolocation_service.py](geolocation_service.py) | Geolocation service — city-level contributor location storage and proximity search. |
 | [github_client.py](github_client.py) | GitHub API client — spec 029. |
+| [github_sign_in_service.py](github_sign_in_service.py) | Linking a GitHub account by signing in there (OAuth). |
 | [governance_service.py](governance_service.py) | Governance service for reviewable change requests and voting. |
 | [graph_service.py](graph_service.py) | Universal graph service — CRUD for nodes and edges. |
 | [grounded_idea_metrics_service.py](grounded_idea_metrics_service.py) | Grounded idea portfolio metrics — replace hand-typed numbers with real data. |

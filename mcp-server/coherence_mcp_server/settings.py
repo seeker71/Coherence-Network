@@ -13,8 +13,35 @@ class SettingsError(ValueError):
     """Persisted MCP configuration cannot safely select a transport."""
 
 
+def _read_object(path: Path) -> dict:
+    """The JSON object in a file, empty when there is no file."""
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError):
+        raise SettingsError(f"Cannot read MCP configuration at {path}; check file access and JSON syntax.") from None
+    if not isinstance(document, dict):
+        raise SettingsError(f"MCP configuration at {path} must be a JSON object.")
+    return document
+
+
+def _contributor_key(folder: Path) -> str:
+    """The key that `coh` stored for the contributor it is set up as, or an empty string."""
+    keys = _read_object(folder / "keys.json")
+    name = _read_object(folder / "config.json").get("contributor_id") or keys.get("contributor_id")
+    if not name:
+        return ""
+    contributors = keys.get("contributors")
+    stored = contributors.get(name) if isinstance(contributors, dict) else None
+    record = keys if keys.get("contributor_id") == name else stored
+    return (record.get("api_key") or "") if isinstance(record, dict) else ""
+
+
 def load_settings(*, repo: Path | None = None, home: Path | None = None) -> dict:
     """Read defaults, repository configuration, then the person's local overlay.
+
+    Without an ``mcp.api_key``, the key `coh` stored for its contributor is used.
 
     This is packaging I/O for the Python MCP bridge, not a second policy engine.
     Malformed configured files fail closed instead of selecting another service.
@@ -30,16 +57,12 @@ def load_settings(*, repo: Path | None = None, home: Path | None = None) -> dict
         "kernel_path": str(root / "form" / "fkwu"),
     }
     for path in (root / "api" / "config" / "api.json", personal / ".coherence-network" / "config.json"):
-        try:
-            with path.open(encoding="utf-8") as source:
-                document = json.load(source)
-        except FileNotFoundError:
-            continue
-        except (OSError, ValueError):
-            raise SettingsError(f"Cannot read MCP configuration at {path}; check file access and JSON syntax.") from None
-        if not isinstance(document, dict) or not isinstance(document.get("mcp", {}), dict):
+        mcp = _read_object(path).get("mcp", {})
+        if not isinstance(mcp, dict):
             raise SettingsError(f"MCP configuration at {path} must contain an object named mcp.")
-        result.update({key: value for key, value in document.get("mcp", {}).items() if key in result})
+        result.update({key: value for key, value in mcp.items() if key in result})
+    if result["api_key"] == "":
+        result["api_key"] = _contributor_key(personal / ".coherence-network")
     if any(not isinstance(value, str) for key, value in result.items() if key != "grounded_ask_timeout_seconds"):
         raise SettingsError("MCP connection and path configuration fields must be strings.")
     if result["capability_profile"] not in {"companion", "advanced"}:

@@ -3,7 +3,7 @@
  * Same file as the Python CLI and API use.
  */
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { chmodSync, readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { homedir } from "node:os";
 
@@ -17,7 +17,7 @@ const DEFAULT_TIMEOUT_MS = 12_000;
 // Precedence for every resolver below is:
 //   1. in-process override set by a global flag (--api-url, --api-key, --timeout)
 //   2. environment variable  (COHERENCE_API_URL, COHERENCE_API_KEY, COHERENCE_TIMEOUT_MS)
-//   3. ~/.coherence-network/keys.json   (for secrets only)
+//   3. ~/.coherence-network/keys.json   (for secrets only; the key of the configured contributor)
 //   4. ~/.coherence-network/config.json (for non-secret values)
 //   5. hardcoded default
 //
@@ -92,31 +92,14 @@ export function saveConfig(updates) {
 }
 
 export function getContributorId() {
-  const fromFile = loadConfig().contributor_id;
-  if (fromFile && String(fromFile).trim()) return String(fromFile).trim();
-  return null;
+  const id = loadConfig().contributor_id || loadKeys().contributor_id;
+  return String(id || "").trim() || null;
 }
 
 /** Resolution source label for `coh identity` (R4). */
 export function getContributorSource() {
-  const fromFile = loadConfig().contributor_id;
-  if (fromFile && String(fromFile).trim()) return "config.json";
-  return "none";
-}
-
-/** R2 — contributor_id for `coh identity set` (letters, digits, underscore, period, hyphen; max 64). */
-export const CONTRIBUTOR_ID_PATTERN = /^[\w.\-]{1,64}$/;
-
-export function normalizeContributorId(value) {
-  return String(value || "").trim();
-}
-
-export function parseContributorId(value) {
-  const contributorId = normalizeContributorId(value);
-  if (!CONTRIBUTOR_ID_PATTERN.test(contributorId)) {
-    return null;
-  }
-  return contributorId;
+  if (loadConfig().contributor_id) return "config.json";
+  return getContributorId() ? "keys.json" : "none";
 }
 
 export function setApiUrlOverride(url) {
@@ -187,7 +170,37 @@ export function saveKeys(updates) {
   const keys = { ...loadKeys(), ...updates };
   ensureConfigDir();
   writeFileSync(KEYS_FILE, JSON.stringify(keys, null, 2) + "\n", { mode: 0o600 });
+  chmodSync(KEYS_FILE, 0o600); // the mode above applies only to a new file
   return keys;
+}
+
+// keys.json holds one record per contributor under `contributors`. Its top level
+// repeats the record in use: that is the single-key shape earlier versions wrote
+// and other programs still read. A top-level api_key without a contributor_id was
+// put there by hand for the whole machine, and is left as it is.
+const KEY_FIELDS = ["contributor_id", "api_key", "provider", "provider_id", "created_at", "scopes"];
+
+function keyRecord(source) {
+  return Object.fromEntries(KEY_FIELDS.map((field) => [field, source[field]]));
+}
+
+/** The stored key of this contributor and what came with it, or null. */
+export function getContributorRecord(name) {
+  const keys = loadKeys();
+  const record = keys.contributor_id === name ? keys : keys.contributors?.[name];
+  return record?.api_key ? keyRecord(record) : null;
+}
+
+/** Act as the contributor of this record from now on; every other stored key is kept. */
+export function useContributor(record) {
+  const keys = loadKeys();
+  const current = keyRecord(record);
+  const contributors = { ...keys.contributors };
+  if (keys.contributor_id) contributors[keys.contributor_id] = keyRecord(keys);
+  contributors[current.contributor_id] = current;
+  const machineKey = keys.api_key && !keys.contributor_id;
+  saveKeys(machineKey ? { contributors } : { ...current, contributors });
+  saveConfig({ contributor_id: current.contributor_id });
 }
 
 export function loadContext() {
@@ -213,19 +226,20 @@ export function getFocus() {
   };
 }
 
-export function getApiKey() {
-  if (_apiKeyOverride) return _apiKeyOverride;
-  const fromEnv = readEnv(ENV_API_KEY);
-  if (fromEnv) return fromEnv;
-  return loadKeys().api_key || loadConfig().auth?.api_key || null;
+/** The key named for this run alone, which wins over every stored one. */
+export function getExplicitApiKey() {
+  return _apiKeyOverride || readEnv(ENV_API_KEY);
 }
 
-export function getApiKeySource() {
-  if (_apiKeyOverride) return "--api-key flag";
-  if (readEnv(ENV_API_KEY)) return `${ENV_API_KEY} env var`;
-  if (loadKeys().api_key) return "keys.json";
-  if (loadConfig().auth?.api_key) return "config.json auth.api_key";
-  return "none";
+export function getApiKey() {
+  const keys = loadKeys();
+  return (
+    getExplicitApiKey() ||
+    getContributorRecord(getContributorId())?.api_key ||
+    (!keys.contributor_id && keys.api_key) ||
+    loadConfig().auth?.api_key ||
+    null
+  );
 }
 
 export function getAdminKey() {

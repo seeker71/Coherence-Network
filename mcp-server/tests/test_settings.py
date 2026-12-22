@@ -68,3 +68,21 @@ def test_malformed_overlay_is_not_silently_ignored(tmp_path):
     with pytest.raises(ValueError) as failure:
         load_settings(repo=tmp_path / "repo", home=tmp_path)
     assert "credential-that-must-not-appear" not in str(failure.value)
+
+
+def test_the_key_coh_stored_for_its_contributor_is_used_unless_one_is_configured(tmp_path):
+    folder = tmp_path / ".coherence-network"
+    write_config(folder / "keys.json", {
+        "contributor_id": "alice", "api_key": "alice-key",
+        "contributors": {"bob": {"api_key": "bob-key"}},
+    })
+
+    def key_for(config):
+        write_config(folder / "config.json", config)
+        return load_settings(repo=tmp_path / "repo", home=tmp_path)["api_key"]
+
+    assert key_for({}) == "alice-key"
+    assert key_for({"contributor_id": "alice"}) == "alice-key"
+    assert key_for({"contributor_id": "bob"}) == "bob-key"
+    assert key_for({"contributor_id": "carol"}) == ""
+    assert key_for({"contributor_id": "alice", "mcp": {"api_key": "own-key"}}) == "own-key"

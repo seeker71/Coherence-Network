@@ -13,6 +13,7 @@ class ProviderInfo:
     category: str
     can_oauth: bool = False
     can_verify: bool = False
+    ignores_case: bool = False  # two spellings that differ in case are the same identity
 
 
 # ---------------------------------------------------------------------------
@@ -21,7 +22,7 @@ class ProviderInfo:
 
 PROVIDER_REGISTRY: dict[str, list[ProviderInfo]] = {
     "Social": [
-        ProviderInfo("github", "GitHub", "username", "Social", can_oauth=True),
+        ProviderInfo("github", "GitHub", "username", "Social", can_oauth=True, can_verify=True, ignores_case=True),
         ProviderInfo("x", "X (Twitter)", "@handle", "Social"),
         ProviderInfo("discord", "Discord", "username#0000 or user ID", "Social"),
         ProviderInfo("telegram", "Telegram", "@username", "Social"),
@@ -44,9 +45,9 @@ PROVIDER_REGISTRY: dict[str, list[ProviderInfo]] = {
         ProviderInfo("stackoverflow", "Stack Overflow", "user ID", "Dev"),
     ],
     "Crypto / Web3": [
-        ProviderInfo("ethereum", "Ethereum", "0x address", "Crypto / Web3", can_verify=True),
+        ProviderInfo("ethereum", "Ethereum", "0x address", "Crypto / Web3", can_verify=True, ignores_case=True),
         ProviderInfo("bitcoin", "Bitcoin", "BTC address", "Crypto / Web3"),
-        ProviderInfo("solana", "Solana", "SOL address", "Crypto / Web3"),
+        ProviderInfo("solana", "Solana", "SOL address", "Crypto / Web3", can_verify=True),
         ProviderInfo("cosmos", "Cosmos", "cosmos1... address", "Crypto / Web3"),
         ProviderInfo("nostr", "Nostr", "npub or hex pubkey", "Crypto / Web3"),
         ProviderInfo("ens", "ENS", "name.eth", "Crypto / Web3"),

@@ -19,9 +19,16 @@ export function getApiBase() {
 
 function authHeaders(extra = {}) {
   const key = getApiKey();
-  const headers = { ...extra };
-  if (key) headers["X-API-Key"] = key;
-  return headers;
+  return key ? { "X-API-Key": key, ...extra } : { ...extra };
+}
+
+/** Why the API refused, in words: its detail is a sentence, or a list of validation errors. */
+export function errorText(body) {
+  const detail = body?.detail;
+  if (Array.isArray(detail)) {
+    return detail.map((error) => String(error.msg).replace(/^Value error, /, "")).join("; ");
+  }
+  return typeof detail === "string" && detail ? detail : "request failed";
 }
 
 export function buildUrl(path, params) {
@@ -59,7 +66,7 @@ export async function post(path, body) {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      console.error(`\x1b[2m  ${res.status}: ${err.detail || "request failed"}\x1b[0m`);
+      console.error(`\x1b[2m  ${res.status}: ${errorText(err)}\x1b[0m`);
       return null;
     }
     return await res.json();

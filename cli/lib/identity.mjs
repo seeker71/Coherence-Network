@@ -2,7 +2,7 @@
  * Identity-first onboarding — runs on first use if no contributor_id in config.
  *
  * Interactive:   asks for name + primary identity (e.g. github:seeker71)
- * Non-interactive: auto-generates from git config or hostname — then registers with the network.
+ * Non-interactive: takes a name from git config or the hostname and registers it.
  */
 
 import { createInterface } from "node:readline/promises";
@@ -10,8 +10,8 @@ import { stdin, stdout } from "node:process";
 import { execSync } from "node:child_process";
 import { hostname } from "node:os";
 import { createHash } from "node:crypto";
-import { getApiKey, getContributorId, parseContributorId, saveConfig, saveKeys } from "./config.mjs";
-import { post } from "./api.mjs";
+import { getContributorId, getContributorRecord, getExplicitApiKey, getApiKey, useContributor } from "./config.mjs";
+import { errorText, get, post, request } from "./api.mjs";
 
 const ONBOARD_PROVIDERS = ["github", "ethereum", "x", "discord", "email"];
 
@@ -20,50 +20,51 @@ async function prompt(rl, question) {
   return answer.trim();
 }
 
-/**
- * Try to detect identity from local context:
- *   1. git config user.name (most developers have this)
- *   2. hostname-based hash (last resort)
- */
-function detectIdentity() {
-  // 1. Git config
+/** Names to offer, best first: the git user name when it is one plain word, then this host's own. */
+function detectNames() {
+  const names = [];
   try {
-    const gitUser = parseContributorId(
-      execSync("git config user.name", { encoding: "utf8", timeout: 3000 }),
-    );
-    if (gitUser) {
-      return { id: gitUser, source: "git" };
-    }
+    const gitUser = execSync("git config user.name", { encoding: "utf8", timeout: 3000 }).trim();
+    if (/^[\w.\-]{1,64}$/.test(gitUser)) names.push(gitUser);
   } catch {}
-
-  // 2. Hostname hash
   const hash = createHash("sha256").update(hostname()).digest("hex").slice(0, 8);
-  return { id: `node-${hostname().split(".")[0].toLowerCase()}-${hash}`, source: "hostname" };
+  names.push(`node-${hostname().split(".")[0].toLowerCase()}-${hash}`);
+  return names;
 }
 
 /**
- * Get an API key for a name and save it. A free name needs no proof; for a name
- * that already has a key, the key in use here is sent along by the client.
- * Returns the API's answer, or null after the client has printed why not.
+ * Get an API key for a name, and act as that name from then on. A free name
+ * needs no proof; for one stored here, its own key is sent along.
+ *
+ * Returns the API's answer, or { failure, message } with nothing saved:
+ *   held         someone already has a key for the name
+ *   refused      the API does not take the request
+ *   unreachable  nothing was decided
  */
-export async function registerContributor(name, provider = "name", providerId = name) {
-  const result = await post("/api/onboard", {
-    name,
-    provider,
-    provider_id: providerId,
-    display_name: name,
+export async function registerContributor(name, provider, providerId) {
+  const ownKey = getExplicitApiKey() || getContributorRecord(name)?.api_key;
+  const { ok, status, json, text } = await request("POST", "/api/onboard", {
+    body: { name, provider, provider_id: providerId, display_name: name },
+    headers: ownKey ? { "X-API-Key": ownKey } : {},
   });
-  if (!result?.api_key) return null;
-  saveKeys({
-    contributor_id: result.contributor_id,
-    api_key: result.api_key,
-    provider: result.provider,
-    provider_id: result.provider_id,
-    created_at: result.created_at,
-    scopes: result.scopes,
-  });
-  saveConfig({ contributor_id: result.contributor_id });
-  return result;
+  if (ok && json?.api_key) {
+    useContributor(json);
+    return json;
+  }
+  if (status === 409) {
+    return {
+      failure: "held",
+      message:
+        `The name '${name}' already has a key, which is not stored here.\n` +
+        `  If it is yours:  coh identity recover "${name}" <github|ethereum|solana> <handle>\n` +
+        `  Otherwise:       coh setup --reset --name <another name>`,
+    };
+  }
+  if (status >= 400 && status < 500 && status !== 429) {
+    return { failure: "refused", message: `The name '${name}' was not accepted: ${errorText(json)}` };
+  }
+  const reason = status ? `${status}: ${errorText(json)}` : text;
+  return { failure: "unreachable", message: `Could not register '${name}' now (${reason}). Try again later.` };
 }
 
 /** Link one identity to a contributor; true when it was linked. */
@@ -78,38 +79,74 @@ export async function linkAccount(contributorId, provider, providerId, displayNa
 }
 
 /**
- * Ensure the user has a contributor identity and a key to act as it.
- * If not, run guided onboarding (interactive) or auto-detect (non-interactive).
+ * The contributor to act as, with a key to do so. Registers one when there is
+ * none yet, and throws rather than let work go out under a name not held here.
  */
 export async function ensureIdentity() {
-  const id = parseContributorId(getContributorId());
-  if (id) {
-    if (!getApiKey()) await registerContributor(id);
-    return id;
+  const configured = getContributorId();
+  // A key given for this run, or stored without saying whose it is.
+  const unattributed = getExplicitApiKey() || !getContributorRecord(configured) && getApiKey();
+  if (unattributed) {
+    const caller = await get("/api/auth/whoami");
+    if (caller?.source === "verified") return sameContributor(caller.contributor_id, configured);
+    if (configured) return configured; // an operator's key belongs to no single contributor
   }
+  if (!configured) return stdin.isTTY ? welcome() : registerDetected();
+  if (!getContributorRecord(configured)) {
+    const { failure, message } = await registerContributor(configured);
+    if (failure) throw new Error(message);
+  }
+  return configured;
+}
 
-  // Non-interactive environment — auto-detect and register silently
-  if (!stdin.isTTY) {
-    const detected = detectIdentity();
-    saveConfig({ contributor_id: detected.id });
-    if (!(await registerContributor(detected.id))) {
-      console.error(`No API key yet for ${detected.id}. Run: coh setup`);
-      return detected.id;
+function sameContributor(keyOwner, configured) {
+  if (configured && configured !== keyOwner) {
+    throw new Error(
+      `The key in use belongs to '${keyOwner}', but you are set up as '${configured}'.\n` +
+      `  Leave that key out, or run: coh identity set "${keyOwner}"`,
+    );
+  }
+  return keyOwner;
+}
+
+/** Scripts and agents: take the first detected name that is free. */
+async function registerDetected() {
+  for (const name of detectNames()) {
+    const { failure, message } = await registerContributor(name);
+    if (!failure) {
+      await linkGitEmail(name);
+      console.error(`Registered as: ${name}`);
+      console.error(`Link identity: coh identity link github <handle>`);
+      return name;
     }
-
-    // Try to link git identity too
-    try {
-      const gitUser = execSync("git config user.name", { encoding: "utf8", timeout: 3000 }).trim();
-      const gitEmail = execSync("git config user.email", { encoding: "utf8", timeout: 3000 }).trim();
-      if (gitEmail) await linkAccount(detected.id, "email", gitEmail, gitUser || detected.id);
-    } catch {}
-
-    console.error(`Registered as: ${detected.id} (from ${detected.source})`);
-    console.error(`Link identity: coh identity link github <handle>`);
-    return detected.id;
+    console.error(message);
+    if (failure === "unreachable") break;
   }
+  throw new Error("No contributor name was registered. Run: coh setup --name <name>");
+}
 
-  // Interactive — guided onboarding
+async function linkGitEmail(name) {
+  try {
+    const email = execSync("git config user.email", { encoding: "utf8", timeout: 3000 }).trim();
+    if (email) await linkAccount(name, "email", email, name);
+  } catch {}
+}
+
+/** Ask for a name until one is registered. */
+async function askForName(rl) {
+  const suggestions = detectNames();
+  for (;;) {
+    const name = await prompt(rl, `Your name [${suggestions[0]}]: `) || suggestions[0];
+    const { failure, message, contributor_id: registered } = await registerContributor(name);
+    if (!failure) return registered;
+    if (failure === "unreachable") throw new Error(message);
+    console.log(`\x1b[33m!\x1b[0m ${message}`);
+    if (name === suggestions[0] && suggestions.length > 1) suggestions.shift();
+  }
+}
+
+/** Guided onboarding for a person at a terminal. */
+async function welcome() {
   const rl = createInterface({ input: stdin, output: stdout });
 
   console.log();
@@ -117,18 +154,8 @@ export async function ensureIdentity() {
   console.log("Every contribution is traced, scored, and fairly attributed.");
   console.log();
 
-  // Suggest detected identity
-  const detected = detectIdentity();
-  const name = await prompt(rl, `Your name [${detected.id}]: `) || detected.id;
-
-  saveConfig({ contributor_id: name });
-  if (await registerContributor(name)) {
-    console.log(`\x1b[32m✓\x1b[0m API key saved to ~/.coherence-network/keys.json`);
-  } else {
-    console.log(`\x1b[33m!\x1b[0m No API key yet for ${name}. Run: coh setup`);
-    rl.close();
-    return name;
-  }
+  const name = await askForName(rl);
+  console.log(`\x1b[32m✓\x1b[0m API key saved to ~/.coherence-network/keys.json`);
 
   console.log();
   console.log("Link an identity to get credit for your work.");

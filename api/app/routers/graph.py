@@ -16,10 +16,14 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from typing import Any
 
+from app.deps.identity import require_self, require_self_if_held
 from app.services import graph_service
 from app.models.graph import CANONICAL_EDGE_TYPE_SET, NODE_TYPE_SET
 
 router = APIRouter()
+
+# What a contributor is found and recognised by.
+_IDENTITY_PROPERTIES = frozenset({"email", "public_key", "wallet_address"})
 log = logging.getLogger(__name__)
 
 
@@ -95,8 +99,14 @@ class EdgeCreate(BaseModel):
 # ── Node endpoints ──────────────────────────────────────────────────
 
 
+def _guard_identity(request: Request, node_id: str, properties: dict | None) -> None:
+    """The graph is open to edit; what identifies a contributor who holds a key is theirs to change."""
+    if _IDENTITY_PROPERTIES & (properties or {}).keys():
+        require_self_if_held(request, node_id.removeprefix("contributor:"))
+
+
 @router.post("/graph/nodes", summary="Create a new node. Reject unknown graph node types while preserving canonical semantics")
-async def create_node(body: NodeCreate):
+async def create_node(body: NodeCreate, request: Request):
     """Create a new node. Reject unknown graph node types while preserving canonical semantics."""
     if body.type not in NODE_TYPE_SET:
         raise HTTPException(
@@ -113,6 +123,7 @@ async def create_node(body: NodeCreate):
             status_code=422,
             detail=f"lifecycle_state '{lc}' is not valid. Must be one of: gas, ice, water.",
         )
+    _guard_identity(request, body.id or "", body.properties)
     try:
         return graph_service.create_node(
             id=body.id, type=body.type, name=body.name,
@@ -144,8 +155,10 @@ async def update_node(node_id: str, body: NodeUpdate, request: Request):
     `seed`) and `X-Edit-Author` (an opaque identifier) headers to
     attribute the revision; both default to `api` / empty when absent.
     """
-    _reject_dedicated_mutation(graph_service.get_node_unfiltered(node_id))
+    node = graph_service.get_node_unfiltered(node_id)
+    _reject_dedicated_mutation(node)
     updates = body.model_dump(exclude_none=True)
+    _guard_identity(request, node["id"] if node else node_id, body.properties)
     source = request.headers.get("x-edit-source") or "api"
     author = request.headers.get("x-edit-author") or ""
     result = graph_service.update_node(
@@ -205,9 +218,13 @@ async def get_node_revisions(
 
 
 @router.delete("/graph/nodes/{node_id}", summary="Delete a node and all its edges")
-async def delete_node(node_id: str):
-    """Delete a node and all its edges."""
-    _reject_dedicated_mutation(graph_service.get_node_unfiltered(node_id))
+async def delete_node(node_id: str, request: Request):
+    """Delete a node and all its edges. A contributor who holds a key deletes their own."""
+    node = graph_service.get_node_unfiltered(node_id)
+    _reject_dedicated_mutation(node)
+    if node and node["type"] == "contributor":
+        require_self_if_held(request, node["name"])
+        require_self_if_held(request, node["id"].removeprefix("contributor:"))
     if not graph_service.delete_node(node_id):
         raise HTTPException(status_code=404, detail=f"Node '{node_id}' not found")
     return {"deleted": node_id}
@@ -526,11 +543,12 @@ async def generate_contributor_keypair():
 
 
 @router.post("/contributors/{contributor_id}/register-key", summary="Register a public key for a contributor")
-async def register_contributor_key(contributor_id: str, body: dict):
-    """Store a contributor's public key on their graph node.
+async def register_contributor_key(contributor_id: str, body: dict, request: Request):
+    """Store a contributor's public key on their graph node, with that contributor's API key.
 
     Required before the contributor can sign contributions or earn CC.
     """
+    require_self(request, contributor_id.removeprefix("contributor:"))
     from app.services import contributor_keys_service
     pub_key = body.get("public_key_hex", "")
     if not pub_key:

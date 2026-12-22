@@ -6,9 +6,8 @@
  */
 
 import { join } from "node:path";
-import { homedir } from "node:os";
 import { createInterface } from "node:readline";
-import { loadKeys, CONFIG_DIR } from "../config.mjs";
+import { getContributorId, getContributorRecord, CONFIG_DIR } from "../config.mjs";
 import { registerContributor } from "../identity.mjs";
 
 const KEYS_FILE = join(CONFIG_DIR, "keys.json");
@@ -21,8 +20,8 @@ export async function setup(args) {
   const force = args.includes("--force") || args.includes("--reset");
 
   // Check if already set up
-  const keys = loadKeys();
-  if (keys.api_key && keys.contributor_id && !force) {
+  const keys = getContributorRecord(getContributorId());
+  if (keys && !force) {
     console.log(`\n\x1b[32m✓\x1b[0m Already set up as \x1b[1m${keys.contributor_id}\x1b[0m`);
     console.log(`  API key: ${keys.api_key.slice(0, 12)}...`);
     if (keys.provider) console.log(`  Provider: ${keys.provider}:${keys.provider_id}`);
@@ -37,8 +36,8 @@ export async function setup(args) {
 
   if (nameIdx >= 0 && (providerIdx >= 0) === (idIdx >= 0)) {
     const name = args[nameIdx + 1];
-    const provider = providerIdx >= 0 ? args[providerIdx + 1] : "name";
-    const providerId = idIdx >= 0 ? args[idIdx + 1] : name;
+    const provider = providerIdx >= 0 ? args[providerIdx + 1] : undefined;
+    const providerId = idIdx >= 0 ? args[idIdx + 1] : undefined;
     return await completeSetup(name, provider, providerId);
   }
 
@@ -78,12 +77,12 @@ Everything you create, contribute, and invest will be attributed to you.
 }
 
 async function completeSetup(name, provider, providerId) {
-  console.log(`\n  Setting up \x1b[1m${name}\x1b[0m with ${provider}:${providerId}...`);
+  console.log(`\n  Setting up \x1b[1m${name}\x1b[0m...`);
 
   // One-shot onboard: create contributor + link identity + generate key
   const result = await registerContributor(name, provider, providerId);
-  if (!result) {
-    console.log(`\x1b[31m✗\x1b[0m Setup did not finish; the reason is above.`);
+  if (result.failure) {
+    console.error(`\x1b[31m✗\x1b[0m ${result.message}`);
     process.exitCode = 1;
     return;
   }
@@ -91,8 +90,8 @@ async function completeSetup(name, provider, providerId) {
   console.log(`
 \x1b[32m✓\x1b[0m Setup complete!
 
-  Contributor: \x1b[1m${name}\x1b[0m
-  Identity:    ${provider}:${providerId}
+  Contributor: \x1b[1m${result.contributor_id}\x1b[0m
+  Identity:    ${result.provider}:${result.provider_id}
   API key:     ${result.api_key.slice(0, 20)}...
   Saved to:    ${KEYS_FILE}
 

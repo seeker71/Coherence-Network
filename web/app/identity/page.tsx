@@ -2,14 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { SignInPrompt, useSignIn } from "@/components/identity/SignIn";
 import { getApiBase } from "@/lib/api";
-import { signIn } from "@/lib/contributor-sign-in";
+import { signedInName } from "@/lib/contributor-sign-in";
+import { errorText } from "@/lib/error-text";
 import { readIdentity, NAME_KEY } from "@/lib/identity";
 
 const API = getApiBase();
-// Changes go through this site's own /api proxy, which adds the contributor's
-// key from its httpOnly cookie.
-const API_AS_CONTRIBUTOR = "";
 
 type Identity = {
   id: string;
@@ -86,6 +85,10 @@ const STATIC_PROVIDERS: Record<string, ProviderInfo[]> = {
   ],
 };
 
+function postJson(body: Record<string, string>): RequestInit {
+  return { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+}
+
 function StatusDot({ verified, linked }: { verified: boolean; linked: boolean }) {
   if (!linked) {
     return (
@@ -109,10 +112,11 @@ export default function IdentityPage() {
   const [identities, setIdentities] = useState<Identity[]>([]);
   const [providers, setProviders] = useState<Record<string, ProviderInfo[]>>({});
   const [inputs, setInputs] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; type: "ok" | "error" } | null>(null);
-  const [needsKey, setNeedsKey] = useState(false);
-  const [heldKey, setHeldKey] = useState("");
+  const session = useSignIn();
+  const { asContributor, busy } = session;
+  // A finished GitHub sign-in that is waiting for this person to say whose it is.
+  const [gitHubSignIn, setGitHubSignIn] = useState("");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
   // Load providers from API, fall back to static list
@@ -131,17 +135,26 @@ export default function IdentityPage() {
       });
   }, []);
 
-  // Load identity from the shared identity layer (the same keys /me uses).
-  // The previous version read a stale localStorage key that never gets
-  // written, so the page always rendered as if the visitor were anonymous.
+  // Act as the signed-in contributor; without one, as the one the shared
+  // identity layer remembers (the same keys /me uses).
   useEffect(() => {
     const ident = readIdentity();
-    setContributorId(ident.contributorId);
+    const id = signedInName() || ident.contributorId;
+    setContributorId(id);
     setName(ident.name);
     setEmail(ident.email);
-    if (ident.contributorId) {
-      loadIdentities(ident.contributorId);
+    if (id) {
+      loadIdentities(id);
     }
+  }, []);
+
+  // GitHub sends the browser back with a one-time id. It leaves the address
+  // bar at once and links nothing until the button below is pressed.
+  useEffect(() => {
+    const signInId = new URLSearchParams(window.location.search).get("github_sign_in");
+    if (!signInId) return;
+    setGitHubSignIn(signInId);
+    window.history.replaceState(null, "", window.location.pathname);
   }, []);
 
   const loadIdentities = useCallback(async (contributorId: string) => {
@@ -168,81 +181,65 @@ export default function IdentityPage() {
     setTimeout(() => setMessage(null), 2000);
   }, [name]);
 
-  /** Make one change as this contributor, getting a key for the name first if it is free. */
+  /**
+   * Make one change as this contributor. It goes through this site's own /api
+   * proxy, which adds the contributor's key from its httpOnly cookie.
+   */
   const change = useCallback(
-    async (what: string, path: string, init: RequestInit): Promise<Response | null> => {
-      if (!contributorId) return null;
-      setBusy(what);
+    (path: string, init: RequestInit, done: (res: Response) => Promise<void>) => {
       setMessage(null);
-      try {
-        const signedIn = await signIn(contributorId, heldKey.trim() || undefined);
-        if (!signedIn.ok) {
-          setNeedsKey(signedIn.error === "name_held" || signedIn.error === "key_rejected");
-          setMessage({ text: signedIn.message, type: "error" });
-          return null;
+      return asContributor(contributorId, async () => {
+        try {
+          const res = await fetch(path, init);
+          if (res.ok) return await done(res);
+          const text = await errorText(res, "That did not work. Check the value and try again.");
+          setMessage({ text, type: "error" });
+        } catch {
+          setMessage({ text: "Network error.", type: "error" });
         }
-        setNeedsKey(false);
-        setHeldKey("");
-        const res = await fetch(`${API_AS_CONTRIBUTOR}${path}`, init);
-        if (res.ok) return res;
-        const err = await res.json().catch(() => ({}));
-        setMessage({
-          text: typeof err.detail === "string" ? err.detail : "That did not work. Check the value and try again.",
-          type: "error",
-        });
-      } catch {
-        setMessage({ text: "Network error.", type: "error" });
-      } finally {
-        setBusy(null);
-      }
-      return null;
+      });
     },
-    [contributorId, heldKey],
+    [asContributor, contributorId],
   );
 
-  const linkProvider = useCallback(
-    async (provider: string) => {
-      const value = inputs[provider]?.trim();
-      if (!value) return;
-      const done = await change(provider, "/api/identity/link", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contributor_id: contributorId,
-          provider,
-          provider_id: value,
-          display_name: value,
-        }),
-      });
-      if (!done) return;
+  const linkProvider = (provider: string) => {
+    const value = inputs[provider]?.trim();
+    if (!value) return;
+    const body = { contributor_id: contributorId, provider, provider_id: value, display_name: value };
+    void change("/api/identity/link", postJson(body), async () => {
       setMessage({ text: `${provider} linked.`, type: "ok" });
       setInputs((prev) => ({ ...prev, [provider]: "" }));
       await loadIdentities(contributorId);
-    },
-    [change, inputs, contributorId, loadIdentities],
-  );
+    });
+  };
 
-  const unlinkProvider = useCallback(
-    async (provider: string) => {
-      const path = `/api/identity/${encodeURIComponent(contributorId)}/${provider}`;
-      if (!(await change(provider, path, { method: "DELETE" }))) return;
+  const unlinkProvider = (provider: string) => {
+    const path = `/api/identity/${encodeURIComponent(contributorId)}/${provider}`;
+    void change(path, { method: "DELETE" }, async () => {
       setMessage({ text: `${provider} unlinked.`, type: "ok" });
       await loadIdentities(contributorId);
-    },
-    [change, contributorId, loadIdentities],
-  );
+    });
+  };
 
-  const startGitHubOAuth = useCallback(async () => {
+  const startGitHubSignIn = () => {
     const path = `/api/identity/verify/github?contributor_id=${encodeURIComponent(contributorId)}`;
-    const res = await change("github-oauth", path, { method: "POST" });
-    if (!res) return;
-    const data = await res.json();
-    if (data.redirect_url) {
-      window.location.href = data.redirect_url;
-    } else {
-      setMessage({ text: "GitHub sign-in is not set up here. Enter your username below.", type: "ok" });
-    }
-  }, [change, contributorId]);
+    void change(path, { method: "POST" }, async (res) => {
+      const data = await res.json();
+      if (data.redirect_url) {
+        window.location.href = data.redirect_url;
+      } else {
+        setMessage({ text: "GitHub sign-in is not set up here. Enter your username below.", type: "ok" });
+      }
+    });
+  };
+
+  const finishGitHubSignIn = () => {
+    void change("/api/identity/verify/github/finish", postJson({ sign_in: gitHubSignIn }), async () => {
+      setGitHubSignIn("");
+      setMessage({ text: "github linked.", type: "ok" });
+      await loadIdentities(contributorId);
+    });
+  };
 
   const getLinked = (provider: string): Identity | undefined =>
     identities.find((i) => i.provider === provider);
@@ -300,22 +297,16 @@ export default function IdentityPage() {
         </div>
       )}
 
-      {needsKey && (
-        <label className="block space-y-2 text-sm">
-          <span>Your API key for {contributorId}</span>
-          <input
-            type="password"
-            value={heldKey}
-            onChange={(e) => setHeldKey(e.target.value)}
-            placeholder="cc_..."
-            autoComplete="off"
-            spellCheck={false}
-            className="w-full rounded-xl border border-border/50 bg-background px-4 py-2.5 font-mono focus:outline-none focus:ring-2 focus:ring-ring"
-          />
-          <span className="block text-muted-foreground">
-            Enter it, then repeat what you were doing. This browser remembers it from then on.
-          </span>
-        </label>
+      <SignInPrompt {...session} />
+
+      {gitHubSignIn && contributorId && (
+        <button
+          onClick={finishGitHubSignIn}
+          disabled={busy}
+          className="rounded-xl bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-40 transition-colors"
+        >
+          Link this GitHub account to {contributorId}
+        </button>
       )}
 
       {/* You are — read-out of what the body already knows about this cell */}
@@ -423,7 +414,7 @@ export default function IdentityPage() {
                           {linked && (
                             <button
                               onClick={() => unlinkProvider(p.key)}
-                              disabled={busy === p.key}
+                              disabled={busy}
                               className="text-xs text-muted-foreground hover:text-foreground transition-colors"
                             >
                               Unlink
@@ -443,11 +434,11 @@ export default function IdentityPage() {
                           <div className="space-y-2">
                             {p.canOAuth && p.key === "github" && (
                               <button
-                                onClick={startGitHubOAuth}
-                                disabled={!contributorId || busy === "github-oauth"}
+                                onClick={startGitHubSignIn}
+                                disabled={!contributorId || busy}
                                 className="w-full rounded-xl border border-border/50 bg-muted/20 px-4 py-2 text-sm hover:bg-muted/40 disabled:opacity-40 transition-colors"
                               >
-                                {busy === "github-oauth" ? "Redirecting..." : "Connect with GitHub"}
+                                Connect with GitHub
                               </button>
                             )}
                             <div className="flex gap-2">
@@ -462,10 +453,10 @@ export default function IdentityPage() {
                               />
                               <button
                                 onClick={() => linkProvider(p.key)}
-                                disabled={!contributorId || !inputs[p.key]?.trim() || busy === p.key}
+                                disabled={!contributorId || !inputs[p.key]?.trim() || busy}
                                 className="rounded-xl bg-primary/80 px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary disabled:opacity-40 transition-colors"
                               >
-                                {busy === p.key ? "..." : "Link"}
+                                Link
                               </button>
                             </div>
                           </div>

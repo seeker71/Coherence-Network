@@ -115,7 +115,10 @@ Configuration is file-backed. `~/.coherence-network/config.json` overrides
 ```
 
 Public reads need no API key. Protected actions may need credentials and
-authorization. Keep keys in the local file outside source control. An API key
+authorization. When `api_key` is empty, the server uses the key that
+`coh setup --name <name>` stored in `~/.coherence-network/keys.json` for the
+contributor `coh` is set up as. Changing a contributor's linked identities needs
+that contributor's own key. Keep keys in local files outside source control. An API key
 does not make a contribution private. Environment variables do not configure
 this server.
 

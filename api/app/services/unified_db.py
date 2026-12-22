@@ -379,6 +379,20 @@ def session() -> Generator[Session, None, None]:
         s.close()
 
 
+def lock_name(s: Session, name: str) -> None:
+    """Let one transaction at a time decide about ``name``, until it ends.
+
+    Call it first in the session, before anything is read.
+    """
+    dialect = s.get_bind().dialect.name
+    if dialect == "sqlite":  # one writer for the whole file
+        s.execute(text("BEGIN IMMEDIATE"))
+    elif dialect == "postgresql":
+        s.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:name, 0))"), {"name": name}
+        )
+
+
 def ensure_schema() -> None:
     """Create all registered tables if they don't exist."""
     # Import unified_models to ensure all table definitions are registered

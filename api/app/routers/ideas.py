@@ -40,7 +40,7 @@ from app.models.idea import (
 )
 from app.models.translation import IdeaTranslationResponse
 from app.models.translation import TranslationLens
-from app.services import agent_service, concept_translation_service, idea_service, idea_selection_ab_service, inventory_service, stake_compute_service, translate_service
+from app.services import agent_service, concept_translation_service, contributor_identity_service, idea_service, idea_selection_ab_service, inventory_service, stake_compute_service, translate_service
 from app.services.workspace_scoped_validation import (
     IdeaCreateValidationContext,
     ValidationError as WorkspaceValidationError,
@@ -329,7 +329,7 @@ async def fork_idea_endpoint(
     adaptation_notes: str | None = Query(default=None),
 ) -> dict:
     """Fork an existing idea. Identify by forker_id or provider+provider_id."""
-    resolved_id = _resolve_contributor(forker_id, provider, provider_id)
+    resolved_id = _resolve_contributor(idea_id, forker_id, provider, provider_id)
     try:
         return idea_service.fork_idea(
             source_idea_id=idea_id,
@@ -349,23 +349,15 @@ class StakeRequest(BaseModel):
     dry_run: bool = False
 
 
-def _resolve_contributor(contributor_id: str | None, provider: str | None, provider_id: str | None) -> str:
-    """Resolve contributor from direct ID or provider identity."""
-    if contributor_id:
-        return contributor_id
-    if provider and provider_id:
-        from app.services import contributor_identity_service
-        found = contributor_identity_service.find_contributor_by_identity(provider, provider_id)
-        if found:
-            return found
-        # Auto-create pending identity
-        cid = f"{provider}:{provider_id}"
-        contributor_identity_service.link_identity(
-            contributor_id=cid, provider=provider, provider_id=provider_id,
-            display_name=provider_id, verified=False,
-        )
-        return cid
-    raise HTTPException(status_code=422, detail="Provide contributor_id OR provider+provider_id")
+def _resolve_contributor(
+    idea_id: str, contributor_id: str | None, provider: str | None, provider_id: str | None
+) -> str:
+    """The contributor acting on an idea, from a direct ID or a provider identity."""
+    if not contributor_id and not (provider and provider_id):
+        raise HTTPException(status_code=422, detail="Provide contributor_id OR provider+provider_id")
+    if idea_service.get_idea(idea_id) is None:  # before anything is written for the contributor
+        raise HTTPException(status_code=404, detail=f"Idea not found: {idea_id}")
+    return contributor_id or contributor_identity_service.contributor_for(provider, provider_id)
 
 
 @router.post("/ideas/{idea_id}/stake", summary="Stake CC on an idea. Identify by contributor_id or provider+provider_id")
@@ -395,7 +387,9 @@ async def stake_on_idea(idea_id: str, body: StakeRequest, dry_run: bool = Query(
             "message": f"Dry run — would stake {body.amount_cc} CC on {idea_id}",
         }
 
-    staker_id = _resolve_contributor(body.contributor_id, body.provider, body.provider_id)
+    # A stake reads the idea and writes it back without a lock, so it stays on
+    # the event loop, where one runs at a time.
+    staker_id = _resolve_contributor(idea_id, body.contributor_id, body.provider, body.provider_id)
     try:
         return stake_compute_service.execute_stake(
             idea_id=idea_id,

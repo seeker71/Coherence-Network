@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
+from app.deps.identity import holds, require_self_if_held
 from app.models.contributor import Contributor, ContributorCreate
 from app.models.error import ErrorDetail
 from app.models.pagination import PaginatedResponse
@@ -226,17 +227,12 @@ class GraduateOut(BaseModel):
     resonant_roles: list[str] = []
 
 
-def _merge_profile(existing: dict, body: GraduateIn, name: str) -> dict:
+def _merge_profile(existing: dict, body: GraduateIn) -> dict:
     """Compute the property set for a graduate call. When fields are
     omitted (None) on the input, the existing value is preserved so
     partial updates (e.g. just a new locale) don't wipe earlier
     consent flags. Empty strings are respected as an explicit clear."""
     props = dict(existing)
-
-    # Name changes always land — the visitor's latest self-description
-    # is the truth. ``author_display_name`` preserves the original
-    # rendering ('Ana María') even when we slug-normalize elsewhere.
-    props["author_display_name"] = name
 
     # Optional profile fields: only merge when the client sent them.
     simple_fields = (
@@ -296,7 +292,7 @@ def _response_from_node(
     response_model=GraduateOut,
     summary="Soft-identity graduation — multi-provider, idempotent across devices",
 )
-def graduate_contributor(body: GraduateIn) -> GraduateOut:
+def graduate_contributor(body: GraduateIn, request: Request) -> GraduateOut:
     """Create (or return) the contributor that matches the asserted
     identity claims.
 
@@ -305,6 +301,8 @@ def graduate_contributor(body: GraduateIn) -> GraduateOut:
     person. Profile fields merge onto the node on every call —
     later calls can update a subset without clobbering earlier
     values; ``invited_by`` is recorded only on the initial create.
+    An existing contributor's name and identities change only with that
+    contributor's own API key.
 
     ``device_fingerprint`` is a legacy soft-identity fallback: when
     no real provider claim is sent, the id falls back to
@@ -327,20 +325,19 @@ def graduate_contributor(body: GraduateIn) -> GraduateOut:
     if validated:
         existing = _find_contributor_by_claims(validated)
         if existing:
-            merged = _merge_profile(existing, body, name)
+            merged = _merge_profile(existing, body)
             merged.setdefault("contributor_type", "HUMAN")
-            # Every asserted claim lands on the node — if the visitor
-            # is linking a new identity to an existing contributor
-            # (e.g. adding a wallet to their email-based account),
-            # it's recorded here.
-            for provider, value in validated:
-                prop_name = _PROVIDERS[provider]["property"]
-                merged[prop_name] = value
-            graph_service.update_node(
-                existing["id"],
-                name=name,
-                properties=merged,
-            )
+            changes: dict = {"properties": merged}
+            # Knowing someone's email finds their contributor. Renaming it
+            # or linking a further identity (a wallet, a public key) takes
+            # that contributor's own key.
+            if holds(request, _strip_prefix(existing["id"])):
+                merged["author_display_name"] = name
+                merged.update(
+                    (_PROVIDERS[provider]["property"], value) for provider, value in validated
+                )
+                changes["name"] = name
+            graph_service.update_node(existing["id"], **changes)
             # Re-fetch to get the latest merged state for the response.
             refreshed = graph_service.get_node(existing["id"]) or existing
             return _response_from_node(refreshed, created=False, name_fallback=name)
@@ -348,6 +345,7 @@ def graduate_contributor(body: GraduateIn) -> GraduateOut:
         # First time we've seen any of these claims — mint a new
         # contributor keyed by the first (preferred) claim.
         slug = _stable_slug_for(validated)
+        require_self_if_held(request, slug)
         invited_by = (body.invited_by or "").strip() or None
         props: dict = {
             "contributor_type": "HUMAN",
@@ -358,11 +356,7 @@ def graduate_contributor(body: GraduateIn) -> GraduateOut:
         fp = (body.device_fingerprint or "").strip()[:24]
         if fp:
             props["first_fingerprint"] = fp
-        for provider, value in validated:
-            props[_PROVIDERS[provider]["property"]] = value
-        props.update(_merge_profile({}, body, name))
-        # Re-assert authoritative identity values after the merge so
-        # _merge_profile can't overwrite them with None/empty.
+        props.update(_merge_profile({}, body))
         for provider, value in validated:
             props[_PROVIDERS[provider]["property"]] = value
         node_id = f"contributor:{slug}"
@@ -544,7 +538,7 @@ def _node_to_contributor(node: dict) -> Contributor:
     summary="Create contributor",
     responses={422: {"model": ErrorDetail, "description": "Validation error"}},
 )
-def create_contributor(contributor: ContributorCreate) -> Contributor:
+def create_contributor(contributor: ContributorCreate, request: Request) -> Contributor:
     """Register a new contributor (human or system) in the network."""
     from app.services.contributor_hygiene import is_test_contributor_email
     contrib = Contributor(**contributor.model_dump())
@@ -554,6 +548,7 @@ def create_contributor(contributor: ContributorCreate) -> Contributor:
     existing = graph_service.get_node(node_id)
     if existing:
         raise HTTPException(status_code=422, detail=f"Contributor '{contrib.name}' already exists")
+    require_self_if_held(request, contrib.name)
     graph_service.create_node(
         id=node_id, type="contributor", name=contrib.name,
         description=f"{contrib.type or 'HUMAN'} contributor",

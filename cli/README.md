@@ -385,7 +385,13 @@ coh identity lookup github alice-dev  # Find anyone by their handle
 | **Identity** | Email, Google, Apple, Microsoft, DID, Keybase, PGP |
 | **Platform** | OpenClaw |
 
-You don't need to register anywhere. Just link a provider and start contributing — your work is attributed to your identity across the entire network.
+A name is all registering takes: `coh setup --name <name>` gets you an API key at once, and the first key holds the name. Changing a contributor's links needs that contributor's own key.
+
+```bash
+coh identity set bob                       # Act as bob; keys of your other names are kept
+coh identity verify github alice-dev       # Prove a linked identity is yours
+coh identity recover alice github alice-dev  # Lost the key? Prove a linked identity
+```
 
 ---
 
@@ -459,7 +465,7 @@ export COHERENCE_API_URL=http://localhost:8000
 export COHERENCE_API_KEY=your-key
 ```
 
-Config is stored in `~/.coherence-network/config.json`.
+Config is stored in `~/.coherence-network/config.json`, and one API key per contributor in `~/.coherence-network/keys.json`. `COHERENCE_API_KEY` or `--api-key` wins over a stored key.
 
 ---
 
@@ -499,6 +505,9 @@ coh identity                       Show linked accounts
 coh identity setup                 Guided identity onboarding
 coh identity link <provider> <id>  Link a provider identity
 coh identity unlink <provider>     Unlink a provider
+coh identity set <name>            Act as this contributor
+coh identity verify <provider> <id>  Prove an identity is yours
+coh identity recover <name> <provider> <id>  Replace a lost key
 coh identity lookup <provider> <id> Find contributor by identity
 
 # Federation

@@ -5,26 +5,23 @@ Implements: identity-driven-onboarding
 Who may hold a key for a name is decided in
 `app.services.contributor_registration_service`, and storage lives in
 `app.services.contributor_key_store` — this router is a thin HTTP layer
-over both. Legacy callers that imported
-`verify_contributor_key` from here still work: it now delegates to the
-store.
+over both.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from contextlib import contextmanager
-
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.deps.identity import (
     Attribution,
     get_attribution,
+    holds,
     require_self,
     require_verified_contributor,
 )
-from app.middleware.auth import require_admin_key
+from app.deps.proofs import proof_errors
+from app.middleware.auth import is_operator_key, require_admin_key
 from app.middleware.traceability import traces_to
 from app.models.identity_fields import ContributorName, IdentityHandle, ProviderKey
 from app.services import (
@@ -68,43 +65,22 @@ class KeyListResponse(BaseModel):
     keys: list[KeyListItem]
 
 
-def verify_contributor_key(api_key: str) -> dict | None:
-    """Backward-compatible wrapper kept for legacy imports.
-
-    Returns a dict shaped like the old in-memory store so existing callers
-    keep working. Prefer `contributor_key_store.verify(...)` in new code.
-    """
-    row = contributor_key_store.verify(api_key)
-    if row is None:
-        return None
-    return {
-        "contributor_id": row.contributor_id,
-        "provider": row.provider,
-        "provider_id": row.provider_id,
-        "created_at": row.created_at,
-        "scopes": list(row.scopes),
-        "label": row.label,
-    }
-
-
 def _register(
     request: Request, admin_key: str | None, contributor_id: str, **details: str | None
 ) -> contributor_key_store.KeyMinted:
     """Give a key to anyone for a free name, and to its holder or an operator for a held one."""
-    attribution = get_attribution(request)
-    holder = attribution.source == "verified" and attribution.contributor_id == contributor_id
     if admin_key is not None:
         require_admin_key(admin_key)
     try:
         return contributor_registration_service.register_key(
-            contributor_id, trusted=holder or admin_key is not None, **details
+            contributor_id, trusted=holds(request, contributor_id) or admin_key is not None, **details
         )
     except contributor_key_store.NameHeld:
         raise HTTPException(
             409,
             f"The name '{contributor_id}' already has a key. Send that key to get another one, "
             "choose a different name, or, if the key is lost, prove a linked identity: "
-            "POST /api/auth/verify/challenge, then POST /api/auth/keys/recover.",
+            "POST /api/auth/verify/challenge with purpose 'recover', then POST /api/auth/keys/recover.",
         )
 
 
@@ -142,63 +118,56 @@ def generate_api_key(
 class VerifyChallenge(BaseModel):
     contributor_id: ContributorName
     provider: ProviderKey
-    challenge: str | None = None  # accepted from earlier callers; the server makes its own
+    purpose: identity_proof_service.Purpose = "verify"
+
+
+class ChallengeResponse(BaseModel):
+    secret: str  # for the requester alone; sent back with the proof
+    message: str  # to publish or sign
+    instructions: str
+    expires_in: str = "1 hour"
 
 
 class VerifyProof(BaseModel):
     contributor_id: ContributorName
     provider: ProviderKey
     provider_id: IdentityHandle
-    proof: str  # a gist address, or a wallet's signature of the challenge text
+    secret: str = Field(max_length=128)  # from the challenge
+    proof: str  # a gist address, or a wallet's signature of the challenge message
 
 
 class RecoverRequest(VerifyProof):
     label: str | None = None
 
 
-@contextmanager
-def proof_errors(rejected: int = 400) -> Iterator[None]:
-    """Answer the proof service's refusals as HTTP errors."""
-    try:
-        yield
-    except identity_proof_service.ProofRejected as exc:
-        raise HTTPException(rejected, str(exc)) from exc
-    except identity_proof_service.ProofUnavailable as exc:
-        raise HTTPException(503, str(exc)) from exc
+_HOW_TO_PROVE = {
+    "github": "Create a public GitHub gist with this message on a line of its own:\n  {message}\n"
+              "Then submit the gist URL as proof, together with the secret.",
+    "wallet": "Sign exactly this message with your wallet:\n  {message}\n"
+              "Then submit the signature as proof, together with the secret.",
+}
 
 
 @router.post("/auth/verify/challenge", summary="Create a verification challenge for an identity provider")
 @traces_to(spec="identity-driven-onboarding", idea="identity-driven-onboarding")
-def create_verification_challenge(body: VerifyChallenge) -> dict:
+def create_verification_challenge(body: VerifyChallenge) -> ChallengeResponse:
     """Create a verification challenge for an identity provider.
 
-    GitHub: publish the text in a public gist of the claimed account.
-    Ethereum, Solana: sign the text with the claimed address.
+    GitHub: publish the message in a public gist of the claimed account.
+    Ethereum, Solana: sign the message with the claimed address.
     Other providers have no check yet and are refused.
+
+    Keep the secret to yourself: the message is public, and the secret shows
+    that the proof comes from whoever asked for it.
     """
     with proof_errors(rejected=422):
-        token = identity_proof_service.issue(body.contributor_id, body.provider)
-
-    text = identity_proof_service.challenge_text(body.contributor_id, token)
-    if body.provider == "github":
-        instructions = (
-            f"Create a public GitHub gist with this text on a line of its own:\n"
-            f"  {text}\n"
-            f"Then submit the gist URL as proof."
+        secret, message = identity_proof_service.issue(
+            body.contributor_id, body.provider, body.purpose
         )
-    else:
-        instructions = (
-            f"Sign exactly this message with your wallet:\n"
-            f"  {text}\n"
-            f"Then submit the signature as proof."
-        )
-
-    return {
-        "challenge": token,
-        "message": text,
-        "instructions": instructions,
-        "expires_in": "1 hour",
-    }
+    how = _HOW_TO_PROVE.get(body.provider, _HOW_TO_PROVE["wallet"])
+    return ChallengeResponse(
+        secret=secret, message=message, instructions=how.format(message=message)
+    )
 
 
 @router.post("/auth/verify/proof", summary="Submit proof of identity ownership. Marks the identity as verified")
@@ -211,28 +180,22 @@ def submit_verification_proof(body: VerifyProof, request: Request) -> dict:
     """
     require_self(request, body.contributor_id)
     with proof_errors():
-        identity_proof_service.check(
-            body.contributor_id, body.provider, body.provider_id, body.proof
+        link = contributor_identity_service.prove_identity(
+            body.contributor_id, body.provider, body.provider_id,
+            purpose="verify", secret=body.secret, proof=body.proof,
         )
-    contributor_identity_service.verify_identity(
-        body.contributor_id, body.provider, body.provider_id
-    )
-    return {
-        "verified": True,
-        "contributor_id": body.contributor_id,
-        "provider": body.provider,
-        "provider_id": body.provider_id,
-    }
+    return {field: link[field] for field in ("verified", "contributor_id", "provider", "provider_id")}
 
 
 @router.post("/auth/keys/recover", status_code=201, summary="Get a new key by proving a linked identity")
 @traces_to(spec="identity-driven-onboarding", idea="identity-driven-onboarding")
 def recover_api_key(body: RecoverRequest) -> KeyResponse:
-    """Replace a lost key. The proof is for an identity already linked to the name."""
+    """Replace a lost key. The proof answers a challenge whose purpose is "recover"."""
     try:
         with proof_errors():
             minted = contributor_registration_service.recover_key(
-                body.contributor_id, body.provider, body.provider_id, body.proof, label=body.label
+                body.contributor_id, body.provider, body.provider_id,
+                secret=body.secret, proof=body.proof, label=body.label,
             )
     except contributor_registration_service.IdentityNotLinked:
         raise HTTPException(
@@ -276,41 +239,20 @@ def onboard_contributor(
 
 
 @router.get("/auth/whoami", summary="Check who the current API key belongs to")
-def whoami(
-    request: Request,
-    x_api_key: str | None = Header(None, alias="X-API-Key"),
-    api_key_query: str | None = None,
-):
-    """Check who the current API key belongs to.
-
-    Prefers the attribution already extracted by the attribution
-    middleware (from Authorization: Bearer cc_* or X-Contributor-Id).
-    Falls back to the legacy X-API-Key flow for compatibility.
-    """
-    # Prefer the middleware's already-extracted attribution.
-    att: Attribution = get_attribution(request)
-    if att.contributor_id:
+def whoami(request: Request, x_api_key: str | None = Header(None, alias="X-API-Key")) -> dict:
+    """Say who this request is attributed to, and whether a key proves it."""
+    attribution = get_attribution(request)
+    if attribution.contributor_id:
         return {
-            "authenticated": att.source == "verified",
-            "contributor_id": att.contributor_id,
-            "source": att.source,
-            "scopes": list(att.scopes),
+            "authenticated": attribution.source == "verified",
+            "contributor_id": attribution.contributor_id,
+            "source": attribution.source,
+            "scopes": list(attribution.scopes),
         }
-
-    # Legacy compatibility: callers sending X-API-Key (or ?api_key_query=).
-    key = x_api_key or api_key_query
-    if not key:
+    if not x_api_key:
         return {"authenticated": False, "message": "No API key provided. Run: coh setup"}
-
-    info = verify_contributor_key(key)
-    if info:
-        return {"authenticated": True, **info}
-
-    # Check if it's the system dev-key
-    from app.middleware.auth import _API_KEY
-    if key == _API_KEY:
-        return {"authenticated": True, "contributor_id": "system", "scopes": ["admin"]}
-
+    if is_operator_key(x_api_key):
+        return {"authenticated": True, "contributor_id": "system", "source": "operator", "scopes": ["admin"]}
     return {"authenticated": False, "message": "Invalid API key"}
 
 

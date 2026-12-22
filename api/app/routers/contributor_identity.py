@@ -10,28 +10,23 @@ contributor's choice, not the instance's permission.
 
 from __future__ import annotations
 
-import json
-import logging
-import secrets
-import urllib.parse
+from urllib.parse import urlencode
 
-from fastapi import APIRouter, Header, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from app.core.pending import Pending, PendingFull
-from app.deps.identity import require_self
+from app.core.pending import PendingFull
+from app.deps.identity import Attribution, require_self, require_verified_contributor
+from app.deps.proofs import proof_errors
 from app.models.identity_fields import ContributorName, IdentityHandle, ProviderKey
-from app.routers.auth_keys import proof_errors, verify_contributor_key
 from app.services import (
     contributor_identity_service,
     cross_instance_identity_service,
-    identity_proof_service,
+    github_sign_in_service,
 )
 from app.services.config_service import get_config
 from app.services.identity_providers import registry_as_dict
-
-logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/identity", tags=["identity"])
 
@@ -52,18 +47,12 @@ class LinkIdentityRequest(BaseModel):
 class VerifyEthereumRequest(BaseModel):
     contributor_id: ContributorName
     address: IdentityHandle
-    message: str | None = None  # accepted from earlier callers; the open challenge is what is checked
+    secret: str = Field(max_length=128)  # from the challenge
     signature: str
 
 
-# ---------------------------------------------------------------------------
-# OAuth config helper
-# ---------------------------------------------------------------------------
-
-def _get_oauth_config(provider: str) -> dict:
-    """Load OAuth config for a provider from ~/.coherence-network/config.json."""
-    config = get_config()
-    return config.get("oauth", {}).get(provider, {})
+class FinishGitHubRequest(BaseModel):
+    sign_in: str = Field(max_length=128)
 
 
 # ---------------------------------------------------------------------------
@@ -77,21 +66,12 @@ def list_providers() -> dict:
 
 
 @router.get("/me", summary="Identity for authenticated API key")
-def identity_me(x_api_key: str | None = Header(None, alias="X-API-Key")) -> dict:
+def identity_me(caller: Attribution = Depends(require_verified_contributor)) -> dict:
     """Resolve contributor from a personal API key (R6)."""
-    if not x_api_key or not x_api_key.strip():
-        raise HTTPException(status_code=401, detail="Missing X-API-Key header")
-    info = verify_contributor_key(x_api_key.strip())
-    if not info:
-        raise HTTPException(status_code=401, detail="Invalid API key")
-    contributor_id = info.get("contributor_id")
-    if not contributor_id:
-        return {"contributor_id": None, "source": "none", "linked_accounts": 0}
-    identities = contributor_identity_service.get_identities(contributor_id)
     return {
-        "contributor_id": contributor_id,
+        "contributor_id": caller.contributor_id,
         "source": "api_key",
-        "linked_accounts": len(identities),
+        "linked_accounts": len(contributor_identity_service.get_identities(caller.contributor_id)),
     }
 
 
@@ -141,11 +121,10 @@ def find_by_identity(provider: str, provider_id: str) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# GitHub OAuth flow
+# Verified links: signing in with GitHub, signing with a wallet
 # ---------------------------------------------------------------------------
 
-# state -> contributor_id, for sign-ins that went to GitHub and have not come back
-_github_sign_ins: Pending[str, str] = Pending(seconds=600)
+_SIGN_IN_ENDED = "This sign-in has ended or was already used; start it again"
 
 
 @router.post("/verify/github", summary="Start GitHub OAuth verification")
@@ -153,123 +132,55 @@ def verify_github_start(
     request: Request,
     contributor_id: str = Query(..., description="Contributor to link"),
 ) -> dict:
-    """Start GitHub OAuth flow. Returns a redirect URL.
+    """Return the address at GitHub where the contributor signs in.
 
-    If GitHub OAuth is not configured, returns an error suggesting manual entry.
+    Without a GitHub OAuth application the account can still be linked by hand
+    and proven with a gist.
     """
     require_self(request, contributor_id)
-    oauth = _get_oauth_config("github")
-    client_id = oauth.get("client_id", "")
-    if not client_id:
+    try:
+        return {"redirect_url": github_sign_in_service.start(contributor_id)}
+    except github_sign_in_service.NotConfigured:
         return {
             "status": "oauth_not_configured",
             "message": "GitHub OAuth is not configured. Use manual linking instead.",
             "manual_link_url": "/api/identity/link",
         }
-    # Build GitHub authorize URL
-    # GitHub hands `state` back through the browser, so it is a one-time token
-    # and the contributor it stands for stays here.
-    state = secrets.token_urlsafe(32)
-    try:
-        _github_sign_ins.put(state, contributor_id)
-    except PendingFull:
-        raise HTTPException(status_code=503, detail="Too many sign-ins are open; try again later")
-    redirect_uri = _get_callback_url("github")
-    params = urllib.parse.urlencode({
-        "client_id": client_id,
-        "scope": "read:user",
-        "state": state,
-        "redirect_uri": redirect_uri,
-    })
-    redirect_url = f"https://github.com/login/oauth/authorize?{params}"
-    return {"redirect_url": redirect_url}
 
 
 @router.get("/callback/github", summary="GitHub OAuth callback")
-def github_callback(
-    code: str = Query(...),
-    state: str = Query(""),
-) -> dict:
-    """Handle GitHub OAuth callback. Exchanges code for token, gets user info, links identity."""
-    import urllib.request
-
-    oauth = _get_oauth_config("github")
-    client_id = oauth.get("client_id", "")
-    client_secret = oauth.get("client_secret", "")
-    if not client_id or not client_secret:
-        raise HTTPException(status_code=500, detail="GitHub OAuth not configured")
-
-    contributor_id = _github_sign_ins.take(state)
-    if contributor_id is None:
-        raise HTTPException(status_code=400, detail="This sign-in has ended or was already used; start it again")
-
-    # Exchange code for access token
+def github_callback(code: str = Query(...), state: str = Query("")) -> RedirectResponse:
+    """Send the browser that comes back from GitHub on to the web page that finishes the link."""
     try:
-        token_data = json.dumps({
-            "client_id": client_id,
-            "client_secret": client_secret,
-            "code": code,
-        }).encode()
-        req = urllib.request.Request(
-            "https://github.com/login/oauth/access_token",
-            data=token_data,
-            headers={
-                "Accept": "application/json",
-                "Content-Type": "application/json",
-            },
-        )
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            token_resp = json.loads(resp.read().decode())
-    except Exception as exc:
-        logger.warning("GitHub token exchange failed: %s", exc)
-        raise HTTPException(status_code=502, detail="Failed to exchange GitHub code for token")
-
-    access_token = token_resp.get("access_token", "")
-    if not access_token:
-        raise HTTPException(status_code=502, detail="GitHub did not return an access token")
-
-    # Get user info
-    try:
-        user_req = urllib.request.Request(
-            "https://api.github.com/user",
-            headers={
-                "Authorization": f"Bearer {access_token}",
-                "Accept": "application/json",
-            },
-        )
-        with urllib.request.urlopen(user_req, timeout=10) as resp:
-            user_info = json.loads(resp.read().decode())
-    except Exception as exc:
-        logger.warning("GitHub user info fetch failed: %s", exc)
-        raise HTTPException(status_code=502, detail="Failed to fetch GitHub user info")
-
-    github_login = user_info.get("login", "")
-    display_name = user_info.get("name") or github_login
-    avatar_url = user_info.get("avatar_url", "")
-    profile_url = user_info.get("html_url", "")
-
-    result = contributor_identity_service.link_identity(
-        contributor_id=contributor_id,
-        provider="github",
-        provider_id=github_login,
-        display_name=display_name,
-        avatar_url=avatar_url,
-        verified=True,
-        metadata={"profile_url": profile_url, "github_id": user_info.get("id")},
+        sign_in = github_sign_in_service.receive(code, state)
+    except github_sign_in_service.SignInEnded:
+        raise HTTPException(400, _SIGN_IN_ENDED)
+    except github_sign_in_service.NotConfigured:
+        raise HTTPException(500, "GitHub OAuth not configured")
+    except github_sign_in_service.GitHubUnavailable:
+        raise HTTPException(502, "GitHub did not say who signed in; start the sign-in again")
+    except PendingFull:
+        raise HTTPException(503, "Too many sign-ins are open; try again later")
+    web = str(get_config()["web_ui_base_url"]).rstrip("/")
+    return RedirectResponse(
+        f"{web}/identity?{urlencode({'github_sign_in': sign_in})}",
+        status_code=303,
+        headers={"Referrer-Policy": "no-referrer", "Cache-Control": "no-store"},
     )
-    return {
-        "status": "linked",
-        "provider": "github",
-        "provider_id": github_login,
-        "display_name": display_name,
-        "verified": True,
-        **result,
-    }
 
 
-# ---------------------------------------------------------------------------
-# Ethereum signature verification
-# ---------------------------------------------------------------------------
+@router.post("/verify/github/finish", summary="Link the GitHub account that signed in")
+def verify_github_finish(
+    body: FinishGitHubRequest, caller: Attribution = Depends(require_verified_contributor)
+) -> dict:
+    """Record the GitHub account as verified, with the key of the contributor who started."""
+    try:
+        return github_sign_in_service.finish(body.sign_in, caller.contributor_id)
+    except github_sign_in_service.SignInEnded:
+        raise HTTPException(400, _SIGN_IN_ENDED)
+    except github_sign_in_service.StartedBySomeoneElse:
+        raise HTTPException(403, "A different contributor started this sign-in, so nothing was linked")
+
 
 @router.post("/verify/ethereum", summary="Verify Ethereum address via signature")
 def verify_ethereum(body: VerifyEthereumRequest, request: Request) -> dict:
@@ -280,13 +191,11 @@ def verify_ethereum(body: VerifyEthereumRequest, request: Request) -> dict:
     """
     require_self(request, body.contributor_id)
     with proof_errors():
-        identity_proof_service.check(
-            body.contributor_id, "ethereum", body.address, body.signature
+        link = contributor_identity_service.prove_identity(
+            body.contributor_id, "ethereum", body.address,
+            purpose="verify", secret=body.secret, proof=body.signature,
         )
-    result = contributor_identity_service.verify_identity(
-        body.contributor_id, "ethereum", body.address
-    )
-    return {"status": "linked", **result}
+    return {"status": "linked", **link}
 
 
 # ---------------------------------------------------------------------------
@@ -314,7 +223,7 @@ class PubkeyClaimRequest(BaseModel):
 
 
 @router.post("/claim", summary="Claim an ed25519 pubkey for the contributor")
-def claim_pubkey(body: PubkeyClaimRequest, request: Request) -> dict:
+async def claim_pubkey(body: PubkeyClaimRequest, request: Request) -> dict:
     """Link a contributor to a pubkey after verifying signed proof of possession.
 
     First-time claim: signature over claim_payload must verify against
@@ -338,14 +247,3 @@ def claim_pubkey(body: PubkeyClaimRequest, request: Request) -> dict:
         raise HTTPException(status_code=409, detail=str(exc))
     except cross_instance_identity_service.ClaimRejection as exc:
         raise HTTPException(status_code=401, detail=str(exc))
-
-
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
-
-def _get_callback_url(provider: str) -> str:
-    """Build the OAuth callback URL."""
-    from app.services.config_service import get_api_base
-    base = get_api_base()
-    return f"{base}/api/identity/callback/{provider}"

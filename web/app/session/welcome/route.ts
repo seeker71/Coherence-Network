@@ -1,40 +1,39 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { loadPublicWebConfig } from "@/lib/app-config";
-import { readSessionKey, startSession } from "@/lib/contributor-session";
+import { fromThisSite, readSessionKey, startSession } from "@/lib/contributor-session";
+import type { Refusal } from "@/lib/contributor-sign-in";
 
 const _config = loadPublicWebConfig();
 const API_URL = _config.localApiBaseUrl || _config.apiBaseUrl || "http://api:8000";
-const MAX_NAME_LENGTH = 80;
 
 /**
  * Start a contributor session for a name.
  *
- * - `api_key` given: the session starts when that key belongs to the name.
  * - this browser already holds the name's key: the session is renewed.
+ * - it holds the key of another name: refused unless the request says
+ *   `switching`, because that key may be the only copy.
+ * - `api_key` given: the session starts when that key belongs to the name.
  * - otherwise the API gives a first key, or answers 409 for a held name.
  */
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  let payload: { name?: unknown; api_key?: unknown } | null;
-  try {
-    payload = await request.json();
-  } catch {
-    return problem("invalid_json", "The request was not JSON.", 400);
-  }
+  if (!fromThisSite(request)) return refused("bad_request", 403);
+  if (!isJson(request)) return refused("bad_request", 415);
+  const payload = await request.json().catch(() => null);
 
-  const name = text(payload?.name).slice(0, MAX_NAME_LENGTH);
-  if (!name) return problem("name_required", "Please choose a name.", 400);
+  const name = text(payload?.name);
+  if (!name) return refused("bad_request", 400);
 
   const givenKey = text(payload?.api_key);
+  const sessionKey = readSessionKey(request);
   try {
-    const key = givenKey || readSessionKey(request);
-    if (key && (await contributorOf(key)) === name) return started(name, key);
-    if (givenKey) {
-      return problem("key_rejected", `That key does not belong to ${name}, or was revoked.`, 401);
-    }
-    return await register(name);
+    const signedInAs = sessionKey ? await contributorOf(sessionKey) : null;
+    if (signedInAs === name) return started(name, sessionKey);
+    if (signedInAs && payload.switching !== true) return refused("signed_in", 409, signedInAs);
+    if (!givenKey) return await register(name);
+    return (await contributorOf(givenKey)) === name ? started(name, givenKey) : refused("key_rejected", 401);
   } catch {
-    return problem("api_unavailable", "The network could not be reached. Try again in a moment.", 502);
+    return refused("api_unavailable", 502);
   }
 }
 
@@ -45,12 +44,8 @@ async function register(name: string): Promise<NextResponse> {
     body: JSON.stringify({ name, display_name: name }),
     cache: "no-store",
   });
-  if (upstream.status === 409) {
-    return problem("name_held", `${name} already has a key. Enter that key, or choose a different name.`, 409);
-  }
-  if (upstream.status === 422) {
-    return problem("name_refused", "That name cannot be used here. Try letters, numbers, spaces or hyphens.", 422);
-  }
+  if (upstream.status === 409) return refused("name_held", 409);
+  if (upstream.status === 422) return refused("name_refused", 422);
   if (!upstream.ok) throw new Error(`onboard answered ${upstream.status}`);
   const minted = (await upstream.json()) as { api_key: string; contributor_id: string };
   return started(minted.contributor_id, minted.api_key);
@@ -71,8 +66,13 @@ function started(contributorId: string, key: string): NextResponse {
   return startSession(NextResponse.json({ contributor_id: contributorId, name: contributorId }), contributorId, key);
 }
 
-function problem(error: string, message: string, status: number): NextResponse {
-  return NextResponse.json({ error, message }, { status });
+function refused(error: Refusal, status: number, signedInAs?: string): NextResponse {
+  return NextResponse.json({ error, signed_in_as: signedInAs }, { status });
+}
+
+/** Another site can post a form here, but cannot post JSON without permission. */
+function isJson(request: NextRequest): boolean {
+  return request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() === "application/json";
 }
 
 function text(value: unknown): string {

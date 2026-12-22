@@ -25,10 +25,10 @@ from datetime import datetime, timezone
 from typing import Optional
 from urllib.parse import quote
 
-from sqlalchemy import String, Text, func, select, text
+from sqlalchemy import String, Text, func, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
-from app.services.unified_db import Base, ensure_schema, session as db_session
+from app.services.unified_db import Base, ensure_schema, lock_name, session as db_session
 
 
 logger = logging.getLogger(__name__)
@@ -147,18 +147,6 @@ def _older_than(earlier: Optional[str], later: str, seconds: int) -> bool:
     return abs(gap.total_seconds()) >= seconds
 
 
-def _lock_name(session: Session, contributor_id: str) -> None:
-    """Let one transaction at a time decide about a name, until it ends."""
-    dialect = session.get_bind().dialect.name
-    if dialect == "sqlite":  # one writer for the whole file
-        session.execute(text("BEGIN IMMEDIATE"))
-    elif dialect == "postgresql":
-        session.execute(
-            text("SELECT pg_advisory_xact_lock(hashtextextended(:name, 0))"),
-            {"name": f"contributor-key:{contributor_id}"},
-        )
-
-
 def _is_held(session: Session, contributor_id: str) -> bool:
     stmt = select(ContributorApiKeyRecord.id).where(
         ContributorApiKeyRecord.contributor_id == contributor_id
@@ -212,7 +200,7 @@ def mint(
 
     with db_session() as session:
         if only_first:
-            _lock_name(session, contributor_id)
+            lock_name(session, f"contributor-key:{contributor_id}")
             if _is_held(session, contributor_id):
                 raise NameHeld(contributor_id)
         session.add(record)
@@ -250,6 +238,13 @@ def verify(raw_key: str, *, now: Optional[datetime] = None) -> Optional[KeyRow]:
             record.last_used_at = stamp
             session.flush()
         return _to_row(record)
+
+
+def is_held(contributor_id: str) -> bool:
+    """Whether a key, revoked or not, was ever given for this name."""
+    ensure_schema()
+    with db_session() as session:
+        return _is_held(session, contributor_id)
 
 
 def list_for(contributor_id: str, *, include_revoked: bool = False) -> list[KeyRow]:

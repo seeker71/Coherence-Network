@@ -1,7 +1,7 @@
-"""Things a caller started and has to finish: held in this process, for a while, once.
+"""Short-lived facts held in this process: each ends after a while or when it is taken.
 
-A restart forgets them and several processes do not share them; the caller then
-starts again. That suits short exchanges such as a challenge or a sign-in.
+A restart forgets them and several processes do not share them; a caller in the
+middle of an exchange then starts again.
 """
 
 from __future__ import annotations
@@ -16,11 +16,11 @@ V = TypeVar("V")
 
 
 class PendingFull(Exception):
-    """As many exchanges are open as this store holds."""
+    """This store holds as many entries as it may."""
 
 
 class Pending(Generic[K, V]):
-    """A bounded map whose entries end after ``seconds`` or when they are taken."""
+    """A bounded map whose entries end after ``seconds``. Safe to use from several threads."""
 
     def __init__(self, seconds: float, limit: int = 10_000) -> None:
         self._seconds = seconds
@@ -28,34 +28,26 @@ class Pending(Generic[K, V]):
         self._entries: OrderedDict[K, tuple[V, float]] = OrderedDict()
         self._lock = threading.Lock()
 
-    def put(self, key: K, value: V) -> None:
-        """Hold ``value``; an earlier entry under the same key is replaced."""
-        now = time.monotonic()
+    def add(self, key: K, value: V) -> bool:
+        """Hold ``value``. False, changing nothing, when the key is held already."""
         with self._lock:
-            self._entries.pop(key, None)
-            # Every entry lives equally long, so the oldest always ends first.
-            while self._entries and self._ended(next(iter(self._entries.values())), now):
-                self._entries.popitem(last=False)
+            self._drop_ended()
+            if key in self._entries:
+                return False
             if len(self._entries) >= self._limit:
                 raise PendingFull
-            self._entries[key] = (value, now)
+            self._entries[key] = (value, time.monotonic())
+            return True
 
-    def get(self, key: K) -> V | None:
+    def take(self, key: K) -> V | None:
+        """Remove and return the entry, or None when it ended or was never held."""
         with self._lock:
-            return self._read(key)
-
-    def take(self, key: K, expected: V | None = None) -> V | None:
-        """Remove and return the entry. With ``expected``, only when it is still that value."""
-        with self._lock:
-            value = self._read(key)
-            if value is None or (expected is not None and value != expected):
-                return None
-            del self._entries[key]
+            self._drop_ended()
+            value, _ = self._entries.pop(key, (None, 0.0))
             return value
 
-    def _read(self, key: K) -> V | None:
-        entry = self._entries.get(key)
-        return None if entry is None or self._ended(entry, time.monotonic()) else entry[0]
-
-    def _ended(self, entry: tuple[V, float], now: float) -> bool:
-        return now - entry[1] > self._seconds
+    def _drop_ended(self) -> None:
+        # Every entry lives equally long, so the oldest always ends first.
+        end = time.monotonic() - self._seconds
+        while self._entries and next(iter(self._entries.values()))[1] < end:
+            self._entries.popitem(last=False)

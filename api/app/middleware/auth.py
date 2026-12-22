@@ -11,7 +11,9 @@ Keys resolve via `config_loader.auth_api_key()` /
 api/config/api.json.
 """
 
-from fastapi import Header, HTTPException
+import secrets
+
+from fastapi import Header, HTTPException, Request
 
 from app.config_loader import auth_admin_key, auth_api_key
 from app.services import contributor_key_store
@@ -46,16 +48,21 @@ if _in_production() and _current_admin_key() == "dev-admin":
     raise RuntimeError("API auth.admin_key must be set for production (not 'dev-admin')")
 
 
-def require_api_key(x_api_key: str = Header(None, alias="X-API-Key")) -> str:
+def is_operator_key(key: str) -> bool:
+    """Whether this is the server's own API key, as opposed to a contributor's."""
+    return secrets.compare_digest(key.encode(), _current_api_key().encode())
+
+
+def require_api_key(request: Request, x_api_key: str = Header(None, alias="X-API-Key")) -> str:
     """Dependency for API_KEY level auth."""
-    api_key = _current_api_key()
-    if _in_production() and api_key == "dev-key":
+    if _in_production() and _current_api_key() == "dev-key":
         raise HTTPException(500, "API key not configured for production")
-    if not x_api_key:
-        raise HTTPException(401, "Invalid or missing X-API-Key header")
-    if x_api_key == api_key:
-        return x_api_key
-    if contributor_key_store.verify(x_api_key) is not None:
+    if x_api_key and (
+        is_operator_key(x_api_key)
+        # The attribution middleware has usually looked this very key up already.
+        or getattr(request.state, "contributor_key", None) == x_api_key.strip()
+        or contributor_key_store.verify(x_api_key.strip()) is not None
+    ):
         return x_api_key
     raise HTTPException(401, "Invalid or missing X-API-Key header")
 
@@ -65,6 +72,6 @@ def require_admin_key(x_admin_key: str = Header(None, alias="X-Admin-Key")) -> s
     admin_key = _current_admin_key()
     if _in_production() and admin_key == "dev-admin":
         raise HTTPException(500, "Admin key not configured for production")
-    if not x_admin_key or x_admin_key != admin_key:
+    if not x_admin_key or not secrets.compare_digest(x_admin_key.encode(), admin_key.encode()):
         raise HTTPException(401, "Invalid or missing X-Admin-Key header")
     return x_admin_key
