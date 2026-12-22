@@ -1,0 +1,88 @@
+{
+  "date": "2026-12-22",
+  "thread_branch": "claude/news-resonance-off-loop",
+  "commit_scope": "News resonance reads each article once and scores off the event loop; lens translations read concepts from the graph again.",
+  "files_owned": [
+    "api/app/routers/news.py",
+    "api/app/services/concept_service.py",
+    "api/app/services/concept_translation_service.py",
+    "api/app/services/news_resonance_service.py",
+    "api/app/services/translate_service.py",
+    "api/tests/test_lens_translation_boundaries.py",
+    "docs/system_audit/commit_evidence_2026-12-22_news_and_lens_reads.json"
+  ],
+  "change_files": [
+    "api/app/routers/news.py",
+    "api/app/services/concept_service.py",
+    "api/app/services/concept_translation_service.py",
+    "api/app/services/news_resonance_service.py",
+    "api/app/services/translate_service.py",
+    "api/tests/test_lens_translation_boundaries.py",
+    "docs/system_audit/commit_evidence_2026-12-22_news_and_lens_reads.json"
+  ],
+  "change_intent": "runtime_fix",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "external-presence-bots-and-news"
+  ],
+  "task_ids": [
+    "news-and-lens-reads-20261222"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "Old and new resonance scoring gave the same result for the 4,685 live ideas and 100 synthetic articles, 9.2 s before and 1.4 s after on one laptop. Both lens translators found concepts among the 360 live ones. 18 tests in the three affected files passed.",
+    "commands": [
+      "cd api && python -m pytest -q tests/test_lens_translation_boundaries.py tests/test_external_presence.py tests/test_translations_router.py",
+      "python3 scripts/validate_commit_evidence.py --file docs/system_audit/commit_evidence_2026-12-22_news_and_lens_reads.json"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The Test workflow runs the API suite on the pull request."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "Deployment follows the merged commit."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "https://api.coherencycoin.com/api/news/resonance?top_n=5"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "Other API requests keep answering while news resonance is computed, and an idea read through a lens answers 200 instead of 500.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/news/resonance?top_n=5",
+      "https://api.coherencycoin.com/api/ideas/idea-realization-engine/translations/libertarian"
+    ],
+    "test_flows": [
+      "API suite on the pull request",
+      "The two public endpoints after the merged commit deploys"
+    ]
+  }
+}

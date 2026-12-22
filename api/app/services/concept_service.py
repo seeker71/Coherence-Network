@@ -69,6 +69,16 @@ def list_concepts(limit: int = 50, offset: int = 0) -> dict[str, Any]:
     }
 
 
+def every_concept() -> list[dict[str, Any]]:
+    """Every concept in the graph, for readers that weigh one text against all of them."""
+    first = list_concepts(limit=1000)
+    items = list(first["items"])
+    while first["items"] and len(items) < first["total"]:
+        first = list_concepts(limit=1000, offset=len(items))
+        items.extend(first["items"])
+    return items
+
+
 def get_concept(concept_id: str) -> dict[str, Any] | None:
     """Fetch a concept node by id. Returns None for non-concept nodes
     (asset, contributor, event, etc.) so the concepts API doesn't
