@@ -232,8 +232,6 @@ def _cached_ideas() -> tuple[list[Idea] | None, bool]:
 
 
 def _tracked_idea_ids() -> list[str]:
-    if _derives_ideas() is False:
-        return []
     now = time.time()
     from app.services import unified_db as _udb
     cache_key = _udb.database_url()
@@ -417,6 +415,8 @@ from app.services.idea_derivation import (  # noqa: E402,F401
 
 
 def _ensure_tracked_idea_entries(ideas: list[Idea]) -> tuple[list[Idea], bool]:
+    if _derives_ideas() is False:
+        return ideas, False
     tracked_ids = _tracked_idea_ids()
     if not tracked_ids:
         return ideas, False
