@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 176
+**Total files**: 175
 
 | File | Purpose |
 |---|---|
@@ -49,7 +49,6 @@
 | [config_service.py](config_service.py) | Unified configuration service backed only by JSON config files. |
 | [content_indexer_service.py](content_indexer_service.py) | Content indexer service — auto-link nodes to repo files. |
 | [context_hygiene_service.py](context_hygiene_service.py) | Context-efficiency heuristics for agent tasks and operator surfaces. |
-| [contribution_cost_service.py](contribution_cost_service.py) | _no top-of-file purpose_ |
 | [contribution_ledger_service.py](contribution_ledger_service.py) | Contribution Ledger — append-only persistent record of all contributor resources. |
 | [contributor_hygiene.py](contributor_hygiene.py) | _no top-of-file purpose_ |
 | [contributor_identity_service.py](contributor_identity_service.py) | Which outside identities (GitHub, Ethereum, email, ...) belong to which contributor. |

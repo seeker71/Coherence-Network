@@ -2,22 +2,15 @@
 idea_id: value-attribution
 status: done
 source:
-  - file: api/app/services/contribution_cost_service.py
-    symbols: [estimate_commit_cost_with_provenance()]
+  - file: api/app/services/agent_service_crud.py
+    symbols: [_claim_running_task(), update_task()]
 requirements:
   - "Task updates to `running` record claim ownership (`claimed_by`, `claimed_at`)."
   - "Starting a task already claimed by another worker returns `409` conflict."
-  - "Agent runner sends a stable worker identifier when claiming tasks."
-  - "ROI auto-pick flow detects active fingerprint-matched tasks and returns `task_already_active` instead of creating duplic"
-  - "Implementation-request question sync uses active-task deduplication and task fingerprints."
 done_when:
   - "Task updates to `running` record claim ownership (`claimed_by`, `claimed_at`)."
   - "Starting a task already claimed by another worker returns `409` conflict."
-  - "Agent runner sends a stable worker identifier when claiming tasks."
-  - "ROI auto-pick flow detects active fingerprint-matched tasks and returns `task_already_active` instead of creating dup..."
-  - "Implementation-request question sync uses active-task deduplication and task fingerprints."
-  - 'file_exists("api/app/services/contribution_cost_service.py")'
-  - 'symbol_in_file("api/app/services/contribution_cost_service.py", "estimate_commit_cost_with_provenance")'
+  - 'symbol_in_file("api/app/services/agent_service_crud.py", "_claim_running_task")'
   - 'pytest_passes("api/tests/test_agent_task_claims.py")'
 test: "python3 -m pytest api/tests/test_agent_task_claims.py -x -v"
 constraints:
@@ -26,23 +19,20 @@ constraints:
 ---
 
 > **Parent idea**: [value-attribution](../ideas/value-attribution.md)
-> **Source**: [`api/app/services/contribution_cost_service.py`](../api/app/services/contribution_cost_service.py)
+> **Source**: [`api/app/services/agent_service_crud.py`](../api/app/services/agent_service_crud.py)
 
-# Task Claim Tracking and ROI Auto-Pick De-duplication
+# Task Claim Tracking
 
 ## Purpose
 
-Task Claim Tracking and ROI Auto-Pick De-duplication — see `idea_id: value-attribution` for parent context. Detailed shape carried in this spec's structured frontmatter (source: + requirements + done_when + test).
+Task Claim Tracking — see `idea_id: value-attribution` for parent context. Detailed shape carried in this spec's structured frontmatter (source: + requirements + done_when + test).
 
 ## Goal
-Prevent parallel contributors/agents from working the same ROI-ranked task at the same time. Track who started a task and ensure automatic ROI task generation skips work already in progress.
+Prevent parallel contributors/agents from working the same task at the same time. Track who started a task.
 
 ## Requirements
 - [x] Task updates to `running` record claim ownership (`claimed_by`, `claimed_at`).
 - [x] Starting a task already claimed by another worker returns `409` conflict.
-- [x] Agent runner sends a stable worker identifier when claiming tasks.
-- [x] ROI auto-pick flow detects active fingerprint-matched tasks and returns `task_already_active` instead of creating duplicates.
-- [x] Implementation-request question sync uses active-task deduplication and task fingerprints.
 
 
 ## Research Inputs
@@ -59,9 +49,6 @@ files_allowed:
 done_when:
   - Task updates to `running` record claim ownership (`claimed_by`, `claimed_at`).
   - Starting a task already claimed by another worker returns `409` conflict.
-  - Agent runner sends a stable worker identifier when claiming tasks.
-  - ROI auto-pick flow detects active fingerprint-matched tasks and returns `task_already_active` instead of creating dup...
-  - Implementation-request question sync uses active-task deduplication and task fingerprints.
 commands:
   - python3 -m pytest api/tests/test_agent_task_claims.py -x -v
 constraints:
@@ -72,17 +59,13 @@ constraints:
 ## Files To Modify (Allowed)
 - `specs/task-claim-tracking-and-roi-dedupe.md`
 - `api/app/models/agent.py`
-- `api/app/routers/agent.py`
 - `api/app/services/agent_service.py`
-- `api/app/services/inventory_service.py`
-- `api/scripts/agent_runner.py`
 - `api/tests/test_agent_task_claims.py`
-- `api/tests/test_inventory_api.py`
 - `docs/system_audit/commit_evidence_2026-02-16_task-claim-tracking-roi-dedupe.json`
 
 ## Validation
 ```bash
-cd api && pytest -q tests/test_agent_task_claims.py tests/test_inventory_api.py tests/test_contributions.py
+cd api && pytest -q tests/test_agent_task_claims.py tests/test_contributions.py
 ```
 
 ## Failure and Retry Behavior

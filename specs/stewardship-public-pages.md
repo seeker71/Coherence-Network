@@ -57,7 +57,6 @@ and carries its internal document links through the same bounded route.
 - `web/tests/internal-page-links.test.ts` — includes authored presence content in link checks.
 - `Dockerfile.web` — carries the public source corpus into the runtime image.
 - `.github/workflows/hostinger-auto-deploy.yml` — deploys record-only changes.
-- `.github/workflows/public-deploy-contract.yml` — verifies record-only changes.
 - `scripts/verify_web_api_deploy.sh` — post-deploy checks for both repaired URLs.
 
 ## Acceptance Tests

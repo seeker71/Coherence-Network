@@ -7,30 +7,15 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
-from app.models.asset import Asset, AssetType
+from app.models.asset import Asset
 from app.models.contribution import Contribution, ContributionCreate
-from app.models.contributor import Contributor, ContributorType
+from app.models.contributor import Contributor
 from app.models.error import ErrorDetail
 from app.models.pagination import PaginatedResponse
 from app.services import graph_service
-from app.services.contribution_cost_service import (
-    ACTUAL_VERIFICATION_KEYS,
-    ESTIMATOR_VERSION,
-    estimate_commit_cost_with_provenance,
-)
 from app.services import contribution_ledger_service
 
 router = APIRouter()
-
-
-class GitHubContribution(BaseModel):
-    """GitHub webhook contribution payload."""
-
-    contributor_email: str
-    repository: str
-    commit_hash: str
-    cost_amount: Decimal
-    metadata: dict = {}
 
 
 # ── Graph helpers ─────────────────────────────────────────────────
@@ -64,25 +49,6 @@ def _find_asset_node(asset_id: UUID) -> dict | None:
     result = graph_service.list_nodes(type="asset", limit=1000)
     for n in result.get("items", []):
         if _stable_asset_id(n) == asset_id:
-            return n
-    return None
-
-
-def _find_contributor_by_email(email: str) -> dict | None:
-    """Find a contributor node by email."""
-    result = graph_service.list_nodes(type="contributor", limit=500)
-    for n in result.get("items", []):
-        if n.get("email") == email:
-            return n
-    return None
-
-
-def _find_asset_by_name(name: str) -> dict | None:
-    """Find an asset node by description/name."""
-    result = graph_service.list_nodes(type="asset", limit=500)
-    for n in result.get("items", []):
-        desc = n.get("description", "")
-        if name in desc or n.get("name") == name:
             return n
     return None
 
@@ -145,6 +111,17 @@ def _store_contribution(
 
 
 # ── Cost provenance ──────────────────────────────────────────────
+
+
+# What makes a stated cost a paid one rather than an estimate.
+ACTUAL_VERIFICATION_KEYS = (
+    "invoice_id",
+    "receipt_id",
+    "billing_reference",
+    "payment_tx_hash",
+    "cost_evidence_url",
+    "vendor_invoice_id",
+)
 
 
 def _manual_cost_provenance(metadata: dict, cost_amount: Decimal) -> dict:
@@ -298,101 +275,6 @@ async def get_contributor_contributions(contributor_id: UUID) -> list[Contributi
 
 
 # ── GitHub contributions ─────────────────────────────────────────
-
-
-def calculate_coherence_from_github_metadata(metadata: dict) -> float:
-    """Calculate coherence score from GitHub commit metadata."""
-    score = 0.5
-    files_changed = metadata.get("files_changed", 0)
-    if files_changed > 0:
-        score += 0.1
-    lines_added = metadata.get("lines_added", 0)
-    if lines_added > 0 and lines_added < 100:
-        score += 0.2
-    elif lines_added >= 100:
-        score += 0.1
-    return min(score, 1.0)
-
-
-@router.post(
-    "/contributions/github",
-    response_model=Contribution,
-    status_code=201,
-    summary="Track GitHub contribution",
-    responses={422: {"model": ErrorDetail, "description": "Validation error"}},
-)
-async def track_github_contribution(payload: GitHubContribution) -> Contribution:
-    """Track a contribution from a GitHub webhook. Auto-creates contributor and asset if they don't exist."""
-    # Find or create contributor by email
-    contributor_node = _find_contributor_by_email(payload.contributor_email)
-    contributor_name = payload.contributor_email.split("@")[0]
-
-    if not contributor_node:
-        contrib = Contributor(type=ContributorType.HUMAN, name=contributor_name, email=payload.contributor_email)
-        node_id = f"contributor:{contrib.name}"
-        contributor_node = graph_service.create_node(
-            id=node_id, type="contributor", name=contrib.name,
-            description="HUMAN contributor",
-            phase="water",
-            properties={
-                "contributor_type": "HUMAN",
-                "email": payload.contributor_email,
-                "legacy_id": str(contrib.id),
-            },
-        )
-        contributor_legacy_id = contrib.id
-    else:
-        contributor_legacy_id = UUID(contributor_node.get("legacy_id", str(uuid4())))
-
-    # Find or create asset for repository
-    asset_node = _find_asset_by_name(payload.repository)
-
-    if not asset_node:
-        asset = Asset(type=AssetType.CODE, description=f"GitHub repository: {payload.repository}")
-        node_id = f"asset:{asset.id}"
-        asset_node = graph_service.create_node(
-            id=node_id, type="asset", name=payload.repository[:80],
-            description=f"GitHub repository: {payload.repository}",
-            phase="ice",
-            properties={
-                "asset_type": "CODE",
-                "total_cost": "0",
-                "legacy_id": str(asset.id),
-            },
-        )
-        asset_legacy_id = asset.id
-    else:
-        asset_legacy_id = UUID(asset_node.get("legacy_id", str(uuid4())))
-
-    # Calculate coherence and cost
-    coherence = calculate_coherence_from_github_metadata(payload.metadata)
-    files_changed = payload.metadata.get("files_changed", 0)
-    lines_added = payload.metadata.get("lines_added", 0)
-    normalized_cost, provenance = estimate_commit_cost_with_provenance(
-        files_changed=files_changed,
-        lines_added=lines_added,
-        submitted_cost=payload.cost_amount,
-        metadata=payload.metadata,
-    )
-
-    return _store_contribution(
-        contributor_id=contributor_legacy_id,
-        asset_id=asset_legacy_id,
-        contributor_node_id=contributor_node["id"],
-        asset_node_id=asset_node["id"],
-        cost_amount=normalized_cost,
-        coherence_score=coherence,
-        metadata={
-            **payload.metadata,
-            "commit_hash": payload.commit_hash,
-            "repository": payload.repository,
-            "contributor_email": payload.contributor_email,
-            "raw_cost_amount": str(payload.cost_amount),
-            "normalized_cost_amount": str(normalized_cost),
-            "cost_estimator_version": ESTIMATOR_VERSION,
-            **provenance,
-        },
-    )
 
 
 # ---------------------------------------------------------------------------

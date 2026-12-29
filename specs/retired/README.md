@@ -47,3 +47,6 @@ mvp-cost-and-acceptance-proof, pipeline-observability-and-auto-review, prompt-ab
 provider-health-alerting, runner-attendance-loop, runner-auto-contribution, smart-reap,
 stale-task-reaper, symphony-alignment-orchestration and unified-agent-cli-flow-patch-on-fail. The task
 list itself stays: agent-orchestration-api, task-deduplication and split-review-deploy-verify-phases.
+
+normalize-github-commit-cost-estimation followed with the workflow that priced each commit: it posted to a
+platform the API left, and `POST /api/contributions/github` had no other caller.

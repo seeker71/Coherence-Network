@@ -1055,7 +1055,7 @@ def _parse_iso8601(value: str | None) -> datetime | None:
 
 
 def _collect_deployment_health(repo: str, token: str, max_age_hours: float) -> dict[str, Any]:
-    url = f"https://api.github.com/repos/{repo}/actions/workflows/public-deploy-contract.yml/runs"
+    url = f"https://api.github.com/repos/{repo}/actions/workflows/hostinger-auto-deploy.yml/runs"
     started = time.monotonic()
     with httpx.Client(timeout=12.0, headers=gates._headers(token)) as client:
         response = client.get(url, params={"branch": "main", "per_page": 10})
@@ -1063,7 +1063,7 @@ def _collect_deployment_health(repo: str, token: str, max_age_hours: float) -> d
             tool_name="github-api",
             provider="github-actions",
             operation="deployment_health_workflow_runs",
-            resource=f"{repo}/actions/workflows/public-deploy-contract.yml/runs",
+            resource=f"{repo}/actions/workflows/hostinger-auto-deploy.yml/runs",
             status="success" if response.status_code < 400 else "error",
             http_status=response.status_code,
             duration_ms=int((time.monotonic() - started) * 1000),
@@ -1077,7 +1077,7 @@ def _collect_deployment_health(repo: str, token: str, max_age_hours: float) -> d
         return {
             "status": "unknown",
             "healthy": False,
-            "message": "No Public Deploy Contract runs found on main.",
+            "message": "No Hostinger Auto Deploy runs found on main.",
         }
 
     latest = None
@@ -1091,7 +1091,7 @@ def _collect_deployment_health(repo: str, token: str, max_age_hours: float) -> d
         return {
             "status": "unknown",
             "healthy": False,
-            "message": "Could not parse latest Public Deploy Contract run.",
+            "message": "Could not parse latest Hostinger Auto Deploy run.",
         }
 
     conclusion = str(latest.get("conclusion") or "unknown")
@@ -1111,9 +1111,9 @@ def _collect_deployment_health(repo: str, token: str, max_age_hours: float) -> d
         "created_at": latest.get("created_at"),
         "updated_at": latest.get("updated_at"),
         "message": (
-            "Latest deploy contract is healthy."
+            "Latest deployment is healthy."
             if healthy
-            else "Latest deploy contract is failed/stale; fix deployment before new feature work."
+            else "Latest deployment is failed/stale; fix deployment before new feature work."
         ),
     }
 
@@ -1155,7 +1155,7 @@ def main() -> int:
         "--deploy-success-max-age-hours",
         type=float,
         default=6.0,
-        help="Maximum age (hours) for latest successful Public Deploy Contract run on main.",
+        help="Maximum age (hours) for latest successful Hostinger Auto Deploy run on main.",
     )
     parser.add_argument(
         "--skip-deployment-health",

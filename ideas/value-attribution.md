@@ -9,7 +9,6 @@ specs:
   - [value-lineage-and-payout-attribution](../specs/value-lineage-and-payout-attribution.md)
   - [assets-api](../specs/assets-api.md)
   - [task-claim-tracking-and-roi-dedupe](../specs/task-claim-tracking-and-roi-dedupe.md)
-  - [normalize-github-commit-cost-estimation](../specs/normalize-github-commit-cost-estimation.md)
   - [story-protocol-integration](../specs/story-protocol-integration.md)
 ---
 
