@@ -348,6 +348,22 @@ def load_task(
     )
 
 
+def _matching(query: Any, *, status: str | None = None, task_type: str | None = None, workspace_id: str | None = None) -> Any:
+    if status:
+        query = query.filter(AgentTaskRecord.status == str(status))
+    if task_type:
+        query = query.filter(AgentTaskRecord.task_type == str(task_type))
+    ws = str(workspace_id or "").strip()
+    if ws == "coherence-network":
+        # Default workspace also matches NULL workspace_id rows
+        # (tasks created before denormalization / upstream still
+        # emits None for the default tenant).
+        query = query.filter((AgentTaskRecord.workspace_id == ws) | (AgentTaskRecord.workspace_id.is_(None)))
+    elif ws:
+        query = query.filter(AgentTaskRecord.workspace_id == ws)
+    return query
+
+
 def load_tasks_page(
     *,
     status: str | None = None,
@@ -364,23 +380,9 @@ def load_tasks_page(
     bounded_limit = max(1, min(int(limit), 1000))
     bounded_offset = max(0, int(offset))
     with _session() as session:
-        base_query = session.query(AgentTaskRecord)
-        if status:
-            base_query = base_query.filter(AgentTaskRecord.status == str(status))
-        if task_type:
-            base_query = base_query.filter(AgentTaskRecord.task_type == str(task_type))
-        if workspace_id:
-            ws = str(workspace_id).strip()
-            if ws:
-                # Default workspace also matches NULL workspace_id rows
-                # (tasks created before denormalization / upstream still
-                # emits None for the default tenant).
-                if ws == "coherence-network":
-                    base_query = base_query.filter(
-                        (AgentTaskRecord.workspace_id == ws) | (AgentTaskRecord.workspace_id.is_(None))
-                    )
-                else:
-                    base_query = base_query.filter(AgentTaskRecord.workspace_id == ws)
+        base_query = _matching(
+            session.query(AgentTaskRecord), status=status, task_type=task_type, workspace_id=workspace_id
+        )
         total = int(base_query.count() or 0)
         query = base_query.options(
             load_only(*_minimal_columns(include_output=include_output, include_command=include_command))
@@ -429,13 +431,17 @@ def load_attention_tasks(limit: int = 20) -> tuple[list[dict[str, Any]], int]:
     ], total
 
 
-def load_status_counts() -> dict[str, Any]:
+def load_status_counts(*, task_type: str | None = None, workspace_id: str | None = None) -> dict[str, Any]:
     if not enabled():
         return {"total": 0, "by_status": {}}
     ensure_schema()
     with _session() as session:
         grouped = (
-            session.query(AgentTaskRecord.status, func.count(AgentTaskRecord.id))
+            _matching(
+                session.query(AgentTaskRecord.status, func.count(AgentTaskRecord.id)),
+                task_type=task_type,
+                workspace_id=workspace_id,
+            )
             .group_by(AgentTaskRecord.status)
             .all()
         )

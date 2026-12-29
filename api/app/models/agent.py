@@ -289,6 +289,29 @@ class ControlPlaneTask(BaseModel):
     proof: ControlPlaneProof = Field(default_factory=ControlPlaneProof)
 
 
+class AgentTaskRow(BaseModel):
+    """A task as a list shows it: its first words and its idea, without the context."""
+
+    id: str
+    direction: str
+    task_type: TaskType
+    status: TaskStatus
+    idea_id: Optional[str] = None
+    idea_name: Optional[str] = None
+    current_step: Optional[str] = None
+    claimed_by: Optional[str] = None
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+
+class AgentTaskRows(BaseModel):
+    """Rows with the total. mark is the live mark of tasks from before the rows were read."""
+
+    tasks: List[AgentTaskRow]
+    total: int
+    mark: Optional[str] = None
+
+
 class AgentTaskList(BaseModel):
     """List of tasks with total. meta reports fallbacks (e.g. runtime_fallback_backfill_count) for validation."""
 

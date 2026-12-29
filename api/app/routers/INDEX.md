@@ -64,6 +64,7 @@
 | [kernel_scoring.py](kernel_scoring.py) | Transmuted /api/utils idea/score combinator endpoints (bodies run as Form recipes). |
 | [kernel_shared.py](kernel_shared.py) | Shared scaffolding for the transmuted kernel-served /api/utils endpoints. |
 | [lenses.py](lenses.py) | Worldview lens registry — spec-181. |
+| [live.py](live.py) | What changed: marks to compare, and a stream that tells when they change. |
 | [locales.py](locales.py) | Locales router — list supported languages and their coverage. |
 | [mcp_remote.py](mcp_remote.py) | No-auth remote MCP endpoint for connector clients. |
 | [meetings.py](meetings.py) | Meeting endpoint — the felt state of a viewer meeting an entity. |

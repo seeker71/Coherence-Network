@@ -4,6 +4,7 @@ import Link from "next/link";
 import TodayTopIdeaQuickLaunch from "@/components/today/TodayTopIdeaQuickLaunch";
 import { getApiBase } from "@/lib/api";
 import { fetchJsonOrNull } from "@/lib/fetch";
+import { countOf, IN_PROGRESS, NEEDS_ATTENTION, READY, taskIdea, type TaskCounts } from "@/lib/tasks";
 import { withWorkspaceScope } from "@/lib/workspace";
 import { getActiveWorkspaceFromCookie } from "@/lib/workspace-server";
 import {
@@ -37,21 +38,9 @@ type Task = {
   status: string;
   task_type: string;
   direction: string;
-  output?: string | null;
-  current_step?: string | null;
+  idea_id?: string | null;
+  idea_name?: string | null;
   context?: Record<string, unknown> | null;
-};
-
-type TaskListPayload =
-  | Task[]
-  | {
-      tasks?: Task[];
-      items?: Task[];
-    };
-
-type TaskRow = Task & {
-  ideaId: string;
-  ideaName: string;
 };
 
 export const metadata: Metadata = {
@@ -61,13 +50,7 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-function extractTasks(payload: TaskListPayload | null): Task[] {
-  if (!payload) return [];
-  if (Array.isArray(payload)) return payload;
-  if (Array.isArray(payload.tasks)) return payload.tasks;
-  if (Array.isArray(payload.items)) return payload.items;
-  return [];
-}
+const SHOWN_TASKS = 6;
 
 function shortText(value: string, maxLen = 140): string {
   const normalized = value.trim();
@@ -86,70 +69,40 @@ function proofLabel(status: string): string {
   return humanizeManifestationStatus(status);
 }
 
-function deriveTaskIdea(task: Task, ideasById: Map<string, Idea>): { ideaId: string; ideaName: string } {
-  const context = task.context && typeof task.context === "object" && !Array.isArray(task.context) ? task.context : null;
-  const contextIdeaId = context ? String(context.idea_id || "").trim() : "";
-  const contextIdeaName = context ? String(context.idea_name || "").trim() : "";
-
-  if (contextIdeaId) {
-    const lookupName = ideasById.get(contextIdeaId)?.name || "";
-    return { ideaId: contextIdeaId, ideaName: contextIdeaName || lookupName || "Linked idea" };
-  }
-  return { ideaId: "", ideaName: "No linked idea yet" };
-}
-
 export default async function TodayPrioritiesPage() {
   const apiBase = getApiBase();
   const workspaceId = await getActiveWorkspaceFromCookie();
-  const [ideasPayload, tasksPayload] = await Promise.all([
+  const newest = async (status: string) => {
+    const path = withWorkspaceScope(`${apiBase}/api/agent/tasks?view=row&status=${status}&limit=${SHOWN_TASKS}`, workspaceId);
+    return (await fetchJsonOrNull<{ tasks?: Task[] }>(path, { cache: "no-store" }, 5000))?.tasks ?? [];
+  };
+  const [ideasPayload, counts, ...tasksByUrgency] = await Promise.all([
     fetchJsonOrNull<IdeasResponse>(withWorkspaceScope(`${apiBase}/api/ideas`, workspaceId), { cache: "no-store" }, 5000),
-    fetchJsonOrNull<TaskListPayload>(withWorkspaceScope(`${apiBase}/api/agent/tasks?limit=100`, workspaceId), { cache: "no-store" }, 5000),
+    fetchJsonOrNull<TaskCounts>(withWorkspaceScope(`${apiBase}/api/agent/tasks/count`, workspaceId), { cache: "no-store" }, 5000),
+    ...["failed", "needs_decision", "running", "pending"].map(newest),
   ]);
 
   const ideas = ideasPayload?.ideas || [];
-  const tasks = extractTasks(tasksPayload);
-  const ideasById = new Map(ideas.map((idea) => [idea.id, idea]));
-
   const topIdeas = [...ideas].sort((a, b) => b.free_energy_score - a.free_energy_score).slice(0, 4);
 
-  const taskRows: TaskRow[] = tasks.map((task) => {
-    const linked = deriveTaskIdea(task, ideasById);
-    return {
-      ...task,
-      ideaId: linked.ideaId,
-      ideaName: linked.ideaName,
-    };
-  });
-
-  const activeStatuses = new Set(["running", "pending", "claimed", "in_progress", "queued"]);
-  const activeTasks = taskRows.filter((row) => activeStatuses.has(row.status));
-  const blockedTasks = taskRows.filter((row) => row.status === "failed" || row.status === "needs_decision");
-
-  const attentionPriority = (status: string): number => {
-    if (status === "failed") return 0;
-    if (status === "needs_decision") return 1;
-    if (status === "running") return 2;
-    if (status === "pending") return 3;
-    return 9;
-  };
-
-  const tasksToReview = [...taskRows]
-    .sort((a, b) => attentionPriority(a.status) - attentionPriority(b.status))
-    .slice(0, 6);
+  const [failed, undecided, running, ready] = tasksByUrgency;
+  const blockedTask = failed[0] ?? undecided[0];
+  const activeTask = running[0] ?? ready[0];
+  const tasksToReview = [failed, undecided, running, ready].flat().slice(0, SHOWN_TASKS);
 
   const topIdea = topIdeas[0] || null;
-  const mainNextAction = blockedTasks[0]
+  const mainNextAction = blockedTask
     ? {
         title: "Unblock the most stuck work",
-        detail: shortText(blockedTasks[0].direction, 180),
-        href: `/tasks?task_id=${encodeURIComponent(blockedTasks[0].id)}`,
+        detail: shortText(blockedTask.direction, 180),
+        href: `/tasks?task_id=${encodeURIComponent(blockedTask.id)}`,
         cta: "Open stuck work",
       }
-    : activeTasks[0]
+    : activeTask
       ? {
           title: "Check the work that is already moving",
-          detail: shortText(activeTasks[0].direction, 180),
-          href: `/tasks?task_id=${encodeURIComponent(activeTasks[0].id)}`,
+          detail: shortText(activeTask.direction, 180),
+          href: `/tasks?task_id=${encodeURIComponent(activeTask.id)}`,
           cta: "Open current work",
         }
       : topIdea
@@ -187,11 +140,17 @@ export default async function TodayPrioritiesPage() {
         </div>
         <div className="rounded-2xl border border-border/30 bg-gradient-to-b from-card/60 to-card/30 p-5 space-y-1">
           <p className="text-sm text-muted-foreground">Work in progress</p>
-          <p className="text-2xl font-light text-primary">{formatCount(activeTasks.length)}</p>
+          <p className="text-2xl font-light text-primary">{countOf(counts, [...READY, ...IN_PROGRESS])}</p>
+          <p className="text-xs text-muted-foreground">
+            {countOf(counts, IN_PROGRESS)} running, {countOf(counts, READY)} ready to start
+          </p>
         </div>
         <div className="rounded-2xl border border-border/30 bg-gradient-to-b from-card/60 to-card/30 p-5 space-y-1">
           <p className="text-sm text-muted-foreground">Needs attention</p>
-          <p className="text-2xl font-light text-primary">{formatCount(blockedTasks.length)}</p>
+          <p className="text-2xl font-light text-primary">{countOf(counts, NEEDS_ATTENTION)}</p>
+          <p className="text-xs text-muted-foreground">
+            {countOf(counts, ["needs_decision"])} wait for a decision, {countOf(counts, ["failed"])} failed
+          </p>
         </div>
         <div className="rounded-2xl border border-border/30 bg-gradient-to-b from-card/60 to-card/30 p-5 space-y-1">
           <p className="text-sm text-muted-foreground">Best upside today</p>
@@ -276,7 +235,9 @@ export default async function TodayPrioritiesPage() {
             <p className="text-sm text-muted-foreground">No tasks available yet. Work cards appear here when tasks are created.</p>
           ) : (
             <div className="space-y-3">
-              {tasksToReview.map((task) => (
+              {tasksToReview.map((task) => {
+                const idea = taskIdea(task);
+                return (
                 <div key={task.id} className="rounded-xl border border-border/20 bg-background/40 p-4 space-y-2">
                   <Link
                     href={`/tasks?task_id=${encodeURIComponent(task.id)}`}
@@ -287,14 +248,14 @@ export default async function TodayPrioritiesPage() {
                   </Link>
                   <p className="text-sm text-muted-foreground leading-relaxed">{shortText(task.direction, 140)}</p>
                   <p className="text-xs text-muted-foreground">
-                    Idea: {task.ideaName}
-                    {task.ideaId ? (
+                    Idea: {idea ? idea.ideaName || "Linked idea" : "No linked idea yet"}
+                    {idea ? (
                       <>
                         {" "}&middot;{" "}
                         <Link
-                          href={`/ideas/${encodeURIComponent(task.ideaId)}`}
+                          href={`/ideas/${encodeURIComponent(idea.ideaId)}`}
                           className="text-primary hover:text-foreground transition-colors duration-300"
-                          title={`Idea ID: ${task.ideaId}`}
+                          title={`Idea ID: ${idea.ideaId}`}
                         >
                           Open idea
                         </Link>
@@ -302,7 +263,8 @@ export default async function TodayPrioritiesPage() {
                     ) : null}
                   </p>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </article>

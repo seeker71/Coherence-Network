@@ -15,6 +15,8 @@ def main() -> None:
         port=8000,
         ws="websockets-sansio",
         proxy_headers=True,
+        # Open event streams never end by themselves; a restart does not wait for them.
+        timeout_graceful_shutdown=3,
         forwarded_allow_ips=get_list(
             "server",
             "forwarded_allow_ips",

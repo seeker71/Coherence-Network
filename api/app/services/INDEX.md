@@ -150,6 +150,7 @@
 | [investment_service.py](investment_service.py) | Investment service — positions, ROI projection, history. |
 | [ip_registration_service.py](ip_registration_service.py) | IP registration service — Story Protocol queue surface (first iteration). |
 | [lens_translation_service.py](lens_translation_service.py) | Idea lens translations — spec-181 style responses, cache, and ROI counters. |
+| [live_marks_service.py](live_marks_service.py) | Live marks: one short text per topic that is different whenever the topic changed. |
 | [locale_projection.py](locale_projection.py) | Shared locale projection for API responses. |
 | [localized_errors.py](localized_errors.py) | Localized API error messages. |
 | [maintainability_audit_service.py](maintainability_audit_service.py) | Maintainability audit service: architecture drift + runtime placeholder debt. |

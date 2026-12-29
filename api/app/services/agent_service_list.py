@@ -220,12 +220,17 @@ def get_attention_tasks(limit: int = 20) -> Tuple[List[dict], int]:
     return items[:limit], total
 
 
-def get_task_count() -> dict[str, Any]:
-    """Lightweight task counts for dashboards."""
+def get_task_count(task_type: Optional[TaskType] = None, workspace_id: Optional[str] = None) -> dict[str, Any]:
+    """Lightweight task counts for dashboards, of the same tasks list_tasks answers for these filters."""
     if agent_task_store_service.enabled():
-        return agent_task_store_service.load_status_counts()
+        return agent_task_store_service.load_status_counts(
+            task_type=task_type.value if task_type else None, workspace_id=workspace_id
+        )
     _ensure_store_loaded(include_output=False)
-    items = list(_store.values())
+    items = [t for t in _store.values() if task_type is None or t["task_type"] == task_type]
+    if workspace_id:
+        lookup = _build_idea_workspace_lookup()
+        items = [t for t in items if _task_matches_workspace(t, workspace_id, lookup)]
     by_status: dict[str, int] = {}
     for t in items:
         s = t["status"].value if hasattr(t["status"], "value") else str(t["status"])

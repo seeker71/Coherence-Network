@@ -45,6 +45,9 @@ export async function fetchWithTimeout(
   timeoutMs = REQUEST_TIMEOUT_MS
 ): Promise<Response> {
   const controller = new AbortController();
+  const replaced = () => controller.abort(init.signal?.reason);
+  if (init.signal?.aborted) replaced();
+  init.signal?.addEventListener("abort", replaced);
   let timeout: ReturnType<typeof setTimeout> | null = null;
   const timeoutPromise = new Promise<Response>((_, reject) => {
     timeout = setTimeout(() => {
@@ -63,6 +66,7 @@ export async function fetchWithTimeout(
     return await Promise.race([fetchPromise, timeoutPromise]);
   } finally {
     if (timeout) clearTimeout(timeout);
+    init.signal?.removeEventListener("abort", replaced);
   }
 }
 

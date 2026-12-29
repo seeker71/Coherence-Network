@@ -3,7 +3,7 @@
 import json
 import logging
 from datetime import datetime, timezone, timedelta
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query
 
@@ -13,6 +13,8 @@ from app.models.agent import (
     AgentTaskCreate,
     AgentTaskList,
     AgentTaskListItem,
+    AgentTaskRow,
+    AgentTaskRows,
     AgentTaskUpdate,
     AgentTaskUpsertActive,
     TaskStatus,
@@ -21,15 +23,17 @@ from app.models.agent import (
 from app.models.error import ErrorDetail
 from app.routers.agent_helpers import (
     target_state_context_patch,
+    task_idea_id,
     task_to_attention_item,
     task_to_full,
     task_to_item,
+    task_to_row,
     task_status_value,
     task_update_has_fields,
 )
 from app.routers.agent_telegram_format import format_task_alert, is_runner_task_update
 from app.services.app_mode import running_under_test
-from app.services import agent_service
+from app.services import agent_service, idea_service, live_marks_service
 
 logger = logging.getLogger(__name__)
 
@@ -110,11 +114,17 @@ async def list_tasks(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
     workspace_id: Optional[str] = Query(None, description="Filter by the workspace of each task's linked idea (via context.idea_id). Tasks with no idea_id fall back to the default workspace."),
-) -> AgentTaskList:
+    view: Literal["full", "row"] = Query("full", description="row: what a list shows, without the context, and the live mark it stands for"),
+) -> AgentTaskList | AgentTaskRows:
     """List tasks with optional filters. Pagination: limit, offset."""
+    # Read before the tasks: a change in between makes the reader load once more, never miss it.
+    mark = (await live_marks_service.marks(["tasks"])).get("tasks") if view == "row" else None
     items, total, runtime_fallback_backfill = agent_service.list_tasks(
         status=status, task_type=task_type, limit=limit, offset=offset, workspace_id=workspace_id
     )
+    if view == "row":
+        names = idea_service.idea_names({task_idea_id(t) for t in items})
+        return AgentTaskRows(tasks=[AgentTaskRow(**task_to_row(t, names)) for t in items], total=total, mark=mark)
     return AgentTaskList(
         tasks=[AgentTaskListItem(**task_to_item(t)) for t in items],
         total=total,
@@ -200,9 +210,12 @@ async def get_attention_tasks(limit: int = Query(20, ge=1, le=100)) -> dict:
 
 
 @router.get("/tasks/count", summary="Lightweight task counts for dashboards (total, by_status)")
-async def get_task_count() -> dict:
+async def get_task_count(
+    task_type: Optional[TaskType] = Query(None),
+    workspace_id: Optional[str] = Query(None, description="As in the list of tasks"),
+) -> dict:
     """Lightweight task counts for dashboards (total, by_status)."""
-    return agent_service.get_task_count()
+    return agent_service.get_task_count(task_type=task_type, workspace_id=workspace_id)
 
 
 @router.get("/skills", summary="Return all procedural skills ingested via the Hermes Learning Loop")
