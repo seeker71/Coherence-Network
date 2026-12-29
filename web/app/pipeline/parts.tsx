@@ -23,3 +23,13 @@ export function PartState({ of: part, loading }: { of: LiveData<unknown>; loadin
     </div>
   );
 }
+
+export function Stat({ label, value, note }: { label: string; value: React.ReactNode; note?: string }) {
+  return (
+    <div className={`${PANEL} space-y-1 p-4`}>
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="text-2xl font-light tabular-nums text-foreground">{value}</p>
+      {note && <p className="text-xs text-muted-foreground">{note}</p>}
+    </div>
+  );
+}

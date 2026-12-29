@@ -79,23 +79,15 @@ export async function showPipelinePulse() {
   console.log(`${B}  PIPELINE PULSE${R}`);
   console.log(`  ${"─".repeat(60)}`);
 
-  const status = (data.status || "?").toLowerCase();
-  const statusColor = status === "healthy" ? G : status === "warning" ? Y : RED;
-  console.log(`  Status: ${statusColor}${status}${R}`);
-
-  if (data.throughput != null) console.log(`  Throughput:   ${data.throughput}`);
-  if (data.queue_depth != null) console.log(`  Queue depth:  ${data.queue_depth}`);
-  if (data.avg_latency_ms != null) console.log(`  Avg latency:  ${data.avg_latency_ms}ms`);
-  if (data.error_rate != null) console.log(`  Error rate:   ${(data.error_rate * 100).toFixed(1)}%`);
-
-  if (data.stages) {
-    console.log();
-    console.log(`  ${D}STAGE BREAKDOWN${R}`);
-    for (const [k, v] of Object.entries(data.stages)) {
-      console.log(`  ${k.padEnd(20)} ${D}${JSON.stringify(v)}${R}`);
-    }
+  const { type, reason } = data.bottleneck || {};
+  console.log(`  ${type ? Y : G}${reason || "Nothing holds the work up."}${R}`);
+  console.log();
+  console.log(`  ${D}${"".padEnd(14)}${["waiting", "running", "to decide", "succeeded", "failed"].map((h) => h.padStart(11)).join("")}${R}`);
+  for (const [phase, now] of Object.entries(data.phase_stats || {})) {
+    const cells = [now.pending, now.running, now.needs_decision, now.completed].map((n) => String(n).padStart(11)).join("");
+    console.log(`  ${phase.padEnd(14)}${cells}${now.failed ? RED : ""}${String(now.failed).padStart(11)}${R}`);
   }
-
+  console.log(`  ${D}succeeded and failed: the last ${data.window_days} days${R}`);
   console.log();
 }
 

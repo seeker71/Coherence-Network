@@ -12,26 +12,17 @@ import { changedOf, countOf, IN_PROGRESS, lastOf, NOT_FINISHED, READY } from "@/
 import { ActivitySection } from "./ActivitySection";
 import { isHere, readActivity, readCounts, readNodes, readProviders, readRunning } from "./data";
 import { NodesSection } from "./NodesSection";
-import { PANEL, PartState } from "./parts";
+import { PANEL, PartState, Stat } from "./parts";
 import { ProvidersSection } from "./ProvidersSection";
 import { RunningSection } from "./RunningSection";
 
 const LINKS = [
+  ["/dashboard", "pipeline.toDashboard"],
   ["/tasks", "nav.workCards"],
   ["/nodes", "nav.nodes"],
   ["/ideas", "nav.ideas"],
   ["/flow", "pipeline.progress"],
 ];
-
-function Stat({ label, value, note }: { label: string; value: React.ReactNode; note?: string }) {
-  return (
-    <div className={`${PANEL} space-y-1 p-4`}>
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="text-2xl font-light tabular-nums text-foreground">{value}</p>
-      {note && <p className="text-xs text-muted-foreground">{note}</p>}
-    </div>
-  );
-}
 
 export default function PipelinePage() {
   const t = useT();

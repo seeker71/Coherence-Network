@@ -41,6 +41,7 @@ from app.services import (
     agent_runner_registry_service,
     agent_service,
     quality_awareness_service,
+    runtime_event_store,
     telemetry_persistence_service,
 )
 
@@ -3569,7 +3570,8 @@ def _append_db_host_window_metric(
     limit: int,
     window: str,
 ) -> None:
-    if limit <= 0:
+    # A window longer than the events are kept would be answered too low.
+    if limit <= 0 or runtime_event_store.kept_seconds(window_seconds) < window_seconds:
         return
     used = len(_runtime_events_within_window(window_seconds=window_seconds, source="api"))
     metrics.append(

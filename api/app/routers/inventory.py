@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 
 from fastapi import APIRouter, BackgroundTasks, Body, Query, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from app.adapters.graph_store import GraphStore
 from app.config_loader import get_bool
@@ -14,7 +14,9 @@ from app.services import agent_execution_service
 from app.services import commit_evidence_registry_service
 from app.services import inventory_service
 from app.services import page_lineage_service
+from app.services import pipeline_pulse_service
 from app.services import route_registry_service
+from app.services.shared_read import shared_json
 
 logger = logging.getLogger(__name__)
 
@@ -183,17 +185,20 @@ async def sync_traceability_gap_artifacts(
     return payload
 
 
-@router.get("/pipeline/pulse", summary="Pipeline self-awareness digest: what's working, what's stuck, what to do next")
+@router.get("/pipeline/pulse", response_model=dict, summary="Where work stands in the pipeline, and what holds it up")
 async def pipeline_pulse(
-    window_days: int = Query(7, ge=1, le=90),
-    task_limit: int = Query(500, ge=10, le=5000),
-) -> dict:
-    """Pipeline self-awareness digest: what's working, what's stuck, what to do next."""
-    from app.services import pipeline_pulse_service
-    return pipeline_pulse_service.compute_pulse(
-        window_days=window_days,
-        task_limit=task_limit,
-    )
+    window_days: int = Query(7, ge=1, le=90, description="How far back what finished is counted"),
+    task_limit: int = Query(5000, ge=10, le=5000, description="How many of the tasks that finished are looked at for their ideas"),
+    workspace_id: str | None = Query(None, description="Only the tasks and ideas of this workspace"),
+) -> Response:
+    """Where work stands in the pipeline, and what holds it up."""
+
+    def read() -> dict:
+        return pipeline_pulse_service.compute_pulse(
+            window_days=window_days, task_limit=task_limit, workspace_id=workspace_id
+        )
+
+    return await shared_json("tasks", ("pipeline pulse", window_days, task_limit, workspace_id), read)
 
 
 @router.post("/pipeline/fix-hollow-completions", summary="Reclassify hollow completions as broken_provider. Fixes Thompson Sampling data")

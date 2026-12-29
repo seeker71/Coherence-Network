@@ -158,7 +158,13 @@ _TRIM_BATCH = 50000
 
 def retention_days() -> int:
     """How long request telemetry stays; 0 keeps everything (file-backed config, never the environment)."""
-    return max(0, get_int("runtime", "events_retention_days", 30))
+    return max(0, get_int("runtime", "events_retention_days", 3))
+
+
+def kept_seconds(seconds: int) -> int:
+    """How much of a window the store can answer for: what is older has been trimmed."""
+    days = retention_days() if enabled() else 0
+    return max(60, min(int(seconds), (days or 30) * 24 * 60 * 60))
 
 
 def trim_older_than(days: int, *, max_batches: int = 20) -> int:

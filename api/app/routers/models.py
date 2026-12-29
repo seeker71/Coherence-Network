@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import json
 import logging
+import re
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -20,7 +22,11 @@ router = APIRouter(prefix="/models", tags=["models"])
 log = logging.getLogger("coherence.api")
 
 _API_ROOT = Path(__file__).resolve().parents[2]
-_REPO_ROOT = Path(__file__).resolve().parents[3]
+# In the image the API's folder is the root itself, in the repository it is one below.
+_REPO_ROOT = next(
+    (root for root in Path(__file__).resolve().parents if (root / "docs" / "system_audit").is_dir()),
+    Path(__file__).resolve().parents[2],
+)
 _CONFIG_DIR = _API_ROOT / "config"
 _ROUTING_PATH = _CONFIG_DIR / "model_routing.json"
 _EVIDENCE_DIR = _REPO_ROOT / "docs" / "system_audit"
@@ -267,11 +273,23 @@ def _is_learning_evidence(path: Path, record: dict[str, Any]) -> bool:
     return any(keyword in haystack for keyword in _LEARNING_EVIDENCE_KEYWORDS)
 
 
+_DAY_IN_NAME = re.compile(r"(20\d\d)-?([01]\d)-?([0-3]\d)")
+
+
+def _newest_first(paths: Iterable[Path]) -> list[Path]:
+    """By the day in the name: a checkout or an image gives every file the same time."""
+    def day_and_name(path: Path) -> tuple[str, str]:
+        day = _DAY_IN_NAME.search(path.name)
+        return "".join(day.groups()) if day else "", path.name
+
+    return sorted(paths, key=day_and_name, reverse=True)
+
+
 def _collect_learning_surfaces(limit: int = 14) -> list[LearningSurface]:
     surfaces: list[LearningSurface] = []
     if not _EVIDENCE_DIR.exists():
         return surfaces
-    for path in sorted(_EVIDENCE_DIR.glob("commit_evidence_*.json"), key=lambda item: item.stat().st_mtime, reverse=True):
+    for path in _newest_first(_EVIDENCE_DIR.glob("commit_evidence_*.json")):
         record = _load_json_file(path)
         if not record or not _is_learning_evidence(path, record):
             continue
@@ -394,7 +412,7 @@ def _collect_recent_proof_runs(limit: int = 10) -> list[LearningProofRun]:
     runs: list[LearningProofRun] = []
     if not _PROOF_LEDGER_DIR.exists():
         return runs
-    for path in sorted(_PROOF_LEDGER_DIR.glob("*.json"), key=lambda item: item.stat().st_mtime, reverse=True):
+    for path in _newest_first(_PROOF_LEDGER_DIR.glob("*.json")):
         record = _load_json_file(path)
         if not record:
             continue
@@ -478,7 +496,7 @@ async def get_routing_config() -> RoutingConfigResponse:
 
 
 @router.get("/learning-dashboard", summary="Return model training and learning metadata for the dashboard")
-async def get_learning_dashboard() -> LearningDashboardResponse:
+def get_learning_dashboard() -> LearningDashboardResponse:
     """Expose routed models, proof runs, and learning receipts in one dashboard shape."""
     config = _load_routing()
     models = _collect_models(config)

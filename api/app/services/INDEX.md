@@ -35,7 +35,7 @@
 | [agent_service_crud.py](agent_service_crud.py) | Agent task CRUD: create_task, get_task, update_task, claim, resolve_route, target state. |
 | [agent_service_executor.py](agent_service_executor.py) | Agent executor selection, command templates, and integration gaps. |
 | [agent_service_friction.py](agent_service_friction.py) | Agent task failure friction: record task failure as friction event. |
-| [agent_service_list.py](agent_service_list.py) | Agent task list and counts: list_tasks, get_attention_tasks, get_task_count, get_review_summary. |
+| [agent_service_list.py](agent_service_list.py) | Agent task list and counts: list_tasks, get_attention_tasks, get_task_count, get_phase_counts, get_review_summary. |
 | [agent_service_pipeline_status.py](agent_service_pipeline_status.py) | Agent pipeline status: running, pending, completed with attention and diagnostics. |
 | [agent_service_store.py](agent_service_store.py) | Agent task store: in-memory store, persistence, serialization. |
 | [agent_service_task_derive.py](agent_service_task_derive.py) | Agent task state derivation: phase, graph state, failure diagnostics. |
@@ -177,7 +177,7 @@
 | [personal_feed_service.py](personal_feed_service.py) | Personal feed — the contributor's own corner of the organism. |
 | [pipeline_advance_service.py](pipeline_advance_service.py) | Pipeline auto-advance + auto-retry + smart escalation. |
 | [pipeline_policy_service.py](pipeline_policy_service.py) | Pipeline policy service — data-driven pipeline configuration. |
-| [pipeline_pulse_service.py](pipeline_pulse_service.py) | Pipeline pulse — self-awareness digest for the idea→spec→impl→verify pipeline. |
+| [pipeline_pulse_service.py](pipeline_pulse_service.py) | Pipeline pulse — where work stands in the idea→spec→impl→verify pipeline, and what holds it up. |
 | [place_service.py](place_service.py) | Place service — where presences are rooted. |
 | [portfolio_service.py](portfolio_service.py) | Portfolio service — aggregates contributor personal view data (spec 174). |
 | [presence_invitation_service.py](presence_invitation_service.py) | Graph-backed invitation surface for living presences. |

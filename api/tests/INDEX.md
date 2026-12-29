@@ -133,6 +133,7 @@
 | [test_permanent_storage.py](test_permanent_storage.py) | Flow tests for permanent_storage_service — story-protocol-integration R3, R10. |
 | [test_persistence_contract_config.py](test_persistence_contract_config.py) | _no top-of-file purpose_ |
 | [test_pipeline_live.py](test_pipeline_live.py) | Who is there, what ran and when something last did, as the pipeline page says it. |
+| [test_pipeline_pulse.py](test_pipeline_pulse.py) | Where work stands, what finished lately and what holds it up, as the dashboard says it. |
 | [test_pipeline_router.py](test_pipeline_router.py) | Tests for the coherence-network-agent-pipeline spec |
 | [test_portfolio_governance.py](test_portfolio_governance.py) | Acceptance tests for spec: portfolio-governance-health (idea: portfolio-governance). |
 | [test_presence_invitation.py](test_presence_invitation.py) | Acceptance tests for the graph-backed Presence invitation surface. |

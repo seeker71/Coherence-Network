@@ -1,8 +1,6 @@
 name: Self Improve Cycle
 
 on:
-  schedule:
-    - cron: "37 10 * * *"  # daily (was every 8h)
   workflow_dispatch:
 
 concurrency:

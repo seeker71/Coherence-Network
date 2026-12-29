@@ -1,0 +1,154 @@
+{
+  "date": "2026-12-29",
+  "thread_branch": "claude/live-dashboard",
+  "commit_scope": "The dashboard keeps its parts current by live marks and says what holds work up from all tasks; the request log keeps 72 hours; nothing makes ideas or tasks up by itself.",
+  "files_owned": [
+    ".github/workflows/external-proof.yml",
+    ".github/workflows/self-improve-cycle.yml",
+    "api/app/routers/inventory.py",
+    "api/app/routers/models.py",
+    "api/app/routers/runtime.py",
+    "api/app/services/INDEX.md",
+    "api/app/services/agent_service.py",
+    "api/app/services/agent_service_list.py",
+    "api/app/services/agent_task_store_service.py",
+    "api/app/services/automation_usage_service.py",
+    "api/app/services/pipeline_pulse_service.py",
+    "api/app/services/runtime_event_store.py",
+    "api/app/services/runtime_service.py",
+    "api/config/api.json",
+    "api/tests/INDEX.md",
+    "api/tests/test_models_learning_dashboard.py",
+    "api/tests/test_pipeline_pulse.py",
+    "api/tests/test_runtime_mode_and_events.py",
+    "cli/lib/commands/inventory.mjs",
+    "docs/system_audit/commit_evidence_2026-12-29_live_dashboard.json",
+    "web/app/dashboard/DashboardLive.tsx",
+    "web/app/dashboard/DevicesSection.tsx",
+    "web/app/dashboard/LearningSection.tsx",
+    "web/app/dashboard/PulseSections.tsx",
+    "web/app/dashboard/TaskLog.tsx",
+    "web/app/dashboard/data.ts",
+    "web/app/dashboard/page.tsx",
+    "web/app/pipeline/page.tsx",
+    "web/app/pipeline/parts.tsx",
+    "web/messages/de.json",
+    "web/messages/en.json",
+    "web/messages/es.json",
+    "web/messages/fr.json",
+    "web/messages/id.json",
+    "web/messages/pt-br.json",
+    "web/tests/dashboard-page.test.tsx",
+    "web/tests/integration/page-data-source.test.ts"
+  ],
+  "change_files": [
+    ".github/workflows/external-proof.yml",
+    ".github/workflows/self-improve-cycle.yml",
+    "api/app/routers/inventory.py",
+    "api/app/routers/models.py",
+    "api/app/routers/runtime.py",
+    "api/app/services/INDEX.md",
+    "api/app/services/agent_service.py",
+    "api/app/services/agent_service_list.py",
+    "api/app/services/agent_task_store_service.py",
+    "api/app/services/automation_usage_service.py",
+    "api/app/services/pipeline_pulse_service.py",
+    "api/app/services/runtime_event_store.py",
+    "api/app/services/runtime_service.py",
+    "api/config/api.json",
+    "api/tests/INDEX.md",
+    "api/tests/test_models_learning_dashboard.py",
+    "api/tests/test_pipeline_pulse.py",
+    "api/tests/test_runtime_mode_and_events.py",
+    "cli/lib/commands/inventory.mjs",
+    "docs/system_audit/commit_evidence_2026-12-29_live_dashboard.json",
+    "web/app/dashboard/DashboardLive.tsx",
+    "web/app/dashboard/DevicesSection.tsx",
+    "web/app/dashboard/LearningSection.tsx",
+    "web/app/dashboard/PulseSections.tsx",
+    "web/app/dashboard/TaskLog.tsx",
+    "web/app/dashboard/data.ts",
+    "web/app/dashboard/page.tsx",
+    "web/app/pipeline/page.tsx",
+    "web/app/pipeline/parts.tsx",
+    "web/messages/de.json",
+    "web/messages/en.json",
+    "web/messages/es.json",
+    "web/messages/fr.json",
+    "web/messages/id.json",
+    "web/messages/pt-br.json",
+    "web/tests/dashboard-page.test.tsx",
+    "web/tests/integration/page-data-source.test.ts"
+  ],
+  "change_intent": "runtime_fix",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "live-dashboard-20261229"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "Production build against a local API with 16,776 tasks: the dashboard loads and follows live marks, at desktop and phone width; the pulse answers in 0.4-0.5 s. 200 web tests pass. In the core API suite 428 pass and 4 fail here: three need the compiled kernel, which this checkout lacks, and one times the flow tests against 10 seconds.",
+    "commands": [
+      "cd api && pytest -q tests/test_pipeline_pulse.py tests/test_runtime_mode_and_events.py tests/test_pipeline_router.py",
+      "cd api && pytest -q $(core suite)",
+      "cd web && npm test",
+      "cd web && npx tsc --noEmit",
+      "cd web && npm run build",
+      "python3 scripts/validate_commit_evidence.py --file docs/system_audit/commit_evidence_2026-12-29_live_dashboard.json"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The full suite runs on Linux with the kernel."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "Deployment follows the merged commit."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "api/tests/test_pipeline_pulse.py",
+    "api/tests/test_runtime_mode_and_events.py",
+    "web/tests/dashboard-page.test.tsx"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "/dashboard says what holds work up from all tasks and follows changes without a timer; the request log holds 72 hours.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/pipeline/pulse",
+      "https://coherencycoin.com/dashboard"
+    ],
+    "test_flows": [
+      "Open /dashboard and compare it with /api/pipeline/pulse",
+      "Watch the requests of an unchanged page"
+    ]
+  }
+}
