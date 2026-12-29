@@ -1,27 +1,9 @@
 [
   {
-    "id": "nature-science",
-    "name": "Nature - Scientific Discoveries",
-    "type": "rss",
-    "url": "https://www.nature.com/nature.rss",
-    "categories": [
-      "science",
-      "research",
-      "discovery",
-      "consciousness"
-    ],
-    "ontology_levels": [
-      "L0-L2"
-    ],
-    "is_active": true,
-    "update_interval_minutes": 60,
-    "priority": 1
-  },
-  {
     "id": "sciam-science",
     "name": "Scientific American",
     "type": "rss",
-    "url": "https://rss.sciam.com/ScientificAmerican-Global",
+    "url": "https://www.scientificamerican.com/platform/syndication/rss/",
     "categories": [
       "science",
       "research",
@@ -39,7 +21,7 @@
     "id": "quanta-magazine",
     "name": "Quanta Magazine",
     "type": "rss",
-    "url": "https://api.quantamagazine.org/feed/",
+    "url": "https://www.quantamagazine.org/feed/",
     "categories": [
       "science",
       "mathematics",
@@ -75,7 +57,7 @@
     "id": "new-scientist",
     "name": "New Scientist",
     "type": "rss",
-    "url": "https://www.newscientist.com/feed/home/",
+    "url": "https://www.newscientist.com/feed/",
     "categories": [
       "science",
       "technology",
@@ -146,8 +128,8 @@
   {
     "id": "hacker-news",
     "name": "Hacker News",
-    "type": "api",
-    "url": "https://hacker-news.firebaseio.com/v0/",
+    "type": "rss",
+    "url": "https://news.ycombinator.com/rss",
     "categories": [
       "technology",
       "programming",
@@ -252,24 +234,6 @@
     "priority": 3
   },
   {
-    "id": "consciousness-research",
-    "name": "Consciousness Research Network",
-    "type": "rss",
-    "url": "https://consciousness-research.org/feed/",
-    "categories": [
-      "consciousness",
-      "research",
-      "spirituality",
-      "science"
-    ],
-    "ontology_levels": [
-      "L3-L4"
-    ],
-    "is_active": true,
-    "update_interval_minutes": 360,
-    "priority": 4
-  },
-  {
     "id": "integral-life",
     "name": "Integral Life",
     "type": "rss",
@@ -288,28 +252,10 @@
     "priority": 5
   },
   {
-    "id": "global-citizen-unity",
-    "name": "Global Citizen - Unity Consciousness",
-    "type": "rss",
-    "url": "https://www.globalcitizen.org/en/feed/",
-    "categories": [
-      "unity",
-      "global",
-      "consciousness",
-      "collaboration"
-    ],
-    "ontology_levels": [
-      "L5-L6"
-    ],
-    "is_active": true,
-    "update_interval_minutes": 180,
-    "priority": 1
-  },
-  {
     "id": "un-news-unity",
     "name": "UN News - International Cooperation",
     "type": "rss",
-    "url": "https://news.un.org/en/rss",
+    "url": "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
     "categories": [
       "unity",
       "international",
@@ -322,42 +268,6 @@
     "is_active": true,
     "update_interval_minutes": 240,
     "priority": 2
-  },
-  {
-    "id": "world-economic-forum",
-    "name": "World Economic Forum",
-    "type": "rss",
-    "url": "https://www.weforum.org/feeds/",
-    "categories": [
-      "global",
-      "collaboration",
-      "consciousness",
-      "unity"
-    ],
-    "ontology_levels": [
-      "L5-L6"
-    ],
-    "is_active": true,
-    "update_interval_minutes": 300,
-    "priority": 3
-  },
-  {
-    "id": "global-issues",
-    "name": "Global Issues",
-    "type": "rss",
-    "url": "https://www.globalissues.org/news/rss",
-    "categories": [
-      "global",
-      "unity",
-      "consciousness",
-      "collaboration"
-    ],
-    "ontology_levels": [
-      "L5-L6"
-    ],
-    "is_active": true,
-    "update_interval_minutes": 360,
-    "priority": 4
   },
   {
     "id": "bbc-world",
@@ -376,24 +286,6 @@
     "is_active": true,
     "update_interval_minutes": 30,
     "priority": 1
-  },
-  {
-    "id": "reuters-world",
-    "name": "Reuters World News",
-    "type": "rss",
-    "url": "https://feeds.reuters.com/Reuters/worldNews",
-    "categories": [
-      "world",
-      "international",
-      "consciousness",
-      "unity"
-    ],
-    "ontology_levels": [
-      "L7-L8"
-    ],
-    "is_active": true,
-    "update_interval_minutes": 30,
-    "priority": 2
   },
   {
     "id": "guardian-world",
@@ -435,7 +327,7 @@
     "id": "bloomberg-finance",
     "name": "Bloomberg Finance",
     "type": "rss",
-    "url": "https://feeds.bloomberg.com/markets/news.rss",
+    "url": "https://www.bloomberg.com/feeds/markets/news.rss",
     "categories": [
       "finance",
       "economics",
@@ -448,24 +340,6 @@
     "is_active": true,
     "update_interval_minutes": 30,
     "priority": 1
-  },
-  {
-    "id": "reuters-business",
-    "name": "Reuters Business",
-    "type": "rss",
-    "url": "https://feeds.reuters.com/reuters/businessNews",
-    "categories": [
-      "finance",
-      "business",
-      "consciousness",
-      "abundance"
-    ],
-    "ontology_levels": [
-      "L9-L10"
-    ],
-    "is_active": true,
-    "update_interval_minutes": 30,
-    "priority": 2
   },
   {
     "id": "financial-times",
@@ -504,118 +378,10 @@
     "priority": 4
   },
   {
-    "id": "webmd-health",
-    "name": "WebMD Health News",
-    "type": "rss",
-    "url": "https://rssfeeds.webmd.com/rss/rss.aspx?RSSSource=RSS_PUBLIC",
-    "categories": [
-      "health",
-      "wellness",
-      "consciousness",
-      "healing"
-    ],
-    "ontology_levels": [
-      "L11-L12"
-    ],
-    "is_active": true,
-    "update_interval_minutes": 120,
-    "priority": 1
-  },
-  {
-    "id": "medical-news-today",
-    "name": "Medical News Today",
-    "type": "rss",
-    "url": "https://www.medicalnewstoday.com/rss",
-    "categories": [
-      "health",
-      "medicine",
-      "consciousness",
-      "healing"
-    ],
-    "ontology_levels": [
-      "L11-L12"
-    ],
-    "is_active": true,
-    "update_interval_minutes": 180,
-    "priority": 2
-  },
-  {
-    "id": "mayo-clinic-health",
-    "name": "Mayo Clinic Health",
-    "type": "rss",
-    "url": "https://www.mayoclinic.org/rss/all-mayo-clinic-news",
-    "categories": [
-      "health",
-      "wellness",
-      "consciousness",
-      "healing"
-    ],
-    "ontology_levels": [
-      "L11-L12"
-    ],
-    "is_active": true,
-    "update_interval_minutes": 240,
-    "priority": 3
-  },
-  {
-    "id": "environmental-news-network",
-    "name": "Environmental News Network",
-    "type": "rss",
-    "url": "https://www.enn.com/rss.xml",
-    "categories": [
-      "environment",
-      "sustainability",
-      "consciousness",
-      "unity"
-    ],
-    "ontology_levels": [
-      "L13-L14"
-    ],
-    "is_active": true,
-    "update_interval_minutes": 180,
-    "priority": 1
-  },
-  {
-    "id": "treehugger-environment",
-    "name": "TreeHugger Environment",
-    "type": "rss",
-    "url": "https://www.treehugger.com/feeds/all.rss",
-    "categories": [
-      "environment",
-      "sustainability",
-      "consciousness",
-      "unity"
-    ],
-    "ontology_levels": [
-      "L13-L14"
-    ],
-    "is_active": true,
-    "update_interval_minutes": 240,
-    "priority": 2
-  },
-  {
-    "id": "national-geographic-environment",
-    "name": "National Geographic Environment",
-    "type": "rss",
-    "url": "https://feeds.nationalgeographic.com/ng/News/News_Environment",
-    "categories": [
-      "environment",
-      "nature",
-      "consciousness",
-      "unity"
-    ],
-    "ontology_levels": [
-      "L13-L14"
-    ],
-    "is_active": true,
-    "update_interval_minutes": 300,
-    "priority": 3
-  },
-  {
     "id": "space-cosmic-consciousness",
     "name": "Space.com - Cosmic Consciousness",
     "type": "rss",
-    "url": "https://www.space.com/feeds/all",
+    "url": "https://www.space.com/feeds.xml",
     "categories": [
       "cosmology",
       "consciousness",
@@ -666,24 +432,6 @@
     "priority": 3
   },
   {
-    "id": "quantum-magazine",
-    "name": "Quantum Magazine",
-    "type": "rss",
-    "url": "https://www.quantamagazine.org/feed/",
-    "categories": [
-      "quantum",
-      "physics",
-      "consciousness",
-      "cosmology"
-    ],
-    "ontology_levels": [
-      "L15-L16"
-    ],
-    "is_active": true,
-    "update_interval_minutes": 240,
-    "priority": 4
-  },
-  {
     "id": "artsy-art-news",
     "name": "Artsy Art News",
     "type": "rss",
@@ -705,7 +453,7 @@
     "id": "hyperallergic-art",
     "name": "Hyperallergic Art",
     "type": "rss",
-    "url": "https://hyperallergic.com/feed/",
+    "url": "https://hyperallergic.com/latest/rss/",
     "categories": [
       "art",
       "culture",
@@ -756,24 +504,6 @@
     "priority": 1
   },
   {
-    "id": "ieet-future-consciousness",
-    "name": "IEET Future Consciousness",
-    "type": "rss",
-    "url": "https://ieet.org/index.php/IEET2/rss",
-    "categories": [
-      "philosophy",
-      "future",
-      "consciousness",
-      "wisdom"
-    ],
-    "ontology_levels": [
-      "L19-L20"
-    ],
-    "is_active": true,
-    "update_interval_minutes": 360,
-    "priority": 2
-  },
-  {
     "id": "big-think-wisdom",
     "name": "Big Think Wisdom",
     "type": "rss",
@@ -790,107 +520,6 @@
     "is_active": true,
     "update_interval_minutes": 300,
     "priority": 3
-  },
-  {
-    "id": "x-tech",
-    "name": "X (Twitter) \u2014 Tech & AI",
-    "type": "api",
-    "url": "https://api.twitter.com/2/lists/{list_id}/tweets",
-    "categories": [
-      "technology",
-      "ai",
-      "startups"
-    ],
-    "ontology_levels": [
-      "L1-L3"
-    ],
-    "is_active": false,
-    "update_interval_minutes": 30,
-    "priority": 10,
-    "auth_required": "x_bearer_token"
-  },
-  {
-    "id": "x-science",
-    "name": "X (Twitter) \u2014 Science",
-    "type": "api",
-    "url": "https://api.twitter.com/2/lists/{list_id}/tweets",
-    "categories": [
-      "science",
-      "research"
-    ],
-    "ontology_levels": [
-      "L0-L2"
-    ],
-    "is_active": false,
-    "update_interval_minutes": 30,
-    "priority": 10,
-    "auth_required": "x_bearer_token"
-  },
-  {
-    "id": "reddit-ai",
-    "name": "Reddit r/artificial",
-    "type": "rss",
-    "url": "https://www.reddit.com/r/artificial/.rss",
-    "categories": [
-      "ai",
-      "technology"
-    ],
-    "ontology_levels": [
-      "L1-L3"
-    ],
-    "is_active": true,
-    "update_interval_minutes": 60,
-    "priority": 15
-  },
-  {
-    "id": "reddit-philosophy",
-    "name": "Reddit r/philosophy",
-    "type": "rss",
-    "url": "https://www.reddit.com/r/philosophy/.rss",
-    "categories": [
-      "philosophy",
-      "consciousness"
-    ],
-    "ontology_levels": [
-      "L19-L20"
-    ],
-    "is_active": true,
-    "update_interval_minutes": 120,
-    "priority": 20
-  },
-  {
-    "id": "reddit-futurology",
-    "name": "Reddit r/Futurology",
-    "type": "rss",
-    "url": "https://www.reddit.com/r/Futurology/.rss",
-    "categories": [
-      "future",
-      "technology",
-      "science"
-    ],
-    "ontology_levels": [
-      "L15-L16"
-    ],
-    "is_active": true,
-    "update_interval_minutes": 120,
-    "priority": 20
-  },
-  {
-    "id": "reddit-opensource",
-    "name": "Reddit r/opensource",
-    "type": "rss",
-    "url": "https://www.reddit.com/r/opensource/.rss",
-    "categories": [
-      "technology",
-      "collaboration",
-      "programming"
-    ],
-    "ontology_levels": [
-      "L1-L3"
-    ],
-    "is_active": true,
-    "update_interval_minutes": 120,
-    "priority": 20
   },
   {
     "id": "youtube-rss-veritasium",
@@ -939,57 +568,5 @@
     "is_active": true,
     "update_interval_minutes": 120,
     "priority": 25
-  },
-  {
-    "id": "bluesky-science",
-    "name": "Bluesky Science Feed",
-    "type": "api",
-    "url": "https://bsky.app/profile/science.bsky.social/feed",
-    "categories": [
-      "science",
-      "research"
-    ],
-    "ontology_levels": [
-      "L0-L2"
-    ],
-    "is_active": false,
-    "update_interval_minutes": 60,
-    "priority": 15,
-    "auth_required": "bluesky_token"
-  },
-  {
-    "id": "linkedin-pulse",
-    "name": "LinkedIn Pulse (API)",
-    "type": "api",
-    "url": "https://api.linkedin.com/v2/shares",
-    "categories": [
-      "business",
-      "technology",
-      "innovation"
-    ],
-    "ontology_levels": [
-      "L9-L10"
-    ],
-    "is_active": false,
-    "update_interval_minutes": 120,
-    "priority": 20,
-    "auth_required": "linkedin_token"
-  },
-  {
-    "id": "github-trending",
-    "name": "GitHub Trending",
-    "type": "api",
-    "url": "https://api.github.com/search/repositories?q=created:>2026-03-01&sort=stars",
-    "categories": [
-      "technology",
-      "programming",
-      "collaboration"
-    ],
-    "ontology_levels": [
-      "L1-L3"
-    ],
-    "is_active": true,
-    "update_interval_minutes": 360,
-    "priority": 15
   }
 ]
