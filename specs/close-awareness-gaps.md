@@ -60,9 +60,7 @@ The network already carries presence, streams, and messages. The remaining local
 
 - `api/app/routers/federation.py`
 - `api/tests/test_federation_message_readback.py`
-- `api/tests/test_cursor_fact_report_routing.py`
 - `api/tests/test_awareness_node_daemon.py`
-- `scripts/cursor_fact_report.py`
 - `scripts/awareness_node_daemon.py`
 - `config/agent_profiles.json`
 - `docs/system_audit/commit_evidence_2026-04-27_close-awareness-gaps.json`

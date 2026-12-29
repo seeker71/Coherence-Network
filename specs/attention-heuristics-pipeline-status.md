@@ -123,7 +123,6 @@ When metrics are unavailable (e.g. no metrics_service), `low_success_rate` remai
 
 - `api/app/services/agent_service.py` — `get_pipeline_status()`: compute attention from store + optional metrics; use configurable thresholds when added.
 - `api/app/routers/agent.py` — no change if response shape already includes `attention`.
-- `api/scripts/check_pipeline.py` — add `--attention` flag to print attention flags (when implemented).
 - `api/tests/test_agent.py` — tests: pipeline-status includes `attention` with all keys; optional tests for stuck true when pending > 10 min no running, repeated_failures when last 3 failed, low_success_rate when metrics indicate.
 
 ## Acceptance Tests

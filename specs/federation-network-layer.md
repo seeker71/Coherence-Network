@@ -97,7 +97,6 @@ python3 -m pytest api/tests/test_flow_core_api.py -q
 
 - `api/app/routers/federation.py`
 - `api/app/services/federation_service.py`
-- `api/app/services/node_identity_service.py`
 
 ## Verification
 

@@ -71,7 +71,7 @@ constraints:
 
 Two Coherence Network forks can peer with each other and exchange both **telemetry** (lineage links, usage events) and **substance** (concept, spec, idea, teaching proposals) through one governance-gated REST surface — without either fork having to give up sovereignty over its own body.
 
-The companion `federation-network-layer` spec covers *compute nodes* (workers running `local_runner.py` against a hub). This spec covers *federated instances* (full forks of the repo each running their own API, web, and database, peering at the substance level).
+The companion `federation-network-layer` spec covers *nodes* (machines registered with a hub). This spec covers *federated instances* (full forks of the repo each running their own API, web, and database, peering at the substance level).
 
 ## What's Built
 

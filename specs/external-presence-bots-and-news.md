@@ -101,7 +101,6 @@ python3 -m pytest api/tests/test_flow_core_api.py -q
 - `api/app/routers/news.py`
 - `api/app/services/news_ingestion_service.py`
 - `api/app/services/news_resonance_service.py`
-- `api/app/services/telegram_adapter.py`
 - `api/app/services/translate_service.py`
 
 ## Verification

@@ -104,7 +104,6 @@ Presence:
 - `api/tests/core_suite.txt`
 - `api/app/services/presence_invitation_service.py`
 - `api/app/routers/presence.py`
-- `api/scripts/coherence.py`
 - `web/app/people/page.tsx`
 - `web/app/people/invite/page.tsx`
 - `web/app/people/invite/InvitePresenceForm.tsx`

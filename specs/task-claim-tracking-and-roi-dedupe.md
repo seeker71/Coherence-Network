@@ -33,6 +33,7 @@ Prevent parallel contributors/agents from working the same task at the same time
 ## Requirements
 - [x] Task updates to `running` record claim ownership (`claimed_by`, `claimed_at`).
 - [x] Starting a task already claimed by another worker returns `409` conflict.
+- [x] The worker that holds the claim can report on the task again.
 
 
 ## Research Inputs

@@ -58,7 +58,6 @@ task-generation pool permanently.
 
 ## Research Inputs
 
-- `2026-03-28` — `scripts/idea_to_task_bridge.py` — source of R1 bug; stage string literals
   do not match `IdeaStage` enum values; reviewed lines 97-119, 180-208
 - `2026-03-28` — `api/app/services/idea_service.py` lines 1360–1469 — `_STAGE_TO_MANIFESTATION`,
   `_TASK_TYPE_TARGET_STAGE`, `auto_advance_for_task`, `_sync_manifestation_status`
@@ -70,7 +69,6 @@ task-generation pool permanently.
 
 ## Files to Create/Modify
 
-- `scripts/idea_to_task_bridge.py` — Fix stage string comparisons (R1); add task history guard (R2); add friction event on skip (R7)
 - `api/app/services/idea_service.py` — Fix `auto_advance_for_task("review")` to advance one more step to `complete` (R3)
 - `api/tests/test_idea_lifecycle_closure.py` — New test file with 5 test cases (see Verification Scenarios)
 

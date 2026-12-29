@@ -329,8 +329,6 @@ Fallback: use `context.model_override` for glm-5:cloud (cloud) or claude (claude
 
 - `api/app/models/agent.py` — Pydantic models
 - `api/app/services/agent_service.py` — routing + in-memory store + get_review_summary, get_usage_summary, get_pipeline_status, get_attention_tasks, get_task_count
-- `api/app/services/telegram_adapter.py` — Telegram send_alert, send_reply, parse_command
-- `api/app/services/telegram_diagnostics.py` — record_webhook, get_webhook_events, get_send_results
 - `api/app/routers/agent.py` — route handlers + webhook + alert hook
 - `api/app/main.py` — include agent router
 - `api/tests/test_agent.py` — acceptance and edge-case tests

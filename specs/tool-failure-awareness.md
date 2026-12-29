@@ -86,9 +86,7 @@ constraints:
 
 ## Implementation (Allowed Files)
 - `specs/tool-failure-awareness.md`
-- `api/scripts/agent_runner.py`
 - `api/scripts/monitor_pipeline.py`
-- `api/tests/test_agent_runner_tool_failure_telemetry.py`
 - `docs/system_audit/commit_evidence_2026-02-15_tool-failure-awareness.json`
 
 ## Validation
@@ -129,5 +127,4 @@ python3 -m pytest api/tests/test_agent_runner_tool_failure_telemetry.py -x -v
 ## Files
 
 - `api/app/services/failure_taxonomy_service.py`
-- `api/app/services/agent_execution_retry.py`
 

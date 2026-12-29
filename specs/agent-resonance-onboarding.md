@@ -187,7 +187,6 @@ python3 scripts/validate_spec_quality.py --file specs/agent-resonance-onboarding
 - `specs/agent-resonance-onboarding.md` - executable spec and task card.
 - `api/app/services/agent_service.py` - shared invitation payload.
 - `api/app/routers/agent_usage_routes.py` - `/api/agent/invitation` endpoint.
-- `api/app/routers/agent_status_routes.py` - status-report public invitation companion.
 - `api/tests/test_agent_invitation.py` - focused API/static surface tests.
 - `README.template.md` - GitHub public entry invitation source.
 - `README.md` - generated GitHub public entry invitation.

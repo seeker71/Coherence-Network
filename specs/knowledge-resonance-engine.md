@@ -113,7 +113,6 @@ python3 -m pytest api/tests/test_knowledge_resonance.py -q
 - `api/app/services/concept_resonance_kernel.py`
 - `api/app/services/belief_service.py`
 - `api/app/services/idea_resonance_service.py`
-- `api/app/services/accessible_ontology_service.py`
 - `api/app/routers/resonance.py`
 - `api/app/routers/beliefs.py`
 

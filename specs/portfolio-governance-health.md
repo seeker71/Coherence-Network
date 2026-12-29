@@ -109,11 +109,7 @@ python3 -m pytest api/tests/test_portfolio_governance.py api/tests/test_right_si
 ## Files
 
 - `api/app/services/governance_service.py`
-- `api/app/services/grounded_idea_metrics_service.py`
 - `api/app/services/idea_governance_views.py`
-- `api/app/services/coherence_service.py`
-- `api/app/services/right_sizing_service.py`
-- `api/app/services/vitality_service.py`
 - `api/app/services/cc_economics_service.py`
 - `api/app/services/distribution_engine.py`
 

@@ -148,7 +148,6 @@ MemoryRecall:
 
 - `api/app/routers/memory.py` — moment, recall, consolidate endpoints (new)
 - `api/app/services/memory_service.py` — write_moment, consolidate_at_rest, compose_retrieval, decay_untouched (new)
-- `api/app/models/memory.py` — Pydantic models (new)
 - `api/tests/test_agent_memory_loop.py` — flow tests covering the loop (new)
 - `api/app/routers/sensings.py` — ensure interop with new memory layer (existing, may need small patch)
 - `docs/vision-kb/LOG.md` — consolidation outputs append here (existing, append-only)
