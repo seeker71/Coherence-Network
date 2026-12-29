@@ -65,7 +65,6 @@
   (blueprints-available
     (household-membrane           human <-> human / body)    # attention-graph; see open, write by vouch
     (agent-coordination-membrane  agent <-> agent)
-    (discord-membrane             cell  <-> world)
     (native-http                  cell  <-> world)           # the HTTP channel policy
     (come-in-flow                 human <-> body)            # the threshold flow
     (boundary-repair-protocol     after-a-crossing)          # the membrane heals: stop receipt + witnessed re-entry

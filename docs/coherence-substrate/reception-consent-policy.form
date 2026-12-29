@@ -64,9 +64,9 @@
       (recorded-as-relation closed)                      # a sibling who only reads the board is not recorded
       (carrier scripts/agent-coord.sh + scripts/arrival.py))   # carrier-read: enact next
 
-    (channel                                             # channel <-> body (e.g. the Discord community)
+    (channel                                             # channel <-> body (a community reached through a channel)
       (enrolled-as-member closed)                        # witnessed, not enrolled
-      (carrier discord-bot))                             # carrier-read: enact next
+      (carrier none-today))
 
     (body-arrival                                        # the session-start recognition of an arriving cell
       (relationship-memory closed-until-allowed)         # recorded only when remembering is on

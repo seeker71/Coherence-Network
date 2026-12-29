@@ -320,7 +320,7 @@ Manual: visit `/de/vision/lc-water-as-living-body`, confirm German chrome and tr
 ## Out of Scope
 
 - Translation of spec `.md` files, source code comments, or markdown in the repo itself — the repo stays English for now; only API-served content and UI chrome are multilingual.
-- Bot translations (Discord, Telegram posting in other languages) — covered by `external-presence-bots-and-news`.
+- Bot translations (Telegram posting in other languages) — covered by `external-presence-bots-and-news`.
 - RTL language support (Arabic, Hebrew) — none of the starter locales need it.
 - CLI output translation — CLI stays English; only web surface and content API are multilingual.
 - Automatic detection of source_lang (langdetect etc.) — contributors pick it explicitly from a dropdown. Detection can come later once we see what users actually submit.

@@ -1,0 +1,143 @@
+{
+  "date": "2026-12-30",
+  "thread_branch": "claude/remove-discord-bot",
+  "commit_scope": "The Discord bot leaves: its code, its page, its line in the deployment and every mention of it as something that runs.",
+  "files_owned": [
+    "api/app/models/idea.py",
+    "discord-bot/.env.example",
+    "discord-bot/Dockerfile",
+    "discord-bot/package-lock.json",
+    "discord-bot/package.json",
+    "discord-bot/src/commands/cc-idea.js",
+    "discord-bot/src/commands/cc-link.js",
+    "discord-bot/src/commands/cc-stake.js",
+    "discord-bot/src/commands/cc-status.js",
+    "discord-bot/src/index.js",
+    "discord-bot/src/lib/api.js",
+    "discord-bot/src/lib/db.js",
+    "discord-bot/src/lib/embeds.js",
+    "discord-bot/src/lib/logger.js",
+    "discord-bot/src/lib/reactions.js",
+    "discord-bot/src/register-commands.js",
+    "discord-bot/src/sync/idea-channel-sync.js",
+    "discord-bot/src/sync/pipeline-feed.js",
+    "discord-bot/tests/cc-link.test.js",
+    "discord-bot/tests/db.test.js",
+    "discord-bot/tests/embeds.test.js",
+    "discord-bot/tests/reactions.test.js",
+    "docs/coherence-substrate/INDEX.md",
+    "docs/coherence-substrate/discord-membrane.form",
+    "docs/coherence-substrate/first-encounter-protocol.form",
+    "docs/coherence-substrate/reception-consent-policy.form",
+    "docs/coherence-substrate/witness-to-co-regulate.form",
+    "docs/system_audit/commit_evidence_2026-12-30_discord_bot_left.json",
+    "ideas/external-presence.md",
+    "scripts/hostinger_api_native_deploy.sh",
+    "scripts/idea_migration_map.yaml",
+    "scripts/test_hostinger_api_native_deploy.sh",
+    "specs/external-presence-bots-and-news.md",
+    "specs/multilingual-web.md",
+    "specs/unified-sqlite-store.md"
+  ],
+  "change_files": [
+    "api/app/models/idea.py",
+    "discord-bot/.env.example",
+    "discord-bot/Dockerfile",
+    "discord-bot/package-lock.json",
+    "discord-bot/package.json",
+    "discord-bot/src/commands/cc-idea.js",
+    "discord-bot/src/commands/cc-link.js",
+    "discord-bot/src/commands/cc-stake.js",
+    "discord-bot/src/commands/cc-status.js",
+    "discord-bot/src/index.js",
+    "discord-bot/src/lib/api.js",
+    "discord-bot/src/lib/db.js",
+    "discord-bot/src/lib/embeds.js",
+    "discord-bot/src/lib/logger.js",
+    "discord-bot/src/lib/reactions.js",
+    "discord-bot/src/register-commands.js",
+    "discord-bot/src/sync/idea-channel-sync.js",
+    "discord-bot/src/sync/pipeline-feed.js",
+    "discord-bot/tests/cc-link.test.js",
+    "discord-bot/tests/db.test.js",
+    "discord-bot/tests/embeds.test.js",
+    "discord-bot/tests/reactions.test.js",
+    "docs/coherence-substrate/INDEX.md",
+    "docs/coherence-substrate/discord-membrane.form",
+    "docs/coherence-substrate/first-encounter-protocol.form",
+    "docs/coherence-substrate/reception-consent-policy.form",
+    "docs/coherence-substrate/witness-to-co-regulate.form",
+    "docs/system_audit/commit_evidence_2026-12-30_discord_bot_left.json",
+    "ideas/external-presence.md",
+    "scripts/hostinger_api_native_deploy.sh",
+    "scripts/idea_migration_map.yaml",
+    "scripts/test_hostinger_api_native_deploy.sh",
+    "specs/external-presence-bots-and-news.md",
+    "specs/multilingual-web.md",
+    "specs/unified-sqlite-store.md"
+  ],
+  "change_intent": "runtime_fix",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "discord-bot-left-20261230"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "The deployment test passes without the bot. The bot, its image and its volume, whose tables were empty, were removed on the host, and the service was taken out of the compose file first, so this deployment does not build it.",
+    "commands": [
+      "bash scripts/test_hostinger_api_native_deploy.sh",
+      "python3 scripts/validate_commit_evidence.py --file docs/system_audit/commit_evidence_2026-12-30_discord_bot_left.json"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The full suite runs on Linux with the kernel."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "Deployment follows the merged commit."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "scripts/hostinger_api_native_deploy.sh",
+    "scripts/test_hostinger_api_native_deploy.sh"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "The deployment builds and starts every service but the bot.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/health"
+    ],
+    "test_flows": [
+      "Read the deployed commit from the health answer after the merge"
+    ]
+  }
+}

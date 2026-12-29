@@ -94,8 +94,7 @@ api/logs/coherence.db
   ├── value_lineage_events      (NEW — migrated from JSON)
   ├── prompt_ab_measurements    (NEW — migrated from JSON)
   ├── runtime_events            (existing schema)
-  ├── agent_tasks               (existing schema)
-  └── agent_runners             (existing schema)
+  └── agent_tasks               (existing schema)
 ```
 
 ### unified_db module
