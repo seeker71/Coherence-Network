@@ -1,0 +1,84 @@
+{
+  "date": "2026-12-29",
+  "thread_branch": "claude/keep-only-the-living",
+  "commit_scope": "Anonymous visits and views are kept as long as request telemetry, three days, and trimmed every six hours.",
+  "files_owned": [
+    "api/app/main.py",
+    "api/app/services/INDEX.md",
+    "api/app/services/visit_retention_service.py",
+    "api/tests/INDEX.md",
+    "api/tests/test_visit_retention.py",
+    "docs/system_audit/commit_evidence_2026-12-29_visit_retention.json"
+  ],
+  "change_files": [
+    "api/app/main.py",
+    "api/app/services/INDEX.md",
+    "api/app/services/visit_retention_service.py",
+    "api/tests/INDEX.md",
+    "api/tests/test_visit_retention.py",
+    "docs/system_audit/commit_evidence_2026-12-29_visit_retention.json"
+  ],
+  "change_intent": "runtime_fix",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "visit-retention-20261229"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "The retention, event and view tests pass; the same trim ran in production by hand and removed 143,368 visits and 634,392 views in two seconds.",
+    "commands": [
+      "cd api && pytest -q tests/test_visit_retention.py tests/test_runtime_mode_and_events.py",
+      "python3 scripts/validate_commit_evidence.py --file docs/system_audit/commit_evidence_2026-12-29_visit_retention.json"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The full suite runs on Linux with the kernel."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "Deployment follows the merged commit."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "api/tests/test_visit_retention.py"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "The live database holds three days of anonymous visits and views.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/health"
+    ],
+    "test_flows": [
+      "Read the visit_retention line of the API log after the deployment"
+    ]
+  }
+}
