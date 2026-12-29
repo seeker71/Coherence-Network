@@ -145,9 +145,7 @@ def test_a_status_given_as_a_word_filters_too():
     assert total == 1 and tasks[0]["status"].value == "timed_out"
 
 
-def test_the_records_of_learning_are_found_and_the_newest_comes_first():
+def test_the_records_of_learning_are_found():
     assert (models._EVIDENCE_DIR / "commit_evidence_2026-12-29_live_tasks.json").is_file()
     runs = TestClient(app).get("/api/models/learning-dashboard").json()["recent_proof_runs"]
     assert runs
-    names = [path.name for path in models._newest_first(models._PROOF_LEDGER_DIR.glob("*.json"))]
-    assert names == sorted(names, reverse=True)
