@@ -294,7 +294,6 @@ children:
   codex-image-analysis: knowledge-and-resonance
 
   # ── Foundation: external-presence ─────────────────────────
-  bot-discord: external-presence
   bot-telegram: external-presence
   bot-x-twitter: external-presence
   bot-medium-substack: external-presence

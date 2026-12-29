@@ -31,7 +31,6 @@
     (observe-of  field-model-form.FieldRecipe.observe)
     (enacted-by  agent-coordination-membrane             # agent ↔ agent
                  household-membrane                       # human ↔ human / body
-                 discord-membrane                         # channel ↔ body
                  arrival                                  # agent/human ↔ body, session start
                  come-in-flow))                           # human ↔ body, web
 
@@ -115,10 +114,7 @@
     (come-in-and-begin                                   # human ↔ body, web
       (today /come-in is read-only; /begin creates a held cell on submit)
       (grows witness is the default; "how do you want to be received?" precedes any field;
-             being-remembered is a chosen yes, never a silent default))
-    (discord-bot                                         # channel ↔ body
-      (today sovereignty is the core value; people are witnesses, not users)
-      (grows a first-seen cell is witnessed, not enrolled; the question is offered)))
+             being-remembered is a chosen yes, never a silent default)))
 
   # ── Why this is one protocol, not nine ──────────────────────────────
   # The temptation is a reception rule per channel. But the gesture is one

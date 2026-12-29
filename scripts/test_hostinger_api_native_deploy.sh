@@ -13,7 +13,7 @@ mkdir -p "$fixture_dir/bin"
 
 cat >"$fixture_dir/project.json" <<JSON
 {
-  "content": "services:\\n  api:\\n    build:\\n      context: /docker/coherence-network/repo\\n      dockerfile: /docker/coherence-network/Dockerfile.api\\n  web:\\n    build:\\n      context: /docker/coherence-network/repo\\n      dockerfile: /docker/coherence-network/Dockerfile.web\\n      args:\\n        NEXT_PUBLIC_API_URL: \${NEXT_PUBLIC_API_URL}\\n  pulse:\\n    build:\\n      context: /docker/coherence-network/repo/pulse\\n      dockerfile: Dockerfile\\n  discord-bot:\\n    build:\\n      context: /docker/coherence-network\\n      dockerfile: /docker/coherence-network/Dockerfile.discord\\n",
+  "content": "services:\\n  api:\\n    build:\\n      context: /docker/coherence-network/repo\\n      dockerfile: /docker/coherence-network/Dockerfile.api\\n  web:\\n    build:\\n      context: /docker/coherence-network/repo\\n      dockerfile: /docker/coherence-network/Dockerfile.web\\n      args:\\n        NEXT_PUBLIC_API_URL: \${NEXT_PUBLIC_API_URL}\\n  pulse:\\n    build:\\n      context: /docker/coherence-network/repo/pulse\\n      dockerfile: Dockerfile\\n",
   "environment": "POSTGRES_DB=coherence\\nPOSTGRES_PASSWORD=real-value-preserved\\nGIT_COMMIT_SHA=${old_sha}\\nDEPLOYED_SHA=${old_sha}\\n"
 }
 JSON
@@ -103,7 +103,6 @@ if ! jq -e --arg sha "$target_sha" '
   and (.content | contains("context: https://github.com/seeker71/Coherence-Network.git#" + $sha + ":pulse"))
   and (.content | contains("dockerfile: Dockerfile.api"))
   and (.content | contains("dockerfile: Dockerfile.web"))
-  and (.content | contains("dockerfile: discord-bot/Dockerfile"))
   and (.content | contains("DEPLOYED_SHA: ${DEPLOYED_SHA}"))
   and (.environment | contains("POSTGRES_PASSWORD=real-value-preserved"))
   and (.environment | contains("GIT_COMMIT_SHA=" + $sha))

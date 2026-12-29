@@ -13,7 +13,6 @@ source:
 requirements:
   - News ingestion with RSS feed support and resonance matching to ideas
   - Configurable news sources via API
-  - Discord voting integration
   - Telegram bot adapter for mobile contributors
   - Translation service for non-English content
   - Geolocation for local idea and contributor discovery
@@ -22,7 +21,7 @@ done_when:
   - GET /api/news/feed returns cached news items
   - GET /api/news/resonance matches news to ideas with scores
   - POST /api/news/sources adds configurable feed
-  - Discord and Telegram adapters functional
+  - Telegram adapter functional
   - Translation endpoint callable
   - All tests pass
   - 'file_exists("api/app/routers/news.py")'
@@ -56,11 +55,11 @@ External Presence -- Bots, News Resonance, and Meeting People Where They Are —
 
 ## Goal
 
-Extend the platform beyond its own URL by ingesting real-world news with resonance matching, integrating with social platforms (Discord, Telegram), providing auto-translation for non-English contributors, and enabling geolocation-based discovery -- meeting contributors where they already are instead of forcing them to visit the website.
+Extend the platform beyond its own URL by ingesting real-world news with resonance matching, integrating with social platforms (Telegram), providing auto-translation for non-English contributors, and enabling geolocation-based discovery -- meeting contributors where they already are instead of forcing them to visit the website.
 
 ## What's Built
 
-The external presence layer spans five source files across three capabilities: news, bots, and translation. The Discord vote door and the contributor geolocation routes left on 2026-10-23 with the compatibility host release pass; nothing reached them.
+The external presence layer spans five source files across three capabilities: news, bots, and translation. The contributor geolocation routes left on 2026-10-23 with the compatibility host release pass; nothing reached them. The Discord bot left on 2026-12-30: its own tables held no channel, thread or linked contributor.
 
 **News ingestion and resonance**: `news.py` exposes feed retrieval and resonance endpoints. `news_ingestion_service.py` handles RSS feed ingestion with caching -- `ingest_feeds` pulls items from configured sources and `get_cached_items` serves them without re-fetching. `news_resonance_service.py` implements `compute_resonance` and `match_news_to_ideas` which score news items against active ideas using triadic matching, surfacing opportunities and threats contributors should know about. News sources are configurable via `POST /api/news/sources`.
 
@@ -72,7 +71,6 @@ The external presence layer spans five source files across three capabilities: n
 
 - [ ] News ingestion with RSS feed support and resonance matching to ideas
 - [ ] Configurable news sources via API
-- [ ] Discord voting integration
 - [ ] Telegram bot adapter for mobile contributors
 - [ ] Translation service for non-English content
 - [ ] Geolocation for local idea and contributor discovery

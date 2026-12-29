@@ -74,7 +74,6 @@ GIT_CONTEXT="$git_context" PULSE_CONTEXT="$pulse_context" perl -0pe '
   s{context:\s*/docker/coherence-network(?=\s)}{context: $ENV{GIT_CONTEXT}}g;
   s{dockerfile:\s*/docker/coherence-network/Dockerfile\.api}{dockerfile: Dockerfile.api}g;
   s{dockerfile:\s*/docker/coherence-network/Dockerfile\.web}{dockerfile: Dockerfile.web}g;
-  s{dockerfile:\s*/docker/coherence-network/Dockerfile\.discord}{dockerfile: discord-bot/Dockerfile}g;
   if ($_ !~ /DEPLOYED_SHA:\s*\$\{DEPLOYED_SHA\}/) {
     s{(NEXT_PUBLIC_API_URL:\s*\$\{NEXT_PUBLIC_API_URL\}\n)}{$1        DEPLOYED_SHA: \${DEPLOYED_SHA}\n};
   }

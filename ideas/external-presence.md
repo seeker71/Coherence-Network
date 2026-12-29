@@ -20,7 +20,7 @@ A platform that lives only at one URL has a ceiling on reach. Contributors are o
 
 ## Key Capabilities
 
-- **Platform-native bots**: One bot per social network (Discord, Telegram, X/Twitter, Medium, Substack), each fluent in that platform's idioms. Bots ingest ideas from replies, post daily briefs, run polls, surface resonant news.
+- **Platform-native bots**: One bot per social network (Telegram, X/Twitter, Medium, Substack), each fluent in that platform's idioms. Bots ingest ideas from replies, post daily briefs, run polls, surface resonant news.
 - **News ingestion with resonance**: Real-time news feeds matched against active ideas via triadic scoring. Surfaces opportunities and threats contributors should know about.
 - **Configurable news sources**: Add, remove, update feeds via API and CLI. Contributors can curate their own news lens.
 - **Content parsing pipeline**: Extract structured knowledge from any asset — PDF, article, image, video. Feeds the concept layer.
@@ -40,7 +40,6 @@ A platform that lives only at one URL has a ceiling on reach. Contributors are o
 
 ## Absorbed Ideas
 
-- **bot-discord**: Discord bot — channels per idea, slash commands, live pipeline feed.
 - **bot-telegram**: Telegram bot — personal assistant for contributors on mobile.
 - **bot-x-twitter**: X (Twitter) bot — threads, polls, idea ingestion from replies.
 - **bot-medium-substack**: Medium + Substack bot — long-form idea articles and newsletters.
