@@ -223,7 +223,6 @@ def _default_config() -> dict[str, Any]:
         "governance": {"min_approvals": 1},
         "federation": {
             "stats_window_days": 7,
-            "bridge_token": None,
             "form_graph_store_path": "~/.coherence-network/federation-graph",
         },
         "github": {"token": None, "api_token": None},

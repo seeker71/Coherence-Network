@@ -6,8 +6,6 @@ source:
     symbols: [register_node, heartbeat_node, list_nodes, post_measurement_summaries, send_message, broadcast_message]
   - file: api/app/services/federation_service.py
     symbols: [register_or_update_node, heartbeat_node, store_measurement_summaries]
-  - file: api/app/routers/openclaw_node_bridge.py
-    symbols: [openclaw_node_bridge, pump_out]
 requirements:
   - Node registration with capabilities declaration
   - Heartbeat keep-alive with system metrics
@@ -36,15 +34,12 @@ done_when:
   - 'symbol_in_file("api/app/services/federation_service.py", "register_or_update_node")'
   - 'symbol_in_file("api/app/services/federation_service.py", "heartbeat_node")'
   - 'symbol_in_file("api/app/services/federation_service.py", "store_measurement_summaries")'
-  - 'file_exists("api/app/routers/openclaw_node_bridge.py")'
-  - 'symbol_in_file("api/app/routers/openclaw_node_bridge.py", "openclaw_node_bridge")'
-  - 'symbol_in_file("api/app/routers/openclaw_node_bridge.py", "pump_out")'
   - 'pytest_passes("api/tests/test_flow_core_api.py")'
 test: "python3 -m pytest api/tests/test_flow_core_api.py -q"
 ---
 
 > **Parent idea**: [federation-and-nodes](../ideas/federation-and-nodes.md)
-> **Source**: [`api/app/routers/federation.py`](../api/app/routers/federation.py) | [`api/app/services/federation_service.py`](../api/app/services/federation_service.py) | [`api/app/services/node_identity_service.py`](../api/app/services/node_identity_service.py) | [`api/app/routers/openclaw_node_bridge.py`](../api/app/routers/openclaw_node_bridge.py)
+> **Source**: [`api/app/routers/federation.py`](../api/app/routers/federation.py) | [`api/app/services/federation_service.py`](../api/app/services/federation_service.py) | [`api/app/services/node_identity_service.py`](../api/app/services/node_identity_service.py)
 
 # Federation Network Layer -- Multi-Node Identity, Sync, and Propagation
 
@@ -67,8 +62,6 @@ The federation layer spans four source files implementing the full node lifecycl
 **Measurement push and strategy propagation**: `push_measurements` accepts measurement summaries (A/B ROI, cost envelopes, success rates) from nodes. `compute_and_store_strategies` aggregates these into network-wide strategy recommendations -- prompt variants and provider configurations that work well propagate to peers via `list_strategies`. `record_strategy_effectiveness` closes the feedback loop so the network learns which strategies actually improve outcomes.
 
 **Inter-node messaging**: `send_message` delivers targeted messages to specific nodes via a queue-based system. `broadcast` sends to all registered nodes simultaneously. Both support SSE streaming for real-time delivery.
-
-**OpenClaw bridge**: `openclaw_node_bridge.py` provides `bridge_sync` for bidirectional communication between OpenClaw marketplace instances and Coherence nodes -- skills running in OpenClaw can check inboxes, report outcomes, and record contributions.
 
 ## Requirements
 
@@ -105,7 +98,6 @@ python3 -m pytest api/tests/test_flow_core_api.py -q
 - `api/app/routers/federation.py`
 - `api/app/services/federation_service.py`
 - `api/app/services/node_identity_service.py`
-- `api/app/routers/openclaw_node_bridge.py`
 
 ## Verification
 

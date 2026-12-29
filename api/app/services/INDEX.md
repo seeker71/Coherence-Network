@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 175
+**Total files**: 171
 
 | File | Purpose |
 |---|---|
@@ -111,7 +111,7 @@
 | [instance_pulse_service.py](instance_pulse_service.py) | Instance pulse service — each coherence instance shows its own breath. |
 | [interest_service.py](interest_service.py) | Interest registration service — privacy-first community gathering. |
 | [inventory_service.py](inventory_service.py) | Unified inventory service for ideas, questions, specs, implementations, and usage. |
-| [investment_service.py](investment_service.py) | Investment service — positions, ROI projection, history. |
+| [investment_service.py](investment_service.py) | What a stake on one idea would return: the preview behind a dry run of POST /api/ideas/{id}/stake. |
 | [ip_registration_service.py](ip_registration_service.py) | IP registration service — Story Protocol queue surface (first iteration). |
 | [lens_translation_service.py](lens_translation_service.py) | Idea lens translations — spec-181 style responses, cache, and ROI counters. |
 | [live_marks_service.py](live_marks_service.py) | Live marks: one short text per topic that is different whenever the topic changed. |
@@ -128,7 +128,6 @@
 | [native_training_receipts.py](native_training_receipts.py) | Load committed native training receipt artifacts for model dashboards. |
 | [news_ingestion_service.py](news_ingestion_service.py) | News ingestion service: fetches RSS feeds and caches results. |
 | [news_resonance_service.py](news_resonance_service.py) | News resonance service: matches news items to ideas using keyword-based resonance scoring. |
-| [openclaw_node_bridge_service.py](openclaw_node_bridge_service.py) | OpenClaw node bridge: WebSocket delivery for federation messages (Spec 156 Phase 3). |
 | [organism_influence_cc_service.py](organism_influence_cc_service.py) | Computed CC sensing for organism-scale influences. |
 | [peer_resonance_service.py](peer_resonance_service.py) | Peer resonance scoring shared by discovery and peer routes. |
 | [permanent_storage_service.py](permanent_storage_service.py) | Permanent storage service — Arweave + IPFS upload + integrity check (R3, R10). |
@@ -148,7 +147,6 @@
 | [read_tracking_service.py](read_tracking_service.py) | Read sensing service — records asset reads as daily aggregated counters, |
 | [release_gate_service.py](release_gate_service.py) | Release gate checks for PR status, collective review, and public validation. |
 | [render_attribution_service.py](render_attribution_service.py) | Render attribution service. |
-| [repo_credential_service.py](repo_credential_service.py) | Repo Credential Service — per-contributor, per-repo credential tracking. |
 | [resonance_service.py](resonance_service.py) | Resonance service — stitches presence nodes to vision concepts. |
 | [route_registry_service.py](route_registry_service.py) | Canonical route registry service. |
 | [runtime_event_store.py](runtime_event_store.py) | Persistent runtime event storage backend. |
@@ -165,7 +163,6 @@
 | [task_activity_service.py](task_activity_service.py) | Task activity log — in-memory ring buffer for live task visibility. |
 | [task_dedup_service.py](task_dedup_service.py) | Task deduplication service — prevents duplicate tasks for the same idea+phase. |
 | [telemetry_persistence_service.py](telemetry_persistence_service.py) | DB-backed telemetry persistence for automation usage and friction events. |
-| [time_pledge_service.py](time_pledge_service.py) | Time pledge service — convert pledged labor hours into CC equivalents. |
 | [translate_service.py](translate_service.py) | Concept translation service — reframe ideas and concepts through worldview lenses. |
 | [translation_cache_service.py](translation_cache_service.py) | Concept views — equal-status language renderings of a concept, idea, or |
 | [translator_backends.py](translator_backends.py) | Attunement backends — concrete translators the view system can delegate to. |
@@ -178,7 +175,6 @@
 | [views_health_service.py](views_health_service.py) | Views-tracing health service. |
 | [vision_content_service.py](vision_content_service.py) | Graph-backed page content for Living Collective vision surfaces. |
 | [visit_retention_service.py](visit_retention_service.py) | What visits leave behind is kept as long as request telemetry: a few days, then trimmed. |
-| [wallet_service.py](wallet_service.py) | Wallet service — links contributor identities to on-chain addresses. |
 | [workspace_project_service.py](workspace_project_service.py) | Workspace Project service — CRUD for project grouping nodes and edges. |
 | [workspace_resolver.py](workspace_resolver.py) | WorkspaceResolver — the single swap point between co-located and truly isolated workspaces. |
 | [workspace_scoped_validation.py](workspace_scoped_validation.py) | Layer 1 guardrails — API-boundary validation for workspace-scoped writes. |

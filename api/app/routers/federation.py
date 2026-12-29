@@ -56,7 +56,6 @@ from app.services import federation_substrate_service
 from app.services import federation_value_flow_service
 from app.services.federation_value_flow_service import SignatureRejection
 from app.services.shared_read import shared_json
-from app.services import openclaw_node_bridge_service
 from app.services import native_federation_graph_service
 from app.services import unified_db as _udb
 
@@ -792,7 +791,6 @@ async def send_message(node_id: str, body: NodeMessage):
     _msg_log.info("MSG %s → %s: [%s] %s", node_id, body.to_node or "ALL", body.type, body.text[:100])
     # Push to SSE subscribers
     _notify_sse_subscribers(body.to_node, msg)
-    openclaw_node_bridge_service.notify_openclaw_bridge_subscribers(body.to_node, msg)
     return msg
 
 
@@ -867,7 +865,6 @@ async def broadcast_message(body: NodeMessage):
     _msg_log.info("BROADCAST from %s: [%s] %s", body.from_node, body.type, body.text[:100])
     # Notify SSE subscribers
     _notify_sse_subscribers(None, msg)
-    openclaw_node_bridge_service.notify_openclaw_bridge_subscribers(None, msg)
     return msg
 
 
