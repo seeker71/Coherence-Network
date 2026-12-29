@@ -191,11 +191,12 @@ def test_no_idea_is_made_from_old_records_when_told_not_to(set_config, monkeypat
     monkeypatch.setattr(idea_service, "_tracked_idea_ids_from_store", lambda: ["idea-of-an-old-record"])
     monkeypatch.setitem(idea_service._TRACKED_IDEA_CACHE, "expires_at", 0.0)
     set_config("ideas", "sync_enable_domain_discovery", "true")
-    assert idea_service._tracked_idea_ids() == ["idea-of-an-old-record"]
+    assert [idea.id for idea in idea_service._ensure_tracked_idea_entries([])[0]] == ["idea-of-an-old-record"]
 
     set_config("ideas", "sync_enable_domain_discovery", "false")
-    assert idea_service._tracked_idea_ids() == []
+    assert idea_service._ensure_tracked_idea_entries([]) == ([], False)
     assert idea_service._discover_registry_domain_idea_ids() == []
+    assert idea_service.list_tracked_idea_ids() == ["idea-of-an-old-record"], "the metrics still know of it"
     monkeypatch.setitem(idea_service._TRACKED_IDEA_CACHE, "expires_at", 0.0)
 
 
