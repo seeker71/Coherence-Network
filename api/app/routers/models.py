@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
@@ -272,9 +273,16 @@ def _is_learning_evidence(path: Path, record: dict[str, Any]) -> bool:
     return any(keyword in haystack for keyword in _LEARNING_EVIDENCE_KEYWORDS)
 
 
+_DAY_IN_NAME = re.compile(r"(20\d\d)-?([01]\d)-?([0-3]\d)")
+
+
 def _newest_first(paths: Iterable[Path]) -> list[Path]:
     """By the day in the name: a checkout or an image gives every file the same time."""
-    return sorted(paths, key=lambda path: path.name, reverse=True)
+    def day_and_name(path: Path) -> tuple[str, str]:
+        day = _DAY_IN_NAME.search(path.name)
+        return "".join(day.groups()) if day else "", path.name
+
+    return sorted(paths, key=day_and_name, reverse=True)
 
 
 def _collect_learning_surfaces(limit: int = 14) -> list[LearningSurface]:

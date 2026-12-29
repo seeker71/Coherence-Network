@@ -169,3 +169,10 @@ async def test_learning_dashboard_counts_committed_native_training_receipts(tmp_
     assert dashboard.native_training_artifacts[0].latest_cycle_seq == 1525
     assert dashboard.native_training_artifacts[0].larger_heldout_window_pass is True
     assert dashboard.native_training_artifacts[0].native_beats_oracle is True
+
+
+def test_records_are_ordered_by_the_day_wherever_it_stands_in_the_name() -> None:
+    names = ["zebra-20260601.json", "commit_evidence_2026-06-15_a.json", "alpha-20260620.json", "undated.json"]
+    assert [path.name for path in models_router._newest_first(map(Path, names))] == [
+        "alpha-20260620.json", "commit_evidence_2026-06-15_a.json", "zebra-20260601.json", "undated.json",
+    ]
