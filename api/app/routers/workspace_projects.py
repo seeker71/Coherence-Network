@@ -110,12 +110,3 @@ async def remove_idea_from_project(
     removed = workspace_project_service.remove_idea_from_project(project_id, idea_id)
     if not removed:
         raise HTTPException(status_code=404, detail="Edge not found")
-
-
-@router.get("/ideas/{idea_id}/projects", response_model=ProjectListResponse, summary="List Projects For Idea")
-async def list_projects_for_idea(idea_id: str) -> ProjectListResponse:
-    projects = workspace_project_service.list_projects_for_idea(idea_id)
-    return ProjectListResponse(
-        projects=[WorkspaceProject(**p) for p in projects],
-        total=len(projects),
-    )

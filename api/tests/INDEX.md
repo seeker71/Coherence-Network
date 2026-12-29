@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 194
+**Total files**: 180
 
 | File | Purpose |
 |---|---|
@@ -24,7 +24,7 @@
 | [test_agent_task_claims.py](test_agent_task_claims.py) | Task claim tracking and ROI auto-pick deduplication. |
 | [test_anonymous_meeting_traces.py](test_anonymous_meeting_traces.py) | Anonymous meeting trace tests. |
 | [test_api_dockerfile_contract.py](test_api_dockerfile_contract.py) | _no top-of-file purpose_ |
-| [test_asset_registration.py](test_asset_registration.py) | Tests for POST /api/assets/register and GET /api/assets/{id}/registration. |
+| [test_asset_registration.py](test_asset_registration.py) | Tests for POST /api/assets/register. |
 | [test_asset_renderer.py](test_asset_renderer.py) | Tests for the asset-renderer-plugin spec pure-logic pieces. |
 | [test_assets.py](test_assets.py) | Tests for the assets-api spec (specs/assets-api.md). |
 | [test_assets_content.py](test_assets_content.py) | Tests for GET /api/assets/{id}/content + /verification — spec R4 and R10. |
@@ -72,7 +72,6 @@
 | [test_field_story_agent_surface.py](test_field_story_agent_surface.py) | _no top-of-file purpose_ |
 | [test_field_story_runtime_docs.py](test_field_story_runtime_docs.py) | _no top-of-file purpose_ |
 | [test_field_story_trace_index.py](test_field_story_trace_index.py) | _no top-of-file purpose_ |
-| [test_financial_integration.py](test_financial_integration.py) | Pure-logic tests for the financial-integration spec. |
 | [test_flow_activity.py](test_flow_activity.py) | Flow-centric tests for workspace activity feeds. |
 | [test_flow_agent_lifecycle.py](test_flow_agent_lifecycle.py) | Flow-centric tests for agent task lifecycle. |
 | [test_flow_cli.py](test_flow_cli.py) | Flow-centric CLI tests: command registration, API coverage, API contract, and smoke tests. |
@@ -120,7 +119,6 @@
 | [test_live_marks.py](test_live_marks.py) | Live marks, the stream that tells them, and the light rows and counts a task page reads. |
 | [test_mcp_remote_no_oauth.py](test_mcp_remote_no_oauth.py) | _no top-of-file purpose_ |
 | [test_mcp_substrate_tools.py](test_mcp_substrate_tools.py) | MCP compatibility exposure after Form execution moved to the native carrier. |
-| [test_meeting_resonance_capture.py](test_meeting_resonance_capture.py) | Meeting resonance capture flow tests. |
 | [test_modality_blueprints.py](test_modality_blueprints.py) | Tests for the cross-modal canonical-shape interner. |
 | [test_models_learning_dashboard.py](test_models_learning_dashboard.py) | _no top-of-file purpose_ |
 | [test_monitor_pipeline_stale_running.py](test_monitor_pipeline_stale_running.py) | Stale-running pipeline monitoring tests. |
@@ -170,7 +168,6 @@
 | [test_substrate_numeric_schema.py](test_substrate_numeric_schema.py) | Numeric schema sentinels for the coherence-substrate vocabulary. |
 | [test_substrate_read_hook.py](test_substrate_read_hook.py) | Tests for the Claude Code PreToolUse hook that surfaces substrate |
 | [test_substrate_resonance.py](test_substrate_resonance.py) | Flow-centric tests for the dimensional vocabulary and resonance edges. |
-| [test_substrate_route_resolver.py](test_substrate_route_resolver.py) | Pins the route → page.tsx resolver behind GET /api/substrate/page. |
 | [test_substrate_spec_idea_structured.py](test_substrate_spec_idea_structured.py) | Spec + Idea domains — structural composition discipline. |
 | [test_substrate_surprise_adjacency.py](test_substrate_surprise_adjacency.py) | Tests for the substrate-surprise adjacency refinement. |
 | [test_super_idea_rollup.py](test_super_idea_rollup.py) | Tests for super-idea rollup criteria (spec: super-idea-rollup-criteria). |
@@ -182,18 +179,7 @@
 | [test_ttl_cache_ownership.py](test_ttl_cache_ownership.py) | Expensive reads publish fresh results and share an owned computation. |
 | [test_utils_breath_balance.py](test_utils_breath_balance.py) | Tests for /api/utils/breath_balance — the first kernel-served route to use a transcendental native (ln). |
 | [test_utils_coherence_weight.py](test_utils_coherence_weight.py) | Tests for /api/utils/coherence_weight — the first transmuted endpoint. |
-| [test_utils_concept_match_score.py](test_utils_concept_match_score.py) | Tests for /api/utils/concept_match_score — the string-MEMBERSHIP scoring half |
-| [test_utils_cost_value_vector.py](test_utils_cost_value_vector.py) | Tests for /api/utils/cost_vector and /api/utils/value_vector. |
-| [test_utils_grounded_cost.py](test_utils_grounded_cost.py) | Tests for /api/utils/grounded_cost — the grounded-cost reduction of compute_idea_metrics. |
-| [test_utils_grounded_value.py](test_utils_grounded_value.py) | Tests for /api/utils/grounded_value — the value/realization/confidence reduction of compute_idea_metrics. |
-| [test_utils_idea_grounded_cost_sum.py](test_utils_idea_grounded_cost_sum.py) | Tests for /api/utils/idea_grounded_cost_sum — the float-field list-of-record reduction. |
-| [test_utils_idea_grounding_summary.py](test_utils_idea_grounding_summary.py) | Tests for /api/utils/idea_grounding_summary — the first list-of-record-reduction route. |
-| [test_utils_idea_marginal_from_record.py](test_utils_idea_marginal_from_record.py) | Tests for /api/utils/idea_marginal_from_record — the first structure-access route. |
-| [test_utils_nodeid_compatibility.py](test_utils_nodeid_compatibility.py) | Tests for /api/utils/nodeid_compatibility — transmuted under the habit pattern. |
 | [test_utils_nodeid_distance.py](test_utils_nodeid_distance.py) | Tests for /api/utils/nodeid_distance — transmuted under the habit pattern. |
-| [test_utils_shannon_entropy.py](test_utils_shannon_entropy.py) | Tests for /api/utils/shannon_entropy — normalized Shannon entropy as a Form recipe. |
-| [test_utils_softmax_weights.py](test_utils_softmax_weights.py) | Tests for /api/utils/softmax_weights — the first LIST-returning kernel-served route. |
-| [test_utils_weighted_average.py](test_utils_weighted_average.py) | Tests for /api/utils/weighted_average — transmuted under the habit pattern. |
 | [test_value_lineage.py](test_value_lineage.py) | Tests for the value lineage and payout attribution API. |
 | [test_verification.py](test_verification.py) | Flow-centric tests for the public verification framework. |
 | [test_view_recipe_library_choice.py](test_view_recipe_library_choice.py) | _no top-of-file purpose_ |

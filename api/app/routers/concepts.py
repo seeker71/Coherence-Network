@@ -5,7 +5,6 @@ from pydantic import BaseModel, Field
 from typing import Any
 
 from app.services import (
-    concept_auto_tagger,
     concept_service,
     concept_voice_service,
     entity_view_attribution_service,
@@ -14,7 +13,6 @@ from app.services import (
     translator_service,
 )
 from app.services.localized_errors import caller_lang, localize
-from app.services.translate_service import TranslateLens
 
 router = APIRouter()
 
@@ -200,10 +198,6 @@ class EdgeCreate(BaseModel):
     created_by: str = "unknown"
 
 
-class ConceptTagBody(BaseModel):
-    concept_ids: list[str]
-
-
 class PlainConceptSuggest(BaseModel):
     """Plain-language concept submission for non-technical contributors."""
     plain_text: str = Field(..., min_length=2, max_length=500, description="Your idea in plain language")
@@ -224,96 +218,6 @@ class PlainConceptSubmit(BaseModel):
     child_concepts: list[str] = []
     axes: list[str] = []
     contributor: str = "anonymous"
-
-
-def _format_profile(entity_id: str, views: dict) -> dict:
-    import math as _m
-    from app.services import frequency_profile_service
-    return {
-        "entity_id": entity_id,
-        "dimensions": sum(len(v) for v in views.values()),
-        "magnitude": round(frequency_profile_service.magnitude(views), 4),
-        "hash": frequency_profile_service.profile_hash(entity_id),
-        "top": frequency_profile_service.top_dimensions(views, n=15),
-        "views": {
-            name: {
-                "dimensions": len(view),
-                "magnitude": round(_m.sqrt(sum(v * v for v in view.values())), 4) if view else 0.0,
-            }
-            for name, view in views.items()
-        },
-    }
-
-
-class FrequencyScoreRequest(BaseModel):
-    """Request body for frequency scoring."""
-    text: str = Field(..., min_length=1, description="Text to score for living vs institutional frequency")
-
-
-# ---------------------------------------------------------------------------
-# Frequency scoring endpoint
-# ---------------------------------------------------------------------------
-
-@router.post("/concepts/frequency-score", summary="Score text for living vs institutional frequency")
-async def frequency_score(body: FrequencyScoreRequest):
-    """Score how 'alive' vs 'institutional' a piece of text reads.
-
-    Returns 0.0 (pure institutional) to 1.0 (pure living frequency),
-    with per-sentence breakdown and marker identification.
-    """
-    from app.services import frequency_scoring
-    return frequency_scoring.score_frequency(body.text)
-
-
-@router.get("/concepts/{concept_id}/frequency-profile", summary="Get the frequency profile vector for a concept")
-async def get_concept_frequency_profile(concept_id: str):
-    """Returns the multi-dimensional frequency profile for a concept.
-
-    Not a single score — a vector across all concept dimensions.
-    Used for resonance matching. See also GET /api/profile/{entity_id}
-    for the universal version that works with any entity type.
-    """
-    from app.services import frequency_profile_service
-    views = frequency_profile_service.get_profile(concept_id)
-    if not any(views.values()):
-        raise HTTPException(status_code=404, detail=f"No profile for '{concept_id}'")
-    return _format_profile(concept_id, views)
-
-
-@router.post("/concepts/frequency-field", summary="Token-level frequency field analysis")
-async def frequency_field(body: FrequencyScoreRequest):
-    """Analyze every token's frequency relative to its context.
-
-    Returns dissonances — specific words that don't match the frequency
-    of their surrounding sentence. Each dissonance includes the word,
-    its signal, the context average, and the deviation.
-    """
-    from app.services import frequency_field
-    return frequency_field.analyze_token_field(body.text)
-
-
-@router.get("/concepts/{concept_id}/frequency-field", summary="Full frequency field analysis for a concept")
-async def concept_frequency_field(concept_id: str):
-    """Analyze a concept's complete frequency field.
-
-    Returns token map, dissonances, top living/institutional tokens,
-    and edit suggestions.
-    """
-    from app.services import frequency_field
-    result = frequency_field.analyze_concept(concept_id)
-    if result.get("error"):
-        raise HTTPException(status_code=404, detail=result["error"])
-    return result
-
-
-@router.post("/concepts/frequency-edit", summary="Find and fix institutional-frequency phrases")
-async def frequency_edit(body: FrequencyScoreRequest):
-    """Find institutional-frequency phrases and suggest living replacements.
-
-    Returns before/after scores, list of changes, and the improved text.
-    """
-    from app.services import frequency_editor
-    return frequency_editor.edit_and_score(body.text)
 
 
 # ---------------------------------------------------------------------------
@@ -386,16 +290,6 @@ async def concept_stats():
     return concept_service.get_stats()
 
 
-@router.post("/concepts/auto-tag-all", summary="Run concept auto-tagging on every non-internal idea in the portfolio")
-async def auto_tag_all_ideas() -> dict[str, Any]:
-    """Run concept auto-tagging on every non-internal idea in the portfolio.
-
-    Matches each idea's name + description against the Living Codex concepts
-    via keyword overlap scoring and tags each idea with its top matches.
-    """
-    return concept_auto_tagger.tag_all_ideas()
-
-
 @router.get("/concepts/domain/{domain}", summary="List concepts belonging to a specific domain")
 async def list_concepts_by_domain(
     domain: str,
@@ -452,23 +346,6 @@ async def concept_garden(limit: int = Query(500, ge=1, le=1000)) -> dict:
     return concept_service.get_garden_view(limit=limit)
 
 
-@router.get("/concepts/communities", summary="List all aligned communities")
-async def list_communities(limit: int = Query(50, ge=1, le=200)) -> dict:
-    """Return community nodes from the graph DB."""
-    from app.services import graph_service
-    return graph_service.list_nodes(type="community", limit=limit)
-
-
-@router.get("/concepts/communities/{community_id}", summary="Get a single community by ID")
-async def get_community(community_id: str) -> dict:
-    """Return a single community node with all properties."""
-    from app.services import graph_service
-    node = graph_service.get_node(community_id)
-    if not node:
-        raise HTTPException(status_code=404, detail="Community not found")
-    return node
-
-
 @router.get("/concepts/scenes", summary="List all life scenes")
 async def list_scenes(limit: int = Query(50, ge=1, le=200)) -> dict:
     """Return scene nodes — the visual moments of daily community life."""
@@ -481,78 +358,6 @@ async def list_stories(limit: int = Query(50, ge=1, le=200)) -> dict:
     """Return story nodes — immersive narratives of specific people and moments."""
     from app.services import graph_service
     return graph_service.list_nodes(type="story", limit=limit)
-
-
-@router.get("/concepts/practices", summary="List aligned practices and traditions")
-async def list_practices(limit: int = Query(50, ge=1, le=200)) -> dict:
-    """Return practice nodes — traditions that carry pieces of the vision."""
-    from app.services import graph_service
-    return graph_service.list_nodes(type="practice", limit=limit)
-
-
-@router.get("/concepts/networks", summary="List aligned networks")
-async def list_networks(limit: int = Query(50, ge=1, le=200)) -> dict:
-    """Return network-org nodes — organizations connecting communities."""
-    from app.services import graph_service
-    return graph_service.list_nodes(type="network-org", limit=limit)
-
-
-@router.get("/concepts/domain/{domain}/vision-data", summary="Assembled data for the vision hub page")
-async def get_vision_data(domain: str) -> dict:
-    """Return a pre-assembled payload for the vision hub page.
-
-    Includes root concepts (level 0-1 with visual_path), emerging visions
-    (level 2 with lc-v- prefix), and gallery configuration.
-    """
-    all_lc = concept_service.list_concepts_by_domain(domain, limit=200)
-    items = all_lc.get("items", [])
-
-    sections = [c for c in items if c.get("level") in (0, 1) and c.get("visual_path")]
-    visions = [c for c in items if c.get("id", "").startswith("lc-v-")]
-
-    return {
-        "sections": sections,
-        "visions": visions,
-        "total_concepts": all_lc.get("total", 0),
-    }
-
-
-@router.get("/concepts/relationships", summary="List ontology relationship types")
-async def list_relationships():
-    """List all relationship types from the graph DB."""
-    return concept_service.list_relationship_types()
-
-
-@router.get("/concepts/axes", summary="List ontology axes")
-async def list_axes():
-    """List all ontology axes from the graph DB."""
-    return concept_service.list_axes()
-
-
-@router.get("/concepts/{concept_id}/translate", summary="Translate a concept from one worldview lens framing to another")
-async def translate_concept_view(
-    concept_id: str,
-    from_lens: TranslateLens = Query(..., alias="from", description="Source worldview lens"),
-    to_lens: TranslateLens = Query(..., alias="to", description="Target worldview lens"),
-) -> dict:
-    """Translate a concept from one worldview lens framing to another.
-
-    Not language translation — conceptual framework translation using the ontology graph.
-    """
-    if from_lens == to_lens:
-        raise HTTPException(status_code=400, detail="'from' and 'to' lenses must be different")
-
-    concept = concept_service.get_concept(concept_id)
-    if not concept:
-        raise HTTPException(status_code=404, detail=f"Concept '{concept_id}' not found")
-
-    return translate_service.translate_concept(
-        concept_id=concept_id,
-        concept_name=concept.get("name", concept_id),
-        concept_description=concept.get("description", ""),
-        from_lens=from_lens.value,
-        to_lens=to_lens.value,
-    )
 
 
 @router.patch("/concepts/{concept_id}/story", summary="Update a concept's living story content and visuals")
@@ -670,31 +475,6 @@ async def list_concept_views(concept_id: str):
                 "updated_at": v.updated_at.isoformat() if v.updated_at else None,
             }
             for v in views
-        ],
-    }
-
-
-@router.get("/concepts/{concept_id}/views/{lang}/history", summary="History of a single language view (canonical + superseded)")
-async def list_view_history(concept_id: str, lang: str):
-    if not translator_service.is_supported(lang):
-        raise HTTPException(status_code=400, detail=f"Unsupported locale '{lang}'")
-    rows = translation_cache.list_history("concept", concept_id, lang)
-    return {
-        "concept_id": concept_id,
-        "lang": lang,
-        "views": [
-            {
-                "id": r.id,
-                "status": r.status,
-                "author_type": r.author_type,
-                "author_id": r.author_id,
-                "content_hash": r.content_hash,
-                "translated_from_lang": r.translated_from_lang,
-                "translated_from_hash": r.translated_from_hash,
-                "updated_at": r.updated_at.isoformat() if r.updated_at else None,
-                "notes": r.notes,
-            }
-            for r in rows
         ],
     }
 
@@ -1003,28 +783,10 @@ async def get_related_items(concept_id: str):
     return concept_service.get_related_items(concept_id)
 
 
-@router.post("/ideas/{idea_id}/concepts", summary="Tag an idea with one or more concepts")
-async def tag_idea_with_concepts(idea_id: str, body: ConceptTagBody):
-    """Tag an idea with one or more concepts."""
-    missing = [cid for cid in body.concept_ids if not concept_service.get_concept(cid)]
-    if missing:
-        raise HTTPException(status_code=404, detail=f"Concepts not found: {missing}")
-    return concept_service.tag_entity(entity_type="idea", entity_id=idea_id, concept_ids=body.concept_ids)
-
-
 @router.get("/ideas/{idea_id}/concepts", summary="Get concepts tagged on an idea")
 async def get_idea_concepts(idea_id: str):
     """Get concepts tagged on an idea."""
     return concept_service.get_entity_concepts(entity_type="idea", entity_id=idea_id)
-
-
-@router.post("/specs/{spec_id}/concepts", summary="Tag a spec with one or more concepts")
-async def tag_spec_with_concepts(spec_id: str, body: ConceptTagBody):
-    """Tag a spec with one or more concepts."""
-    missing = [cid for cid in body.concept_ids if not concept_service.get_concept(cid)]
-    if missing:
-        raise HTTPException(status_code=404, detail=f"Concepts not found: {missing}")
-    return concept_service.tag_entity(entity_type="spec", entity_id=spec_id, concept_ids=body.concept_ids)
 
 
 @router.get("/specs/{spec_id}/concepts", summary="Get concepts tagged on a spec")

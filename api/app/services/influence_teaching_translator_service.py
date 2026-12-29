@@ -54,10 +54,8 @@ def get_influence_teaching_translator(slug: str, *, limit: int = 40) -> dict[str
         },
         "rows": rows[:limit],
         "dynamic_access": {
-            "api": f"/api/field-stories/{slug}/influence-teaching-translator",
             "mcp_tool": "get_influence_teaching_translator",
             "artifact": f"/api/field-stories/{slug}/artifacts/trace-influence-teaching-translator",
-            "cc": f"/api/field-stories/{slug}/organism-influence-cc",
         },
     }
 

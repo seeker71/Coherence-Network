@@ -231,25 +231,6 @@ async def add_gathering(identity_id: str, body: GatheringCreate) -> dict[str, An
 
 
 @router.post(
-    "/presences/{identity_id}/gatherings/import",
-    summary="Import gatherings from the presence's external event sources",
-    description=(
-        "Walk every URL the presence carries (canonical_url + presences[]), "
-        "ask each registered event-source plugin which one can read each URL, "
-        "fetch the events the source publishes, dedupe against existing event "
-        "nodes by (name, when, where), and create the missing ones with a "
-        "contributes-to edge of role='primary'. Returns a structured report "
-        "of what was imported and what was deduped."
-    ),
-)
-async def import_gatherings(identity_id: str) -> dict[str, Any]:
-    identity = graph_service.get_node(identity_id)
-    if not identity:
-        raise HTTPException(status_code=404, detail=f"Presence '{identity_id}' not found")
-    return gatherings_importer.import_for_presence(identity_id)
-
-
-@router.post(
     "/presences/{identity_id}/creations/import",
     summary="Import creations from the presence's external content sources",
     description=(

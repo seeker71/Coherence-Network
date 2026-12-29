@@ -101,16 +101,6 @@ def last_heard() -> dict[str, str]:
         return {event["node_id"]: event["timestamp"] for event in _ACTIVITY_LOG if event["node_id"]}
 
 
-def get_activity(
-    limit: int = 50,
-    task_id: str | None = None,
-    node_id: str | None = None,
-) -> list[dict[str, Any]]:
-    """Get recent activity, optionally filtered."""
-    items, _total = get_activity_page(limit=limit, offset=0, task_id=task_id, node_id=node_id)
-    return items
-
-
 def get_activity_page(
     limit: int = 50,
     offset: int = 0,

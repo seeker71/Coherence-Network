@@ -5,7 +5,7 @@ source:
   - file: api/app/routers/meetings.py
     symbols: [record_anonymous_meeting_trace(), list_anonymous_meeting_traces()]
   - file: api/app/services/meeting_service.py
-    symbols: [sense_meeting(), capture_meeting_resonance()]
+    symbols: [sense_meeting()]
   - file: api/app/services/anonymous_meeting_trace_service.py
     symbols: [record_anonymous_meeting_trace(), list_anonymous_meeting_traces()]
   - file: web/components/AnonymousMeetingTrace.tsx
@@ -30,7 +30,6 @@ done_when:
   - 'symbol_in_file("api/app/routers/meetings.py", "list_anonymous_meeting_traces")'
   - 'file_exists("api/app/services/meeting_service.py")'
   - 'symbol_in_file("api/app/services/meeting_service.py", "sense_meeting")'
-  - 'symbol_in_file("api/app/services/meeting_service.py", "capture_meeting_resonance")'
   - 'file_exists("api/app/services/anonymous_meeting_trace_service.py")'
   - 'symbol_in_file("api/app/services/anonymous_meeting_trace_service.py", "record_anonymous_meeting_trace")'
   - 'symbol_in_file("api/app/services/anonymous_meeting_trace_service.py", "list_anonymous_meeting_traces")'
@@ -170,7 +169,7 @@ AnonymousMeetingTrace:
 ## Verification
 
 ```bash
-cd api && python3 -m pytest tests/test_anonymous_meeting_traces.py tests/test_meeting_resonance_capture.py -q
+cd api && python3 -m pytest tests/test_anonymous_meeting_traces.py -q
 cd web && npm test -- tests/anonymous-meeting-trace.test.ts
 cd web && npm run build
 python3 scripts/validate_spec_quality.py --file specs/anonymous-meeting-traces.md

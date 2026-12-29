@@ -36,3 +36,6 @@ and `api/tests/test_governance_change_flow.py`.
 
 Moved 2026-12-29 (what production neither uses nor calls): external-repo-milestone, with its workflow and
 `scripts/external_proof_demo.py`. Every run wrote an idea and a contribution into production.
+financial-integration (cc_fiat_bridge, which only its test imported) and meeting-resonance-capture
+(`/api/meetings/captures` and `/api/meetings/resonance`) followed the same day; so did 100 routes no surface,
+script, kernel app or request reached.

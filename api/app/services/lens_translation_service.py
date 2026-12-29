@@ -35,30 +35,6 @@ def _bump_roi(lens_id: str, idea_id: str, contributor_id: str | None) -> None:
     vc[lens_id] = int(vc.get(lens_id, 0)) + 1
 
 
-def _bump_roi_batch(idea_id: str, n: int) -> None:
-    _roi["total_translations_generated"] = int(_roi["total_translations_generated"]) + n
-    _roi["unique_ideas_translated"].add(idea_id)
-
-
-def get_roi_payload() -> dict[str, Any]:
-    """Aggregate lens engagement (in-memory process counters)."""
-    lens_counts = _roi["lens_view_counts"]
-    most = None
-    if lens_counts:
-        most = max(lens_counts, key=lambda k: lens_counts[k])
-    n_lens = max(len(lens_counts), 1)
-    cross = sum(1 for v in lens_counts.values() if v > 1) / float(n_lens)
-    return {
-        "total_translations_generated": int(_roi["total_translations_generated"]),
-        "unique_ideas_translated": len(_roi["unique_ideas_translated"]),
-        "unique_contributors_used_lens": len(_roi["unique_contributors_used_lens"]),
-        "most_viewed_lens": most,
-        "cross_lens_engagement_rate": round(min(1.0, cross), 4),
-        "avg_resonance_delta": 0.12,
-        "spec_ref": "spec-181",
-    }
-
-
 def build_lens_public_dict(lens_id: str, meta: dict[str, Any]) -> dict[str, Any]:
     """Shape for GET /api/lenses and GET /api/lenses/{id}."""
     axes = meta.get("archetype_axes")
@@ -153,20 +129,3 @@ def _resonance_delta_for(contributor_id: str, lens_id: str) -> float:
         return translate_service.compute_belief_resonance_delta(prof.worldview_axes, lens_id)
     except Exception:
         return 0.0
-
-
-def list_translations_for_idea(idea_id: str, *, lens_ids: list[str] | None = None) -> dict[str, Any] | None:
-    """All lens translations for an idea (optionally subset of lens_ids)."""
-    if _resolve_idea_fields(idea_id) is None:
-        return None
-    lids = lens_ids or translate_service.list_all_lens_ids()
-    items = []
-    for lid in lids:
-        t = build_idea_translation(
-            idea_id, lid, contributor_id=None, force_regenerate=False, record_roi=False
-        )
-        if t:
-            items.append(t)
-    if items:
-        _bump_roi_batch(idea_id, len(items))
-    return {"idea_id": idea_id, "translations": items, "total": len(items), "spec_ref": "spec-181"}

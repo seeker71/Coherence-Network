@@ -40,8 +40,6 @@ from app.models.federation import (
     FederationNodeRegisterRequest,
     FederationNodeRegisterResponse,
     FederationStrategyEffectivenessReportRequest,
-    FederationStrategyEffectivenessReportResponse,
-    FederationStrategyListResponse,
     FederationSyncResult,
     MeasurementListResponse,
     MeasurementPushRequest,
@@ -53,8 +51,6 @@ from app.models.federation import (
     SettlementShareEnvelope,
     SignedCapabilityManifest,
     VALID_STRATEGY_TYPES,
-    FederatedAggregationRequest,
-    FederatedAggregationResponse,
     FederatedAggregationListResponse,
 )
 from app.services import federation_peer_poll_service
@@ -332,96 +328,6 @@ async def get_measurement_summaries(
     )
 
 
-# ---------------------------------------------------------------------------
-# Strategy broadcasts (Spec 134)
-# ---------------------------------------------------------------------------
-
-@router.get(
-    "/federation/strategies",
-    response_model=FederationStrategyListResponse,
-    summary="Return active (non-expired) federation strategy broadcasts",
-)
-async def get_strategies(
-    strategy_type: str | None = Query(None),
-    limit: int = Query(100, ge=1, le=500),
-    offset: int = Query(0, ge=0),
-):
-    """Return active (non-expired) federation strategy broadcasts."""
-    if strategy_type is not None and strategy_type not in VALID_STRATEGY_TYPES:
-        raise HTTPException(
-            status_code=422,
-            detail=(
-                "invalid strategy_type; expected one of: "
-                "provider_recommendation, prompt_variant_winner, provider_warning"
-            ),
-        )
-    rows, total = federation_service.list_active_strategies(
-        strategy_type=strategy_type,
-        limit=limit,
-        offset=offset,
-    )
-    return FederationStrategyListResponse(
-        strategies=rows,
-        total=total,
-        limit=limit,
-        offset=offset,
-    )
-
-
-@router.post("/federation/strategies/compute", status_code=200, summary="Trigger computation of new strategy broadcasts from current data")
-async def compute_strategies():
-    """Trigger computation of new strategy broadcasts from current data."""
-    new_strategies = federation_service.compute_and_store_strategies()
-    return {"computed": len(new_strategies), "strategies": new_strategies}
-
-
-@router.post(
-    "/federation/strategies/{strategy_id}/effectiveness",
-    response_model=FederationStrategyEffectivenessReportResponse,
-    status_code=201,
-    summary="Record whether acting on a strategy improved outcome metrics",
-)
-async def report_strategy_effectiveness(
-    strategy_id: int,
-    body: FederationStrategyEffectivenessReportRequest,
-):
-    """Record whether acting on a strategy improved outcome metrics."""
-    try:
-        report = federation_service.record_strategy_effectiveness(strategy_id=strategy_id, report=body)
-    except ValueError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
-    return FederationStrategyEffectivenessReportResponse(**report)
-
-
-# ---------------------------------------------------------------------------
-# Federated Instance Aggregation (Spec 143)
-# ---------------------------------------------------------------------------
-
-@router.post(
-    "/federation/instances/{node_id}/aggregate",
-    response_model=FederatedAggregationResponse,
-    status_code=202,
-    summary="Submit partner instance aggregation payload for trust-gated merge",
-)
-async def post_federated_aggregation(node_id: str, body: FederatedAggregationRequest):
-    """Submit partner instance aggregation payload for trust-gated merge."""
-    if body.envelope.node_id != node_id:
-        raise HTTPException(status_code=422, detail="node_id mismatch between path and envelope")
-    
-    try:
-        result = federation_service.ingest_federated_aggregation(node_id, body.model_dump(mode="json"))
-    except PermissionError as exc:
-        raise HTTPException(status_code=403, detail=str(exc)) from exc
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
-        
-    if result.get("status") == "duplicate":
-        from fastapi.responses import JSONResponse
-        return JSONResponse(content=result, status_code=409)
-        
-    return result
-
-
 @router.get("/federation/aggregates", response_model=FederatedAggregationListResponse, summary="Return merged federated aggregation results")
 async def get_federated_aggregates(strategy_type: str | None = Query(None)):
     """Return merged federated aggregation results."""
@@ -452,22 +358,6 @@ async def list_substrate_canonicals() -> CanonicalShapesListResponse:
     federation_service._ensure_schema()
     with _udb.session() as session:
         return federation_substrate_service.local_canonicals(session)
-
-
-@router.get(
-    "/federation/substrate/canonicals/{name}/discover",
-    response_model=CanonicalDiscoverResponse,
-    summary="Lookup a single canonical on this instance — name + content_hash",
-)
-async def discover_substrate_canonical(name: str) -> CanonicalDiscoverResponse:
-    """Single-shape discovery — does this instance carry `name`?
-
-    Returns the content_hash even when not yet interned (the hash depends
-    on the declaration), so a peer can compare structural intent.
-    """
-    federation_service._ensure_schema()
-    with _udb.session() as session:
-        return federation_substrate_service.discover_local_canonical(session, name)
 
 
 @router.post(
@@ -1165,11 +1055,6 @@ async def subscribe_diagnostics(node_id: str):
     )
 
 
-# ---------------------------------------------------------------------------
-# Cross-instance identity recognition — recognize the same person on a peer
-# ---------------------------------------------------------------------------
-
-
 class IdentityRecognitionEnvelope(BaseModel):
     """A peer telling us: contributor X on my instance shares pubkey Y.
 
@@ -1183,6 +1068,24 @@ class IdentityRecognitionEnvelope(BaseModel):
     peer_instance_id: str
     peer_contributor_id: str
     public_key_hex: str
+
+
+@router.post("/federation/identity/recognize", summary="Receive a cross-instance identity envelope")
+async def recognize_identity(body: IdentityRecognitionEnvelope) -> dict:
+    """Record a peer's recognition envelope if the pubkey matches a local claim.
+
+    If no local contributor has claimed the shared pubkey, we record
+    nothing — we never speculate about who a peer's contributor is on
+    our side. When the pubkey matches, we link the peer's contributor
+    to ours as a cross-instance alias.
+    """
+    from app.services import cross_instance_identity_service
+
+    return cross_instance_identity_service.recognize_peer_identity(
+        peer_instance_id=body.peer_instance_id,
+        peer_contributor_id=body.peer_contributor_id,
+        public_key_hex=body.public_key_hex,
+    )
 
 
 class IdentityAlias(BaseModel):
@@ -1234,24 +1137,6 @@ async def get_identity_recognition_summary() -> IdentityRecognitionSummary:
         per_peer_counts=[
             IdentityPerPeerCount(**c) for c in summary["per_peer_counts"]
         ],
-    )
-
-
-@router.post("/federation/identity/recognize", summary="Receive a cross-instance identity envelope")
-async def recognize_identity(body: IdentityRecognitionEnvelope) -> dict:
-    """Record a peer's recognition envelope if the pubkey matches a local claim.
-
-    If no local contributor has claimed the shared pubkey, we record
-    nothing — we never speculate about who a peer's contributor is on
-    our side. When the pubkey matches, we link the peer's contributor
-    to ours as a cross-instance alias.
-    """
-    from app.services import cross_instance_identity_service
-
-    return cross_instance_identity_service.recognize_peer_identity(
-        peer_instance_id=body.peer_instance_id,
-        peer_contributor_id=body.peer_contributor_id,
-        public_key_hex=body.public_key_hex,
     )
 
 

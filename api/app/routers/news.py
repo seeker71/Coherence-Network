@@ -57,15 +57,6 @@ async def list_news_sources(active_only: bool = Query(False)):
     return {"count": len(sources), "sources": sources}
 
 
-@router.get("/news/sources/{source_id}", summary="Get a single news source by ID")
-async def get_news_source(source_id: str):
-    """Get a single news source by ID."""
-    source = news_ingestion_service.get_source(source_id)
-    if not source:
-        raise HTTPException(404, f"Source not found: {source_id}")
-    return source
-
-
 @router.post("/news/sources", status_code=201, summary="Add a new news source")
 async def add_news_source(body: NewsSourceCreate, _key: str = Depends(require_api_key)):
     """Add a new news source."""

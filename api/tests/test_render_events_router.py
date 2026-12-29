@@ -140,20 +140,6 @@ def test_render_event_zero_duration_yields_zero_pool(client):
     assert Decimal(body["cc_pool"]) == Decimal("0")
 
 
-def test_get_render_event_by_id(client):
-    _register_renderer(client)
-    created = _render(client).json()
-    event_id = created["id"]
-    response = client.get(f"/api/render-events/{event_id}")
-    assert response.status_code == 200
-    assert response.json()["id"] == event_id
-
-
-def test_get_render_event_404(client):
-    response = client.get("/api/render-events/00000000-0000-0000-0000-000000000000")
-    assert response.status_code == 404
-
-
 # ---------- GET /api/render-events/analytics/{asset_id} (R11) ----------
 
 

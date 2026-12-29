@@ -13,7 +13,6 @@ from app.routers.kernel_shared import (
     BaseModel,
     ConfigDict,
     Field,
-    HTTPException,
     Query,
     _parse_values,
     router,
@@ -131,70 +130,6 @@ async def nodeid_distance(
     )
     return NodeIdDistanceResponse(
         distance=distance,
-        a=[a_pkg, a_lvl, a_type, a_inst],
-        b=[b_pkg, b_lvl, b_type, b_inst],
-        runtime=runtime,
-    )
-
-
-# ---------------------------------------------------------------------------
-# Endpoint: /api/utils/nodeid_compatibility
-#
-# Pure computation: graded structural compatibility between two NodeIDs, 0..4
-# by how many of the four coordinates (package, level, type, instance) match.
-# Sibling of nodeid_distance — that measures L1 distance, this measures
-# coordinate agreement. It is the kernel of the substrate's view-through-
-# blueprint compatibility check: two NodeIDs sharing more coordinates are more
-# structurally interchangeable. Body transmuted to a Form recipe.
-# ---------------------------------------------------------------------------
-
-class NodeIdCompatibilityResponse(BaseModel):
-    """GET /api/utils/nodeid_compatibility response."""
-
-    model_config = ConfigDict(extra="forbid")
-    compatibility: Annotated[
-        int, Field(description="Coordinate-agreement score 0..4 between the two NodeIDs")
-    ]
-    a: Annotated[list[int], Field(description="NodeID a as [package, level, type, instance]")]
-    b: Annotated[list[int], Field(description="NodeID b as [package, level, type, instance]")]
-    runtime: Annotated[
-        str,
-        Field(description="Which kernel carrier computed the answer — 'inline' or 'subprocess'"),
-    ]
-
-
-@router.get(
-    "/nodeid_compatibility",
-    response_model=NodeIdCompatibilityResponse,
-    summary="Structural compatibility (0..4 coordinate agreement) between two NodeIDs (body runs as Form recipe)",
-    description=(
-        "Pure-computation endpoint, body transmuted to a Form recipe. "
-        "Returns how many of the four NodeID coordinates (package, level, "
-        "type, instance) two cells share — the cheapest structural-"
-        "interchangeability signal. fkwu executes the application Form recipe "
-        "through serve_via_kernel."
-    ),
-)
-async def nodeid_compatibility(
-    a_pkg: Annotated[int, Query(description="NodeID a — package")] = 1,
-    a_lvl: Annotated[int, Query(description="NodeID a — level")] = 5,
-    a_type: Annotated[int, Query(description="NodeID a — type_")] = 4,
-    a_inst: Annotated[int, Query(description="NodeID a — instance")] = 1,
-    b_pkg: Annotated[int, Query(description="NodeID b — package")] = 1,
-    b_lvl: Annotated[int, Query(description="NodeID b — level")] = 4,
-    b_type: Annotated[int, Query(description="NodeID b — type_")] = 4,
-    b_inst: Annotated[int, Query(description="NodeID b — instance")] = 7,
-) -> NodeIdCompatibilityResponse:
-    compatibility, runtime = serve_via_kernel(
-        "endpoint_nodeid_compatibility_demo.fk",
-        bindings={
-            "a_pkg": a_pkg, "a_lvl": a_lvl, "a_type": a_type, "a_inst": a_inst,
-            "b_pkg": b_pkg, "b_lvl": b_lvl, "b_type": b_type, "b_inst": b_inst,
-        },
-        parse=int,
-    )
-    return NodeIdCompatibilityResponse(
-        compatibility=compatibility,
         a=[a_pkg, a_lvl, a_type, a_inst],
         b=[b_pkg, b_lvl, b_type, b_inst],
         runtime=runtime,

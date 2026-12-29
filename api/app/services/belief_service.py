@@ -162,15 +162,12 @@ def cosine_alignment_score(
 ) -> float:
     """Pure worldview-cosine core: cosine similarity of two parallel float vectors.
 
-    The geometric scoring half of `_score_worldview_alignment`, extracted so it can
-    be served by the Form kernel (endpoint_worldview_alignment_demo.fk) and reused as
-    the `/api/utils/worldview_alignment` fallback without a BeliefProfile. The host
+    The geometric scoring half of `_score_worldview_alignment`. The host
     projects both worldview-axes dicts into PARALLEL float vectors in the fixed
     BeliefAxis order (the dict→vector projection + matched_axes naming + the
     empty-idea_axes guard stay in `_score_worldview_alignment`); this helper computes
     only the scalar cosine: dot(a, b) / (||a|| * ||b||), with a 0.5 zero-denom guard,
-    clamped to [0.0, 1.0]. `** 0.5` is the sqrt; the recipe calls fkwu `math_sqrt`
-    (IEEE-correct, bit-identical to `** 0.5` for these vectors).
+    clamped to [0.0, 1.0].
     """
     dot = 0.0
     norm_contributor = 0.0
@@ -215,9 +212,7 @@ def _score_worldview_alignment(
 def score_tag_match_lists(contributor_tags: List[str], idea_tags: List[str]) -> float:
     """Pure tag-resonance core: set-intersection size over contributor-tag count.
 
-    The computational half of `_score_tag_match`, extracted so it can be served
-    by the Form kernel (endpoint_tag_match_score_demo.fk) and reused as the
-    `/api/utils/tag_match_score` fallback without a BeliefProfile. The host
+    The computational half of `_score_tag_match`. It
     dedups both lists (`set()`); the empty-guard returns 0.5; the ratio is
     clamped to [0.0, 1.0]. Denominator is the deduped contributor-tag count.
     """

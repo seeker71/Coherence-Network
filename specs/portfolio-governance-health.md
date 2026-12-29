@@ -8,12 +8,8 @@ source:
     symbols: [compute_idea_metrics, compute_all_idea_metrics, collect_all_data]
   - file: api/app/services/idea_governance_views.py
     symbols: [compute_governance_health, list_showcase_ideas]
-  - file: api/app/services/coherence_service.py
-    symbols: [compute_coherence]
   - file: api/app/services/right_sizing_service.py
     symbols: [build_report, compute_granularity_signal, apply_suggestion]
-  - file: api/app/services/vitality_service.py
-    symbols: [compute_vitality]
   - file: api/app/services/cc_economics_service.py
     symbols: [supply, exchange_rate, stake, unstake, coherence_score]
   - file: api/app/services/distribution_engine.py
@@ -46,14 +42,10 @@ done_when:
   - 'file_exists("api/app/services/idea_governance_views.py")'
   - 'symbol_in_file("api/app/services/idea_governance_views.py", "compute_governance_health")'
   - 'symbol_in_file("api/app/services/idea_governance_views.py", "list_showcase_ideas")'
-  - 'file_exists("api/app/services/coherence_service.py")'
-  - 'symbol_in_file("api/app/services/coherence_service.py", "compute_coherence")'
   - 'file_exists("api/app/services/right_sizing_service.py")'
   - 'symbol_in_file("api/app/services/right_sizing_service.py", "build_report")'
   - 'symbol_in_file("api/app/services/right_sizing_service.py", "compute_granularity_signal")'
   - 'symbol_in_file("api/app/services/right_sizing_service.py", "apply_suggestion")'
-  - 'file_exists("api/app/services/vitality_service.py")'
-  - 'symbol_in_file("api/app/services/vitality_service.py", "compute_vitality")'
   - 'file_exists("api/app/services/cc_economics_service.py")'
   - 'symbol_in_file("api/app/services/cc_economics_service.py", "supply")'
   - 'symbol_in_file("api/app/services/cc_economics_service.py", "exchange_rate")'

@@ -103,27 +103,3 @@ def list_events(
         })
 
     return events
-
-
-def event_summary(
-    workspace_id: str,
-    days: int = 7,
-) -> dict[str, int]:
-    """Count events by type for a workspace within the last N days."""
-    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
-    cutoff_iso = cutoff.isoformat()
-
-    result = graph_service.list_nodes(type="activity", limit=500)
-    items = result.get("items", [])
-
-    counts: dict[str, int] = {}
-    for item in items:
-        if item.get("workspace_id") != workspace_id:
-            continue
-        created = item.get("created_at", "")
-        if isinstance(created, str) and created < cutoff_iso:
-            continue
-        et = item.get("event_type", "unknown")
-        counts[et] = counts.get(et, 0) + 1
-
-    return counts

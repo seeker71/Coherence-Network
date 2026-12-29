@@ -8,18 +8,14 @@ source:
     symbols: [middleware]
   - file: web/next.config.ts
     symbols: [nextConfig]
-  - file: api/app/models/translation.py
-    symbols: [TranslationLens, OntologyConceptRef, IdeaTranslationResponse, ConceptTranslationResponse]
   - file: api/app/models/lens_translation.py
     symbols: [WorldviewLensCreate, TranslationRegenerateBody]
   - file: api/app/services/translation_cache_service.py
     symbols: [EntityViewRecord, GlossaryEntryRecord, write_view, canonical_view, all_canonical_views, find_anchor, is_stale, list_history, glossary_for, upsert_glossary_entry]
   - file: api/app/services/translator_service.py
     symbols: [build_glossary_prompt, SUPPORTED_LOCALES, attune_from_anchor, load_view, set_backend]
-  - file: api/app/services/concept_translation_service.py
-    symbols: [translate_idea, translate_concept]
   - file: api/app/services/lens_translation_service.py
-    symbols: [build_idea_translation, build_lens_public_dict, list_translations_for_idea, get_roi_payload]
+    symbols: [build_idea_translation, build_lens_public_dict]
 # Evolution note (2026-05-24): translation surface evolved during
 # implementation. Model classes EntityView/GlossaryEntry are now
 # EntityViewRecord/GlossaryEntryRecord living in translation_cache_service
@@ -83,7 +79,6 @@ done_when:
   - 'symbol_in_file("web/middleware.ts", "middleware")'
   - 'file_exists("web/next.config.ts")'
   - 'symbol_in_file("web/next.config.ts", "nextConfig")'
-  - 'file_exists("api/app/models/translation.py")'
   - 'symbol_in_file("api/app/models/translation.py", "EntityView")'
   - 'symbol_in_file("api/app/models/translation.py", "GlossaryEntry")'
   - 'file_exists("api/app/models/lens_translation.py")'
@@ -101,8 +96,6 @@ done_when:
   - 'symbol_in_file("api/app/services/translator_service.py", "translate_markdown")'
   - 'symbol_in_file("api/app/services/translator_service.py", "build_glossary_prompt")'
   - 'symbol_in_file("api/app/services/translator_service.py", "SUPPORTED_LOCALES")'
-  - 'file_exists("api/app/services/concept_translation_service.py")'
-  - 'symbol_in_file("api/app/services/concept_translation_service.py", "translate_concept")'
   - 'symbol_in_file("api/app/services/concept_translation_service.py", "get_cached_translation")'
   - 'file_exists("api/app/services/lens_translation_service.py")'
   - 'symbol_in_file("api/app/services/lens_translation_service.py", "translate_via_lens")'

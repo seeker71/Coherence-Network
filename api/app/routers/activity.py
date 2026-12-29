@@ -10,7 +10,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Query
 
-from app.models.activity import ActivityFeedResponse, ActivitySummaryResponse
+from app.models.activity import ActivityFeedResponse
 from app.services import activity_service
 
 router = APIRouter()
@@ -48,25 +48,4 @@ async def list_activity(
         events=events,
         total=total,
         has_more=has_more,
-    )
-
-
-@router.get(
-    "/workspaces/{workspace_id}/activity/summary",
-    response_model=ActivitySummaryResponse,
-    summary="Get activity event counts by type for a workspace",
-)
-async def activity_summary(
-    workspace_id: str,
-    days: int = Query(7, ge=1, le=365),
-) -> ActivitySummaryResponse:
-    """Get activity event counts by type for a workspace."""
-    counts = activity_service.event_summary(
-        workspace_id=workspace_id,
-        days=days,
-    )
-    return ActivitySummaryResponse(
-        workspace_id=workspace_id,
-        event_counts=counts,
-        period_days=days,
     )

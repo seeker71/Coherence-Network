@@ -4,11 +4,10 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 228
+**Total files**: 214
 
 | File | Purpose |
 |---|---|
-| [accessible_ontology_service.py](accessible_ontology_service.py) | In-memory store for contributor-submitted ontology concepts (accessible ontology layer). |
 | [activity_service.py](activity_service.py) | Activity feed service — fire-and-forget event recording and workspace-scoped queries. |
 | [agent_execution_codex_service.py](agent_execution_codex_service.py) | Codex execution fallback helpers for agent task execution. |
 | [agent_execution_completion.py](agent_execution_completion.py) | Task completion helpers for agent execution flow. |
@@ -52,20 +51,16 @@
 | [breath_service.py](breath_service.py) | Breath Service — gas/water/ice phase distribution per idea. |
 | [capability_probe.py](capability_probe.py) | Auto-discover node executors, tools, hardware, and routed models. |
 | [cc_economics_service.py](cc_economics_service.py) | CC Economics Service — orchestrator for supply, exchange, and staking. |
-| [cc_fiat_bridge.py](cc_fiat_bridge.py) | CC Fiat Bridge — pure-logic pieces of the financial-integration spec. |
 | [cc_oracle_service.py](cc_oracle_service.py) | CC Oracle Service — cached exchange rate fetching with 5-minute TTL. |
 | [cc_staking_service.py](cc_staking_service.py) | CC Staking Service — create positions, unstake with cooldown tiers, attribution. |
 | [cc_treasury_service.py](cc_treasury_service.py) | CC Treasury Service — ledger, mint/burn, balance tracking, coherence invariant. |
 | [coherence_credit_service.py](coherence_credit_service.py) | Coherence Credit (CC) service — exchange rate loading and conversion functions. |
-| [coherence_service.py](coherence_service.py) | Coherence score computation — spec 020. |
 | [coherence_signal_depth_service.py](coherence_signal_depth_service.py) | Coherence signal depth — real-time computed coherence score. |
 | [collective_health_service.py](collective_health_service.py) | Collective health scoring for coherence, resonance, flow, and friction. |
 | [commit_evidence_registry_service.py](commit_evidence_registry_service.py) | DB-backed commit evidence registry and file import utilities. |
 | [commit_evidence_service.py](commit_evidence_service.py) | Persistence service for commit evidence records. |
-| [concept_auto_tagger.py](concept_auto_tagger.py) | Concept auto-tagger -- matches ideas against the Living Codex ontology. |
 | [concept_resonance_kernel.py](concept_resonance_kernel.py) | Concept Resonance Kernel (CRK) + Optimal Transport (OT-φ). |
 | [concept_service.py](concept_service.py) | Concept ontology service — graph DB is the single source of truth. |
-| [concept_translation_service.py](concept_translation_service.py) | Concept Translation Service — cross-view-synthesis from Living Codex. |
 | [concept_voice_service.py](concept_voice_service.py) | Concept voices — community write-back on the Living Collective KB. |
 | [config_service.py](config_service.py) | Unified configuration service backed only by JSON config files. |
 | [content_indexer_service.py](content_indexer_service.py) | Content indexer service — auto-link nodes to repo files. |
@@ -76,8 +71,6 @@
 | [contributor_identity_service.py](contributor_identity_service.py) | Which outside identities (GitHub, Ethereum, email, ...) belong to which contributor. |
 | [contributor_key_store.py](contributor_key_store.py) | Per-contributor API key store. |
 | [contributor_keys_service.py](contributor_keys_service.py) | Contributor key management — Ed25519 keypairs for verifiable identity. |
-| [contributor_profile_service.py](contributor_profile_service.py) | Contributor Profile Service — what the system knows about a contributor. |
-| [contributor_recognition_service.py](contributor_recognition_service.py) | _no top-of-file purpose_ |
 | [contributor_registration_service.py](contributor_registration_service.py) | Who may hold a key for a contributor name, and how a first key is given. |
 | [contributor_service.py](contributor_service.py) | Contributor service — thin helpers used by auth_keys and other non-router code. |
 | [creations_importer.py](creations_importer.py) | Auto-import creations from a presence's known URLs. |
@@ -94,17 +87,12 @@
 | [failure_taxonomy_service.py](failure_taxonomy_service.py) | Shared failure taxonomy for consistent bucketing and signatures. |
 | [fallback_witness_service.py](fallback_witness_service.py) | Fallback witness — honest record of when the body runs on reserve. |
 | [federation_peer_poll_service.py](federation_peer_poll_service.py) | federation_peer_poll_service — the federation's heartbeat. |
-| [federation_push_service.py](federation_push_service.py) | Client-side push logic for federation measurement summaries (Spec 131). |
 | [federation_service.py](federation_service.py) | Federation service: receive, validate, and integrate remote instance data. |
 | [federation_substrate_service.py](federation_substrate_service.py) | federation_substrate_service — freedom-preserving canonical exchange. |
 | [federation_value_flow_service.py](federation_value_flow_service.py) | federation_value_flow_service — freedom-preserving CC distribution across instances. |
 | [field_story_mcp_tools.py](field_story_mcp_tools.py) | MCP registry entries for published field stories. |
 | [field_story_service.py](field_story_service.py) | Published field-story artifacts and contribution hooks. |
-| [field_view_attribution_adjustment_service.py](field_view_attribution_adjustment_service.py) | Living append-only adjustments for field-story view attribution flow. |
-| [field_view_attribution_service.py](field_view_attribution_service.py) | Field story view attribution receipts and CC circulation rows. |
 | [form_kernel_bridge.py](form_kernel_bridge.py) | Form execution bridge — run recipes on the c-bootstrapped fkwu kernel. |
-| [frequency_editor.py](frequency_editor.py) | Frequency editor — finds and rewrites institutional-frequency phrases. |
-| [frequency_field.py](frequency_field.py) | Frequency field analysis — token and phrase level dissonance detection. |
 | [frequency_profile_service.py](frequency_profile_service.py) | Frequency profile service — dynamic, multi-view, multi-hop. |
 | [frequency_scoring.py](frequency_scoring.py) | Frequency scoring engine — measures how "alive" vs "institutional" text reads. |
 | [friction_entry_points_service.py](friction_entry_points_service.py) | Friction entry-point and category rollups. |
@@ -172,7 +160,6 @@
 | [page_lineage_service.py](page_lineage_service.py) | Public mapping of human web pages to idea ids (for ontology traversal). |
 | [peer_resonance_service.py](peer_resonance_service.py) | Peer resonance scoring shared by discovery and peer routes. |
 | [permanent_storage_service.py](permanent_storage_service.py) | Permanent storage service — Arweave + IPFS upload + integrity check (R3, R10). |
-| [persistence_contract_service.py](persistence_contract_service.py) | Global persistence contract checks for core domain data. |
 | [personal_feed_service.py](personal_feed_service.py) | Personal feed — the contributor's own corner of the organism. |
 | [pipeline_advance_service.py](pipeline_advance_service.py) | Pipeline auto-advance + auto-retry + smart escalation. |
 | [pipeline_policy_service.py](pipeline_policy_service.py) | Pipeline policy service — data-driven pipeline configuration. |
@@ -230,7 +217,6 @@
 | [views_health_service.py](views_health_service.py) | Views-tracing health service. |
 | [vision_content_service.py](vision_content_service.py) | Graph-backed page content for Living Collective vision surfaces. |
 | [visit_retention_service.py](visit_retention_service.py) | What visits leave behind is kept as long as request telemetry: a few days, then trimmed. |
-| [vitality_service.py](vitality_service.py) | Vitality service — living-system health metrics for a workspace. |
 | [wallet_service.py](wallet_service.py) | Wallet service — links contributor identities to on-chain addresses. |
 | [workspace_project_service.py](workspace_project_service.py) | Workspace Project service — CRUD for project grouping nodes and edges. |
 | [workspace_resolver.py](workspace_resolver.py) | WorkspaceResolver — the single swap point between co-located and truly isolated workspaces. |

@@ -3,10 +3,7 @@
 This is the universal API. Entity-specific routers (/api/ideas, /api/specs)
 are thin adapters that call graph_service with type filters.
 
-Spec 169 additions:
-  GET /api/graph/node-types  — canonical 10-type registry
-  GET /api/graph/edge-types  — canonical 7-type registry
-  GET /api/graph/proof       — aggregate proof the graph is the fractal data layer
+Spec 169 addition:
   GET /api/graph/nodes/{id}/neighbors — extended with lifecycle_state, rel_type, direction
 """
 
@@ -127,7 +124,7 @@ async def create_node(body: NodeCreate, request: Request):
             status_code=422,
             detail=(
                 f"node_type '{body.type}' is not a recognized node type. "
-                "See /api/graph/node-types for valid values."
+                f"Valid types: {', '.join(sorted(NODE_TYPE_SET))}."
             ),
         )
     # Validate lifecycle_state if provided
@@ -147,12 +144,6 @@ async def create_node(body: NodeCreate, request: Request):
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
-
-
-@router.get("/graph/stats", summary="Get graph-wide statistics")
-async def graph_stats():
-    """Get graph-wide statistics."""
-    return graph_service.get_stats(exclude_node_types=_DEDICATED_NODE_TYPES)
 
 
 @router.patch("/graph/nodes/{node_id}", summary="Update a node")
@@ -206,31 +197,6 @@ async def update_node(node_id: str, body: NodeUpdate, request: Request):
             )
 
     return result
-
-
-@router.get(
-    "/graph/nodes/{node_id}/revisions",
-    summary="List the audit-log revisions for a node — most recent first",
-)
-async def get_node_revisions(
-    node_id: str,
-    limit: int = Query(50, ge=1, le=500),
-    offset: int = Query(0, ge=0),
-):
-    """Return the per-node audit log produced by every successful PATCH
-    and create. Each row carries the full node snapshot at that
-    revision, the fields that changed, the source (`api`/`sync`/`web`),
-    and the author when known. Combined with the snapshot, this is the
-    rollback substrate: re-PATCH a node's properties with any past
-    revision's snapshot to restore that state."""
-    # Existence check so 404 is honest for a node that was never created
-    # (vs 200 with an empty list, which conflates "no edits yet" with
-    # "no such node"). Cheap — single primary-key lookup.
-    node = graph_service.get_node_unfiltered(node_id)
-    if not node:
-        raise HTTPException(status_code=404, detail=f"Node '{node_id}' not found")
-    _reject_dedicated_read(node)
-    return graph_service.list_node_revisions(node_id, limit=limit, offset=offset)
 
 
 @router.delete("/graph/nodes/{node_id}", summary="Delete a node and all its edges")
@@ -357,82 +323,7 @@ async def get_neighbors(
     )
 
 
-@router.get("/graph/nodes/{node_id}/subgraph", summary="Get a subgraph centered on a node")
-async def get_subgraph(
-    node_id: str,
-    depth: int = Query(default=1, ge=1, le=5),
-    edge_types: str | None = None,
-):
-    """Get a subgraph centered on a node."""
-    _reject_dedicated_identity(node_id)
-    resolved = graph_service.resolve_node_identity(node_id)
-    if resolved:
-        _reject_dedicated_read(resolved)
-    types = edge_types.split(",") if edge_types else None
-    return graph_service.get_subgraph(
-        resolved["id"] if resolved else node_id,
-        depth=depth,
-        edge_types=types,
-        exclude_node_types=_DEDICATED_NODE_TYPES,
-    )
-
-
-@router.get("/graph/path", summary="Find shortest path between two nodes")
-async def find_path(
-    from_id: str = Query(...),
-    to_id: str = Query(...),
-    max_depth: int = Query(default=5, ge=1, le=10),
-):
-    """Find shortest path between two nodes."""
-    _reject_dedicated_identity(from_id)
-    _reject_dedicated_identity(to_id)
-    resolved_from = graph_service.resolve_node_identity(from_id)
-    resolved_to = graph_service.resolve_node_identity(to_id)
-    if resolved_from:
-        _reject_dedicated_read(resolved_from)
-    if resolved_to:
-        _reject_dedicated_read(resolved_to)
-    path = graph_service.get_path(
-        resolved_from["id"] if resolved_from else from_id,
-        resolved_to["id"] if resolved_to else to_id,
-        max_depth=max_depth,
-        exclude_node_types=_DEDICATED_NODE_TYPES,
-    )
-    if path is None:
-        return {"path": None, "message": f"No path found within {max_depth} hops"}
-    return {"path": path, "length": len(path)}
-
-
 # ── Spec 169: Registry + Proof endpoints ────────────────────────────
-
-
-@router.get("/graph/node-types", summary="Return the canonical 10-type node registry (Spec 169)")
-async def get_node_types():
-    """Return the canonical 10-type node registry (Spec 169).
-
-    Lists all valid node_type values, their descriptions, default lifecycle states,
-    and payload schemas.
-    """
-    return graph_service.get_node_type_registry()
-
-
-@router.get("/graph/edge-types", summary="Return the canonical 7-type edge registry (Spec 169)")
-async def get_edge_types():
-    """Return the canonical 7-type edge registry (Spec 169).
-
-    Lists all valid edge_type values, their semantics, symmetry, and examples.
-    """
-    return graph_service.get_edge_type_registry()
-
-
-@router.get("/graph/proof", summary="Return aggregate proof that the graph is the fractal data layer (Spec 169)")
-async def get_graph_proof():
-    """Return aggregate proof that the graph is the fractal data layer (Spec 169).
-
-    Returns node/edge counts by type, lifecycle distribution, graph density,
-    coverage metrics, and last-edge timestamp. Returns 200 even on empty graph.
-    """
-    return graph_service.get_proof(exclude_node_types=_DEDICATED_NODE_TYPES)
 
 
 # ── Frequency profile endpoints (universal — any entity) ─────────────
@@ -478,25 +369,6 @@ async def get_entity_profile(entity_id: str):
     }
 
 
-@router.get("/profile/{entity_id}/verify", summary="Verify a profile hash")
-async def verify_entity_profile(entity_id: str, expected_hash: str = Query(..., alias="hash")):
-    """Recompute a profile from graph data and verify it matches the expected hash.
-
-    No auth required. This is the public verification endpoint for profiles.
-    """
-    _reject_dedicated_identity(entity_id)
-    from app.services import frequency_profile_service
-    resolved_entity_id = frequency_profile_service.resolve_entity_id(entity_id)
-    frequency_profile_service.invalidate(resolved_entity_id)
-    actual_hash = frequency_profile_service.profile_hash(resolved_entity_id)
-    return {
-        "entity_id": resolved_entity_id,
-        "expected_hash": expected_hash,
-        "actual_hash": actual_hash,
-        "valid": expected_hash == actual_hash,
-    }
-
-
 @router.post("/resonance", summary="Compute resonance between any two entities")
 async def compute_resonance(body: dict):
     """Multi-view resonance between two entities' frequency profiles.
@@ -511,36 +383,6 @@ async def compute_resonance(body: dict):
     _reject_dedicated_identity(b_id)
     score = frequency_profile_service.resonance(a_id, b_id)
     return {"a": a_id, "b": b_id, "resonance": round(score, 4)}
-
-
-@router.post("/profile/{entity_id}/sign", summary="Cryptographically sign an entity's frequency profile")
-async def sign_entity_profile(entity_id: str):
-    """Ed25519 sign the current frequency profile of any entity.
-
-    Returns: profile hash, signature, public key, timestamp.
-    Anyone can verify: recompute the profile hash, check the signature
-    against the public key. Proves "this entity had this profile at this time."
-    """
-    _reject_dedicated_identity(entity_id)
-    from app.services import frequency_profile_service
-    resolved_entity_id = frequency_profile_service.resolve_entity_id(entity_id)
-    views = frequency_profile_service.get_profile(resolved_entity_id)
-    if not any(views.values()):
-        raise HTTPException(status_code=404, detail=f"Entity '{entity_id}' not found")
-    return frequency_profile_service.sign_profile(resolved_entity_id)
-
-
-@router.get("/profile/{entity_id}/resonant", summary="Find entities that resonate with this one")
-async def find_resonant(entity_id: str, top: int = Query(10, ge=1, le=50)):
-    """Find the most resonant entities to a given entity.
-
-    Searches the living-collective concept space by default. Fuses
-    structural + categorical + semantic views via inverse-variance weights.
-    """
-    _reject_dedicated_identity(entity_id)
-    from app.services import frequency_profile_service
-    resolved_entity_id = frequency_profile_service.resolve_entity_id(entity_id)
-    return frequency_profile_service.find_resonant(resolved_entity_id, top_n=top)
 
 
 # ── Contributor identity endpoints ────────────────────────────────────

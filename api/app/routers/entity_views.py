@@ -132,30 +132,3 @@ async def list_views(entity_type: str, entity_id: str):
             for v in views
         ],
     }
-
-
-@router.get("/views/{entity_type}/{entity_id}/history", summary="View history for (entity, lang) — canonical + superseded")
-async def list_view_history(entity_type: str, entity_id: str, lang: str = Query(..., description="Target locale")):
-    _check_entity_type(entity_type)
-    if not translator_service.is_supported(lang):
-        raise HTTPException(status_code=400, detail=f"Unsupported locale '{lang}'")
-    rows = translation_cache.list_history(entity_type, entity_id, lang)
-    return {
-        "entity_type": entity_type,
-        "entity_id": entity_id,
-        "lang": lang,
-        "views": [
-            {
-                "id": r.id,
-                "status": r.status,
-                "author_type": r.author_type,
-                "author_id": r.author_id,
-                "content_hash": r.content_hash,
-                "translated_from_lang": r.translated_from_lang,
-                "translated_from_hash": r.translated_from_hash,
-                "updated_at": r.updated_at.isoformat() if r.updated_at else None,
-                "notes": r.notes,
-            }
-            for r in rows
-        ],
-    }

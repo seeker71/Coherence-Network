@@ -38,16 +38,21 @@ from app.models.idea import (
     SlugUpdateResponse,
     StageSetRequest,
 )
-from app.models.translation import IdeaTranslationResponse
-from app.models.translation import TranslationLens
-from app.services import agent_service, concept_translation_service, contributor_identity_service, idea_service, idea_selection_ab_service, inventory_service, stake_compute_service, translate_service
+from app.services import (
+    agent_service,
+    contributor_identity_service,
+    idea_service,
+    idea_selection_ab_service,
+    inventory_service,
+    stake_compute_service,
+    translate_service,
+)
 from app.services.workspace_scoped_validation import (
     IdeaCreateValidationContext,
     ValidationError as WorkspaceValidationError,
     validate_idea_create,
 )
 from app.services import lens_translation_service
-from app.services.translate_service import TranslateLens
 from app.models.lens_translation import TranslationRegenerateBody
 
 router = APIRouter()
@@ -118,19 +123,6 @@ async def list_idea_cards(
                 "value_gap": n.get("value_gap", 0),
             })
         return {"items": items, "total": result.get("total", len(items)), "cursor": None}
-
-
-@router.get("/ideas/cards/changes", summary="List Idea Card Changes")
-async def list_idea_card_changes(
-    since_token: str | None = Query(default=None),
-    include_internal_ideas: bool = Query(True),
-    runtime_window_seconds: int = Query(86400, ge=60, le=2592000),
-) -> dict:
-    return inventory_service.build_idea_cards_changes(
-        since_token=since_token,
-        include_internal_ideas=include_internal_ideas,
-        runtime_window_seconds=runtime_window_seconds,
-    )
 
 
 @router.get("/ideas/health", response_model=GovernanceHealth, summary="Portfolio governance effectiveness snapshot (spec 126)")
@@ -210,43 +202,6 @@ async def get_idea_concept_resonance(
     return result
 
 
-@router.get("/ideas/{idea_id}/translate", response_model=IdeaTranslationResponse, summary="Reframe an idea through a worldview using the ontology graph and resonance edges")
-async def translate_idea_view(
-    idea_id: str,
-    view: TranslationLens = Query(..., description="Worldview lens (conceptual framing, not MT)."),
-) -> IdeaTranslationResponse:
-    """Reframe an idea through a worldview using the ontology graph and resonance edges."""
-    idea = idea_service.get_idea(idea_id)
-    if idea is None:
-        raise HTTPException(status_code=404, detail="Idea not found")
-
-    tags: list[str] = []
-    if hasattr(idea, "tags") and idea.tags:
-        tags = list(idea.tags)
-    elif hasattr(idea, "idea") and hasattr(idea.idea, "tags") and idea.idea.tags:
-        tags = list(idea.idea.tags)
-
-    desc = ""
-    if hasattr(idea, "description"):
-        desc = idea.description or ""
-    elif hasattr(idea, "idea") and hasattr(idea.idea, "description"):
-        desc = idea.idea.description or ""
-
-    name = ""
-    if hasattr(idea, "name"):
-        name = idea.name or idea_id
-    elif hasattr(idea, "idea") and hasattr(idea.idea, "name"):
-        name = idea.idea.name or idea_id
-
-    return concept_translation_service.translate_idea(
-        idea_id=idea_id,
-        idea_name=name,
-        idea_description=desc,
-        idea_tags=tags,
-        view=view.value,
-    )
-
-
 @router.get("/ideas/selection-ab/stats", summary="Get Selection Ab Stats")
 async def get_selection_ab_stats() -> dict:
     return idea_selection_ab_service.get_comparison()
@@ -288,12 +243,6 @@ async def count_ideas() -> IdeaCountResponse:
 async def get_progress_dashboard() -> ProgressDashboard:
     """Per-stage idea counts and completion percentage (spec 138)."""
     return idea_service.compute_progress_dashboard()
-
-
-@router.get("/ideas/portfolio-summary", summary="Summary of curated super-ideas with spec counts, pillar grouping, and red/yellow/green he…")
-async def get_portfolio_summary() -> dict:
-    """Summary of curated super-ideas with spec counts, pillar grouping, and red/yellow/green health."""
-    return idea_service.get_portfolio_summary()
 
 
 @router.post("/ideas/{idea_id}/advance", response_model=IdeaWithScore, summary="Advance an idea to the next sequential stage (spec 138)")
@@ -443,15 +392,6 @@ async def put_idea_tags(idea_id: str, body: IdeaTagUpdateRequest) -> IdeaTagUpda
     return result
 
 
-@router.get("/ideas/{idea_id}/translations", summary="All worldview translations for an idea (spec-181 batch)")
-async def list_idea_translations_all(idea_id: str) -> dict:
-    """All worldview translations for an idea (spec-181 batch)."""
-    out = lens_translation_service.list_translations_for_idea(idea_id)
-    if out is None:
-        raise HTTPException(status_code=404, detail="Idea not found")
-    return out
-
-
 @router.get("/ideas/{idea_id}/translations/{lens_id}", summary="Single lens translation with optional belief resonance (spec-181)")
 async def get_idea_translation_spec181(
     idea_id: str,
@@ -493,47 +433,6 @@ async def post_idea_translation_regenerate(
     return result
 
 
-@router.get("/ideas/{idea_id}/translate", summary="Translate an idea's conceptual framing through a worldview lens")
-async def translate_idea_view(
-    idea_id: str,
-    view: TranslateLens = Query(..., description="Target worldview lens"),
-) -> dict:
-    """Translate an idea's conceptual framing through a worldview lens.
-
-    Not machine translation of language — translation of conceptual framework.
-    Uses ontology concept graph and resonance edges to generate framing.
-    """
-    idea = idea_service.get_idea(idea_id)
-    if idea is None:
-        raise HTTPException(status_code=404, detail="Idea not found")
-
-    tags: list[str] = []
-    if hasattr(idea, "tags") and idea.tags:
-        tags = list(idea.tags)
-    elif hasattr(idea, "idea") and hasattr(idea.idea, "tags") and idea.idea.tags:
-        tags = list(idea.idea.tags)
-
-    desc = ""
-    if hasattr(idea, "description"):
-        desc = idea.description or ""
-    elif hasattr(idea, "idea") and hasattr(idea.idea, "description"):
-        desc = idea.idea.description or ""
-
-    name = ""
-    if hasattr(idea, "name"):
-        name = idea.name or idea_id
-    elif hasattr(idea, "idea") and hasattr(idea.idea, "name"):
-        name = idea.idea.name or idea_id
-
-    return translate_service.translate_idea(
-        idea_id=idea_id,
-        idea_name=name,
-        idea_description=desc,
-        idea_tags=tags,
-        view=view.value,
-    )
-
-
 @router.get("/ideas/{idea_id}/children", response_model=list[IdeaWithScore], summary="Return all child ideas whose parent_idea_id equals {idea_id}")
 def list_idea_children(idea_id: str) -> list[IdeaWithScore]:
     """Return all child ideas whose parent_idea_id equals {idea_id}.
@@ -554,37 +453,6 @@ async def list_idea_specs(idea_id: str) -> list[dict]:
         raise HTTPException(status_code=404, detail="Idea not found")
     specs = spec_registry_service.list_specs_for_idea(idea_id)
     return [s.model_dump(mode="json") for s in specs]
-
-
-@router.get("/ideas/{idea_id}/lifecycle", summary="Return lifecycle closure state and blockers for an idea")
-async def get_idea_lifecycle(idea_id: str) -> dict:
-    """Return lifecycle closure state and blockers for an idea."""
-    result = idea_service.get_idea_lifecycle(idea_id)
-    if result is None:
-        raise HTTPException(status_code=404, detail="Idea not found")
-    return result
-
-
-@router.get("/ideas/{idea_id}/rollup", response_model=RollupProgress, summary="Return rollup progress for a super-idea: children validated / total children (R4)")
-@traces_to(spec="super-idea-rollup-criteria", idea="idea-realization-engine", description="Rollup progress for a super-idea")
-async def get_idea_rollup(idea_id: str) -> RollupProgress:
-    """Return rollup progress for a super-idea: children validated / total children (R4)."""
-    progress = idea_service.get_rollup_progress(idea_id)
-    if progress is None:
-        raise HTTPException(status_code=404, detail="Idea not found")
-    return progress
-
-
-@router.post("/ideas/{idea_id}/validate-rollup", response_model=RollupProgress, summary="Check rollup criteria for a super-idea and auto-update manifestation_status (R2, R3)")
-@traces_to(spec="super-idea-rollup-criteria", idea="idea-realization-engine", description="Validate super-idea rollup criteria and auto-update status")
-async def validate_super_idea_rollup(idea_id: str, _key: str = Depends(require_api_key)) -> RollupProgress:
-    """Check rollup criteria for a super-idea and auto-update manifestation_status (R2, R3)."""
-    progress, error = idea_service.validate_super_idea(idea_id)
-    if error == "not_found":
-        raise HTTPException(status_code=404, detail="Idea not found")
-    if error == "not_super":
-        raise HTTPException(status_code=422, detail="Idea is not a super-idea; rollup validation only applies to super-ideas")
-    return progress
 
 
 @router.get("/ideas/breath-overview", summary="Portfolio breath overview — gas/water/ice phase distribution for all curated super-ideas")

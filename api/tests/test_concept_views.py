@@ -320,32 +320,3 @@ async def test_view_upsert_requires_translation_origin_metadata():
             },
         )
         assert r.status_code == 400
-
-
-@pytest.mark.asyncio
-async def test_history_preserves_superseded_views():
-    async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE) as c:
-        cid = await _create_concept(c)
-        await _post_view(
-            c, cid,
-            lang="en",
-            content_title="v1 title",
-            content_description="v1 desc",
-            content_markdown="v1 body",
-            author_type="original_human",
-        )
-        await _post_view(
-            c, cid,
-            lang="en",
-            content_title="v2 title",
-            content_description="v2 desc",
-            content_markdown="v2 body",
-            author_type="original_human",
-        )
-        r = await c.get(f"/api/concepts/{cid}/views/en/history")
-        views = r.json()["views"]
-        assert len(views) == 2
-        statuses = [v["status"] for v in views]
-        # newest-first ordering — the v2 canonical, v1 superseded
-        assert statuses[0] == "canonical"
-        assert statuses[1] == "superseded"

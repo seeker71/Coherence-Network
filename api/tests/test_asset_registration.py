@@ -1,4 +1,4 @@
-"""Tests for POST /api/assets/register and GET /api/assets/{id}/registration.
+"""Tests for POST /api/assets/register.
 
 Covers spec R1 — MIME-aware asset registration with content provenance
 and concept tags.
@@ -84,23 +84,6 @@ def test_register_asset_rejects_missing_required_fields(client):
     del payload["content_hash"]
     response = client.post("/api/assets/register", json=payload)
     assert response.status_code == 422
-
-
-def test_get_registration_roundtrip(client):
-    created = client.post("/api/assets/register", json=_valid_payload()).json()
-    asset_id = created["id"]
-    response = client.get(f"/api/assets/{asset_id}/registration")
-    assert response.status_code == 200
-    fetched = response.json()
-    assert fetched["id"] == asset_id
-    assert fetched["type"] == "model/gltf+json"
-    assert fetched["content_hash"] == "sha256:abc123"
-    assert len(fetched["concept_tags"]) == 2
-
-
-def test_get_registration_404_for_missing(client):
-    response = client.get("/api/assets/nonexistent/registration")
-    assert response.status_code == 404
 
 
 def test_register_accepts_mime_without_storage_refs(client):

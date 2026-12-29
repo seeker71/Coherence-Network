@@ -5,7 +5,6 @@ source:
   - file: api/app/services/translation_cache_service.py
     symbols: [list_history]
   - file: api/app/routers/concepts.py
-    symbols: [list_view_history]
   - file: api/app/services/form_kernel_bridge.py
     symbols: [serve_via_kernel]
   - file: form/form/form-kernel-ts/seedbank/python-adapter/examples/view_history_order.fk

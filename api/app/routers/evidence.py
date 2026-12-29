@@ -4,7 +4,6 @@ Endpoints:
   POST /api/evidence                          - Submit evidence for an asset
   GET  /api/evidence?asset_id=...             - List submissions, optionally per asset
   POST /api/evidence/{evidence_id}/verify     - Run 2-of-3 factor verification
-  GET  /api/evidence/{evidence_id}            - Fetch one submission
   GET  /api/evidence/asset/{asset_id}         - Per-asset composite view (submissions + verifications + applicable multiplier)
 
 See specs/story-protocol-integration.md (R9). The two handler names
@@ -84,21 +83,6 @@ async def verify_evidence(evidence_id: UUID) -> EvidenceVerification:
             detail=f"evidence '{evidence_id}' not found",
         )
     return result
-
-
-@router.get(
-    "/{evidence_id}",
-    response_model=ImplementationEvidence,
-    summary="Fetch an evidence submission",
-)
-async def get_evidence(evidence_id: UUID) -> ImplementationEvidence:
-    record = evidence_service.get_evidence(evidence_id)
-    if record is None:
-        raise HTTPException(
-            status_code=404,
-            detail=f"evidence '{evidence_id}' not found",
-        )
-    return record
 
 
 @router.get(

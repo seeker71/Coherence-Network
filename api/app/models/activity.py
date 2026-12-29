@@ -39,9 +39,3 @@ class ActivityFeedResponse(BaseModel):
     events: list[ActivityEvent]
     total: int
     has_more: bool
-
-
-class ActivitySummaryResponse(BaseModel):
-    workspace_id: str
-    event_counts: dict[str, int]
-    period_days: int

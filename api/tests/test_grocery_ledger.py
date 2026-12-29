@@ -2800,21 +2800,11 @@ def test_generic_graph_access_cannot_bypass_grocery_privacy_or_reconciliation(
     )
     deleted = client.delete(f"/api/graph/nodes/{spend_id}")
     # generic graph reads (/api/graph/nodes, /api/graph/nodes/{id}) are served by the native host; its privacy is its own claim
-    revisions = client.get(f"/api/graph/nodes/{spend_id}/revisions")
     generic = client.get("/api/graph/nodes?limit=500")
     edges = client.get(f"/api/graph/nodes/{spend_id}/edges")
     neighbors = client.get(f"/api/graph/nodes/{spend_id}/neighbors")
-    subgraph = client.get(f"/api/graph/nodes/{spend_id}/subgraph")
-    private_path = client.get(
-        f"/api/graph/path?from_id={spend_id}&to_id={other_id}&max_depth=2"
-    )
     count = client.get("/api/graph/nodes/count?type=grocery_spend")
-    stats = client.get("/api/graph/stats")
-    proof = client.get("/api/graph/proof")
     profile = client.get(f"/api/profile/{spend_id}")
-    verify = client.get(f"/api/profile/{spend_id}/verify?hash=not-a-real-hash")
-    sign = client.post(f"/api/profile/{spend_id}/sign")
-    resonant = client.get(f"/api/profile/{spend_id}/resonant")
     resonance = client.post("/api/resonance", json={"a": spend_id, "b": other_id})
     edge_create = client.post(
         "/api/edges",
@@ -2828,124 +2818,21 @@ def test_generic_graph_access_cannot_bypass_grocery_privacy_or_reconciliation(
             "name": "Attempted duplicate",
         },
     )
-    meeting_capture = client.post(
-        "/api/meetings/captures",
-        json={
-            "meeting_id": spend_id,
-            "title": "Attempted private overwrite",
-            "participants": [
-                {"id": public_id, "name": "Boundary witness", "kind": "person"}
-            ],
-            "concept_resonances": [
-                {
-                    "participant_id": public_id,
-                    "concept_id": "concept-grocery-private-guard",
-                    "concept_part_id": "guard",
-                    "resonance": "boundary",
-                    "strength": 1.0,
-                }
-            ],
-        },
-    )
-    private_concept_capture = client.post(
-        "/api/meetings/captures",
-        json={
-            "meeting_id": "meeting:grocery-private-concept-guard",
-            "title": "Attempted private concept edge",
-            "participants": [
-                {"id": public_id, "name": "Boundary witness", "kind": "person"}
-            ],
-            "concept_resonances": [
-                {
-                    "participant_id": public_id,
-                    "concept_id": spend_id,
-                    "concept_part_id": "guard",
-                    "resonance": "boundary",
-                    "strength": 1.0,
-                }
-            ],
-        },
-    )
-    private_participant_capture = client.post(
-        "/api/meetings/captures",
-        json={
-            "meeting_id": "meeting:grocery-private-participant-guard",
-            "title": "Attempted private participant overwrite",
-            "participants": [
-                {"id": spend_id, "name": "Attempted rename", "kind": "person"}
-            ],
-            "concept_resonances": [
-                {
-                    "participant_id": spend_id,
-                    "concept_id": "concept-grocery-private-guard",
-                    "concept_part_id": "guard",
-                    "resonance": "boundary",
-                    "strength": 1.0,
-                }
-            ],
-        },
-    )
-    forged_meeting_id = "meeting:grocery-private-read-guard"
-    grocery.graph_service.create_node(
-        id=forged_meeting_id,
-        type="event",
-        name="Forged public meeting",
-        properties={
-            "meeting_capture": True,
-            "participants": [
-                {"id": spend_id, "name": "Forged participant", "kind": "person"}
-            ],
-            "concept_resonances": [
-                {
-                    "participant_id": spend_id,
-                    "concept_id": spend_id,
-                    "concept_part_id": "forged",
-                    "concept_part_node_id": spend_id,
-                    "concept_part_label": "Forged part",
-                    "resonance": "forged",
-                    "strength": 1.0,
-                }
-            ],
-        },
-    )
-    forged_recall = client.get(
-        "/api/meetings/resonance", params={"meeting_id": forged_meeting_id}
-    )
     edge_patch = client.patch(f"/api/edges/{edge_id}", json={"strength": 0.4})
     edge_delete = client.delete(f"/api/edges/{edge_id}")
     graph_edge_delete = client.delete(f"/api/graph/edges/{edge_id}")
     assert patched.status_code == 403
     assert deleted.status_code == 403
-    assert revisions.status_code == 403
     assert edges.status_code == 403
     assert neighbors.status_code == 403
-    assert subgraph.status_code == 403
-    assert private_path.status_code == 403
     assert count.status_code == 403
     assert profile.status_code == 403
-    assert verify.status_code == 403
-    assert sign.status_code == 403
-    assert resonant.status_code == 403
     assert resonance.status_code == 403
     assert edge_create.status_code == 404
     assert duplicate_create.status_code == 422
     assert duplicate_create.json() == {
         "detail": "node id is owned by a dedicated private service"
     }
-    assert meeting_capture.status_code == 400
-    assert meeting_capture.json() == {
-        "detail": "node id is owned by a dedicated private service"
-    }
-    assert private_concept_capture.status_code == 400
-    assert private_concept_capture.json() == {
-        "detail": "edge endpoint is owned by a dedicated private service"
-    }
-    assert private_participant_capture.status_code == 400
-    assert private_participant_capture.json() == {
-        "detail": "node id is owned by a dedicated private service"
-    }
-    assert forged_recall.status_code == 200
-    assert forged_recall.json()["items"] == []
     assert edge_patch.status_code == 404
     assert edge_delete.status_code == 404
     assert graph_edge_delete.status_code == 404
@@ -2954,8 +2841,6 @@ def test_generic_graph_access_cannot_bypass_grocery_privacy_or_reconciliation(
         edge_id, exclude_node_types=None
     ) is not None
     assert spend_id not in {node["id"] for node in generic.json()["items"]}
-    assert "grocery_spend" not in stats.json()["nodes_by_type"]
-    assert "grocery_spend" not in proof.json()["nodes_by_type"]
     assert grocery.graph_service.get_node(spend_id) is None
     assert grocery.graph_service.get_node_unfiltered(spend_id) is not None
     with pytest.raises(ValueError, match="dedicated private service"):
@@ -3017,14 +2902,9 @@ def test_generic_graph_traversals_prune_private_grocery_cells(client, monkeypatc
 
     public_edges = client.get(f"/api/graph/nodes/{public_id}/edges")
     public_neighbors = client.get(f"/api/graph/nodes/{public_id}/neighbors")
-    public_subgraph = client.get(f"/api/graph/nodes/{public_id}/subgraph?depth=2")
-    path = client.get(
-        f"/api/graph/path?from_id={public_id}&to_id={other_id}&max_depth=2"
-    )
     edges = client.get("/api/edges?limit=500")
     edge = client.get(f"/api/edges/{edge_id}")
     public_entity_edges = client.get(f"/api/entities/{public_id}/edges")
-    public_entity_neighbors = client.get(f"/api/entities/{public_id}/neighbors")
     public_profile = client.get(f"/api/profile/{public_id}")
     concept_edges = client.get(f"/api/concepts/{concept_id}/edges")
     contributions = client.get("/api/contributions")
@@ -3032,19 +2912,12 @@ def test_generic_graph_traversals_prune_private_grocery_cells(client, monkeypatc
 
     assert public_edges.json() == []
     assert public_neighbors.json() == []
-    assert spend_id not in {node["id"] for node in public_subgraph.json()["nodes"]}
-    assert all(
-        spend_id not in (edge["from_id"], edge["to_id"])
-        for edge in public_subgraph.json()["edges"]
-    )
-    assert path.json()["path"] is None
     assert all(
         spend_id not in (item["from_id"], item["to_id"])
         for item in edges.json()["items"]
     )
     assert edge.status_code == 404
     assert public_entity_edges.json()["items"] == []
-    assert public_entity_neighbors.json()["neighbors"] == []
     assert public_profile.status_code == 200
     assert concept_edges.status_code == 200
     assert concept_edges.json() == []

@@ -122,20 +122,6 @@ def test_list_for_asset_with_no_verified_returns_multiplier_one(client):
     assert Decimal(view["cc_multiplier_applicable"]) == Decimal("1")
 
 
-def test_get_evidence_by_id_roundtrip(client):
-    submission = client.post("/api/evidence", json=_payload()).json()
-    response = client.get(f"/api/evidence/{submission['id']}")
-    assert response.status_code == 200
-    assert response.json()["id"] == submission["id"]
-
-
-def test_get_evidence_404(client):
-    response = client.get(
-        "/api/evidence/00000000-0000-0000-0000-000000000000"
-    )
-    assert response.status_code == 404
-
-
 def test_submit_rejects_missing_asset_id(client):
     payload = _payload()
     del payload["asset_id"]

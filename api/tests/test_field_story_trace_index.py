@@ -244,9 +244,7 @@ def test_source_crypto_trace_registers_hash_roots_for_dynamic_access():
 
 
 def test_organism_influence_cc_computes_top_influencers_from_trace_and_agent_time():
-    response = client.get("/api/field-stories/urs-field-story/organism-influence-cc?limit=80&cc_pool=1000")
-    assert response.status_code == 200, response.text
-    body = response.json()
+    body = TOOL_MAP["get_organism_influence_cc"]["handler"]({"slug": "urs-field-story", "limit": 80, "cc_pool": 1000})
 
     assert body["schema_version"] == "organism-influence-cc/v1"
     assert body["policy_id"] == "organism-influence-cc:v1"
@@ -279,9 +277,7 @@ def test_influence_teaching_translator_links_lessons_to_frequency_shape_and_cc()
     assert artifact["schema_version"] == "influence-teaching-translator/v1"
     assert len(artifact["rows"]) >= 35
 
-    response = client.get("/api/field-stories/urs-field-story/influence-teaching-translator?limit=80")
-    assert response.status_code == 200, response.text
-    body = response.json()
+    body = TOOL_MAP["get_influence_teaching_translator"]["handler"]({"slug": "urs-field-story", "limit": 80})
     assert body["schema_version"] == "influence-teaching-translator/v1"
     assert body["source_crypto_root"] == _source_crypto_root()
     assert body["totals"]["joined_cc_rows"] >= 25
@@ -342,118 +338,6 @@ def test_influence_teaching_translator_links_lessons_to_frequency_shape_and_cc()
     mcp_result = TOOL_MAP["get_influence_teaching_translator"]["handler"]({"slug": "urs-field-story", "limit": 3})
     assert mcp_result["rows"][0]["name"] == "Frontiers Saga"
     assert mcp_result["rows"][0]["current_cc"] > 40
-
-
-def test_field_story_view_attribution_records_compact_receipt_and_cc_flow():
-    response = client.post(
-        "/api/field-stories/urs-field-story/view-attribution",
-        json={
-            "surface": "/field/urs",
-            "presence_id": "concept:lc-network",
-            "target_selector": "significant-work",
-            "target_value": "Spellmonger",
-            "session_hash": "anon:test-session-field-view-flow",
-            "viewer_contributor_id": "viewer:test-field-view-flow",
-            "cc_amount": 1.0,
-        },
-    )
-    assert response.status_code == 201, response.text
-    body = response.json()
-
-    receipt = body["receipt"]
-    assert receipt["event_hash"].startswith("sha256:")
-    assert receipt["presence"] == "concept:lc-network"
-    assert receipt["target_id"] == "significant-work:spellmonger-universe-45f3b507"
-    assert receipt["creator"] == "creator:Terry Mancour"
-    assert receipt["root"] == _source_crypto_root()
-    assert body["storage_shape"]["receipt_bytes"] < 900
-    assert body["storage_shape"]["flow_rows"] == 6
-    assert sum(row["amount_cc"] for row in body["flows"]) == 1.0
-
-    fetched = client.get(f"/api/field-stories/urs-field-story/view-attribution/{receipt['event_hash']}")
-    assert fetched.status_code == 200, fetched.text
-    assert fetched.json()["receipt"]["event_hash"] == receipt["event_hash"]
-
-    ledger = client.get("/api/contributions/ledger/creator:Terry%20Mancour?limit=20")
-    assert ledger.status_code == 200, ledger.text
-    creator_rows = [
-        row for row in ledger.json()["history"]
-        if row["contribution_type"] == "field_view_flow"
-        and json.loads(row["metadata_json"]).get("event_hash") == receipt["event_hash"]
-    ]
-    assert creator_rows
-    assert creator_rows[0]["amount_cc"] == 0.4
-
-    summary = client.get("/api/field-stories/urs-field-story/view-attribution-circulation")
-    assert summary.status_code == 200, summary.text
-    circulation = summary.json()
-    assert circulation["flow_row_count"] >= 6
-    assert circulation["sensing"]["circulation"] == "flowing"
-    assert circulation["sensing"]["vitality"] >= 1.0
-    assert any(row["recipient_id"] == "creator:Terry Mancour" for row in circulation["top_recipients"])
-
-
-def test_field_story_view_attribution_allows_living_append_only_adjustments():
-    view = client.post(
-        "/api/field-stories/urs-field-story/view-attribution",
-        json={
-            "surface": "/field/urs",
-            "presence_id": "concept:lc-network",
-            "target_selector": "significant-work",
-            "target_value": "Spellmonger",
-            "session_hash": "anon:test-session-field-view-adjustment",
-            "viewer_contributor_id": "viewer:test-field-view-adjustment",
-            "cc_amount": 1.0,
-        },
-    )
-    assert view.status_code == 201, view.text
-    event_hash = view.json()["receipt"]["event_hash"]
-
-    policy = client.get("/api/field-stories/urs-field-story/view-attribution-policy")
-    assert policy.status_code == 200, policy.text
-    assert policy.json()["living_policy"]["conservation"].startswith("each adjustment")
-
-    adjustment = client.post(
-        "/api/field-stories/urs-field-story/view-attribution-adjustments",
-        json={
-            "event_hash": event_hash,
-            "from_recipient_id": "viewer-session",
-            "to_recipient_id": "creator:Terry Mancour",
-            "amount_cc": 0.05,
-            "reason_code": "viewer-gratitude",
-            "attested_by": "contributor:urs",
-            "attestation_type": "steward-attestation",
-            "note": "Spellmonger deserves more visible creator nutrition for this concept view.",
-        },
-    )
-    assert adjustment.status_code == 201, adjustment.text
-    adjusted = adjustment.json()
-    assert adjusted["adjustment"]["policy_id"] == "cc-flow-policy:presence-work-view-adjustment:v1"
-
-    effective = {row["recipient_id"]: row["amount_cc"] for row in adjusted["effective_flows"]}
-    assert effective["creator:Terry Mancour"] == 0.45
-    assert effective["viewer-session"] == 0.03
-
-    fetched = client.get(f"/api/field-stories/urs-field-story/view-attribution/{event_hash}")
-    assert fetched.status_code == 200, fetched.text
-    assert fetched.json()["adjustments"][0]["reason_code"] == "viewer-gratitude"
-
-    creator_ledger = client.get("/api/contributions/ledger/creator:Terry%20Mancour?limit=20")
-    assert creator_ledger.status_code == 200, creator_ledger.text
-    creator_adjustments = [
-        row for row in creator_ledger.json()["history"]
-        if row["contribution_type"] == "field_view_flow_adjustment"
-        and json.loads(row["metadata_json"]).get("event_hash") == event_hash
-        and json.loads(row["metadata_json"]).get("direction") == "to"
-    ]
-    assert creator_adjustments
-    assert creator_adjustments[0]["amount_cc"] == 0.05
-
-    summary = client.get("/api/field-stories/urs-field-story/view-attribution-circulation")
-    assert summary.status_code == 200, summary.text
-    body = summary.json()
-    assert body["adjustment_count"] >= 1
-    assert body["sensing"]["living_adjustment"] == "active"
 
 
 def test_audible_history_spectrum_registers_captured_history_waves():

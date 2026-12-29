@@ -188,24 +188,6 @@ def _tokenize(text: str) -> list[str]:
     return re.findall(r"[a-z]+", text.lower())
 
 
-def _score_concept_for_lens(concept: dict[str, Any], lens: str) -> float:
-    """Score how well a concept bridges to a given lens (0.0–1.0)."""
-    target_kws = set(_LENS_CONCEPT_KEYWORDS.get(lens, []))
-    if not target_kws:
-        return 0.1
-
-    tokens: set[str] = set()
-    tokens.update(_tokenize(concept.get("name", "")))
-    tokens.update(_tokenize(concept.get("description", "")))
-    for kw in concept.get("keywords", []):
-        tokens.update(_tokenize(kw))
-
-    overlap = len(tokens & target_kws)
-    max_possible = min(len(target_kws), max(1, len(tokens)))
-    raw = overlap / max_possible
-    return round(min(1.0, raw + 0.05), 3)  # small baseline boost
-
-
 def _find_bridging_concepts(
     text: str,
     tags: list[str],
@@ -278,30 +260,6 @@ def _build_summary(idea_name: str, idea_desc: str, tags: list[str], lens: str) -
     )
 
 
-def _build_concept_summary(concept_name: str, concept_desc: str, from_lens: str, to_lens: str) -> str:
-    """Build a summary for concept-to-concept lens translation."""
-    from_meta = _LENS_META.get(from_lens, {})
-    to_meta = _LENS_META.get(to_lens, {})
-    from_desc = from_meta.get("description", f"The {from_lens} lens.")
-    to_desc = to_meta.get("description", f"The {to_lens} lens.")
-
-    from_kws = set(_LENS_CONCEPT_KEYWORDS.get(from_lens, []))
-    to_kws = set(_LENS_CONCEPT_KEYWORDS.get(to_lens, []))
-    concept_tokens = set(_tokenize(concept_name + " " + concept_desc))
-
-    from_resonant = sorted(concept_tokens & from_kws)[:2]
-    to_resonant = sorted(concept_tokens & to_kws)[:2]
-
-    from_phrase = f" (resonating with: {', '.join(from_resonant)})" if from_resonant else ""
-    to_phrase = f" (bridging to: {', '.join(to_resonant)})" if to_resonant else ""
-
-    return (
-        f"'{concept_name}' in the {from_lens} frame{from_phrase} "
-        f"translates to the {to_lens} frame{to_phrase}. "
-        f"{to_desc}"
-    )
-
-
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
@@ -333,38 +291,6 @@ def translate_idea(
         "bridging_concepts": bridging,
         "analogous_ideas": _find_analogous_ideas(view),
         "source_axes": meta.get("axes", []),
-    }
-
-
-def translate_concept(
-    concept_id: str,
-    concept_name: str,
-    concept_description: str,
-    from_lens: str,
-    to_lens: str,
-) -> dict[str, Any]:
-    """Translate a concept from one lens framing to another.
-
-    Returns a dict with: concept_id, from_lens, to_lens, translation_kind,
-    summary, source_axes, target_bridging_concepts.
-    """
-    text = f"{concept_name} {concept_description}"
-    from_meta = _LENS_META.get(from_lens, {})
-    to_meta = _LENS_META.get(to_lens, {})
-
-    # Find concepts that bridge from_lens to to_lens for this concept
-    target_bridging = _find_bridging_concepts(text, [], to_lens, max_results=6)
-    summary = _build_concept_summary(concept_name, concept_description, from_lens, to_lens)
-
-    return {
-        "concept_id": concept_id,
-        "from_lens": from_lens,
-        "to_lens": to_lens,
-        "translation_kind": "concept_framing",
-        "summary": summary,
-        "source_axes": from_meta.get("axes", []),
-        "target_axes": to_meta.get("axes", []),
-        "target_bridging_concepts": target_bridging,
     }
 
 

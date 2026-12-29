@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 198
+**Total files**: 197
 
 | File | Purpose |
 |---|---|
@@ -32,7 +32,6 @@
 | [build_readmes.py](build_readmes.py) | Build README files from templates by expanding <!-- include: path --> markers. |
 | [build_satsang_mac_app.sh](build_satsang_mac_app.sh) | build_satsang_mac_app.sh - build the SwiftUI satsang guidance desktop app. |
 | [carry_thread.py](carry_thread.py) | Carry the thread — host-IO CARRIER for the primal continuity gate. |
-| [cc.py](cc.py) | _no top-of-file purpose_ |
 | [check_dev_auth.py](check_dev_auth.py) | Preflight: verify local GitHub auth is usable for Codex automation. |
 | [check_generated_vision_assets.py](check_generated_vision_assets.py) | Validate generated vision assets referenced by concepts and web pages. |
 | [check_ghx_auth.sh](check_ghx_auth.sh) | _no top-of-file purpose_ |

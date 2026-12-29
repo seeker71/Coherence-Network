@@ -190,25 +190,6 @@ VALID_STRATEGY_TYPES = frozenset({
 })
 
 
-class FederationStrategyBroadcast(BaseModel):
-    """A single federation strategy broadcast."""
-    id: int
-    strategy_type: str
-    payload_json: str
-    source_node_id: str
-    created_at: datetime
-    expires_at: datetime
-    advisory_only: bool = True
-
-
-class FederationStrategyListResponse(BaseModel):
-    """Paginated list of active strategy broadcasts."""
-    strategies: list[FederationStrategyBroadcast]
-    total: int
-    limit: int
-    offset: int
-
-
 class FederationStrategyEffectivenessReportRequest(BaseModel):
     """Node-reported outcome after acting on a strategy broadcast."""
     node_id: str = Field(min_length=1)
@@ -217,56 +198,6 @@ class FederationStrategyEffectivenessReportRequest(BaseModel):
     outcome_value_score: float = Field(ge=0.0, le=1.0)
     observed_at: Optional[datetime] = None
     context_json: dict = Field(default_factory=dict)
-
-
-class FederationStrategyEffectivenessReportResponse(BaseModel):
-    """Recorded effectiveness outcome for one acted-on strategy."""
-    strategy_id: int
-    strategy_type: str
-    strategy_target: str
-    node_id: str
-    was_applied: bool
-    baseline_value_score: float
-    outcome_value_score: float
-    improvement_score: float
-    improved: bool
-    recorded_at: datetime
-
-
-# ---------------------------------------------------------------------------
-# Federated Instance Aggregation models (Spec 143)
-# ---------------------------------------------------------------------------
-
-class FederatedAggregationEnvelope(BaseModel):
-    """Secure protocol envelope for partner instance aggregation payloads."""
-    schema_version: str = Field(default="v1")
-    node_id: str = Field(min_length=1)
-    sent_at: datetime
-    payload_hash: str
-    signature: str
-
-
-class FederatedAggregationPayload(BaseModel):
-    """Content for federated aggregation merging."""
-    strategy_type: str = Field(description="provider_recommendation | prompt_variant_winner | provider_warning")
-    window_start: datetime
-    window_end: datetime
-    sample_count: int = Field(ge=1)
-    metrics: dict
-
-
-class FederatedAggregationRequest(BaseModel):
-    """Request body for POST /api/federation/instances/{node_id}/aggregate."""
-    envelope: FederatedAggregationEnvelope
-    payload: FederatedAggregationPayload
-
-
-class FederatedAggregationResponse(BaseModel):
-    """Response for aggregation ingestion."""
-    status: str = "accepted"
-    merge_key: str
-    trust_tier: str
-    dedupe: bool = False
 
 
 class FederatedAggregationMergeResult(BaseModel):

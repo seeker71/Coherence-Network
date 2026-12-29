@@ -67,8 +67,3 @@ async def payout_preview(lineage_id: str, payload: PayoutPreviewRequest, _key: s
     if report is None:
         raise HTTPException(status_code=404, detail="Lineage link not found")
     return report
-
-
-@router.post("/value-lineage/minimum-e2e-flow", response_model=MinimumE2EFlowResponse, summary="Run Minimum E2e Flow")
-async def run_minimum_e2e_flow(_key: str = Depends(require_api_key)) -> MinimumE2EFlowResponse:
-    return value_lineage_service.run_minimum_e2e_flow()

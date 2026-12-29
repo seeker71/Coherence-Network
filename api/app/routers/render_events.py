@@ -2,7 +2,6 @@
 
 Endpoints:
   POST /api/render-events                         - Log a render event, attribute CC
-  GET  /api/render-events/{event_id}              - Fetch a single event
   GET  /api/render-events/analytics/{asset_id}    - Aggregate per-asset analytics
 
 See specs/asset-renderer-plugin.md (R4, R11). Closes the economic loop:
@@ -154,20 +153,6 @@ async def get_asset_analytics(asset_id: str) -> AssetAnalytics:
         cc_to_renderer_creators=total_renderer,
         cc_to_host_nodes=total_host,
     )
-
-
-@router.get(
-    "/{event_id}",
-    response_model=RenderEvent,
-    summary="Get a single render event by id",
-)
-async def get_render_event(event_id: UUID) -> RenderEvent:
-    if event_id not in _EVENTS:
-        raise HTTPException(
-            status_code=404,
-            detail=f"render event '{event_id}' not found",
-        )
-    return _EVENTS[event_id]
 
 
 def _reset_events_for_tests() -> None:

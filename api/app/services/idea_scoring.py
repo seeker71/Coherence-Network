@@ -70,8 +70,7 @@ def _grounded_roi_components(
     pure arithmetic over already-coalesced float scalars (the ``or 0.0``
     falsy-coalescing of estimated_cost/actual_cost is the caller's job; this
     is the math after it). roi_cc guards against division by zero: it is 0.0
-    when remaining_cost_cc is not positive. Transmuted to a Form recipe
-    (endpoint_grounded_roi_demo.fk); this is the byte-identical fallback.
+    when remaining_cost_cc is not positive.
     """
     value_gap = max(potential_value - actual_value, 0.0)
     remaining_cost_cc = round(max(estimated_cost - actual_cost, 0.0), 4)

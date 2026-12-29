@@ -4,7 +4,6 @@ POST /api/interest/register   — express interest (creates graph node)
 GET  /api/interest/community  — consent-filtered community directory
 GET  /api/interest/community/{id} — single person (consent-filtered)
 GET  /api/interest/stats       — aggregate interest stats (no PII)
-GET  /api/interest/roles       — available roles
 """
 
 from __future__ import annotations
@@ -90,23 +89,6 @@ class InterestStats(BaseModel):
     findable_count: int
     role_interest: dict[str, int]
     location_regions: dict[str, int]
-
-
-class RoleInfo(BaseModel):
-    """A role the field is calling for."""
-    slug: str
-    name: str
-    description: str
-
-
-ROLES = [
-    RoleInfo(slug="living-structure-weaver", name="Living-structure weaver", description="People who sense how the field wants to shelter itself. Architects, builders, earthship enthusiasts, cob practitioners, bamboo growers."),
-    RoleInfo(slug="nourishment-alchemist", name="Nourishment alchemist", description="People attuned to how land wants to feed the field. Permaculturists, fermentation practitioners, food foresters, communal cooks."),
-    RoleInfo(slug="frequency-holder", name="Frequency holder", description="People whose sound attunes the field. Musicians, sound healers, voice practitioners, silence holders."),
-    RoleInfo(slug="vitality-keeper", name="Vitality keeper", description="People whose presence amplifies the glow. Bodyworkers, movement facilitators, nature immersion guides, breathwork practitioners."),
-    RoleInfo(slug="transmission-source", name="Transmission source", description="People whose mastery radiates. Experienced community builders, facilitators, elders of any tradition that resonates."),
-    RoleInfo(slug="form-grower", name="Form-grower", description="People who work with earth, timber, stone, water as living materials. Hands that know how to shape space that breathes."),
-]
 
 
 @router.post(
@@ -207,27 +189,6 @@ async def list_community(limit: int = 200) -> list[CommunityMember]:
 
 
 @router.get(
-    "/community/{person_id}",
-    response_model=CommunityMember,
-    summary="Single person public profile",
-)
-async def get_person(person_id: str) -> CommunityMember:
-    """Get a single person's consent-filtered profile."""
-    person = interest_service.get_person_public(person_id)
-    if not person:
-        raise HTTPException(status_code=404, detail="Person not found or not publicly visible")
-    props = person.get("properties", person)
-    return CommunityMember(
-        id=person.get("id", ""),
-        name=person.get("name", "A resonant soul"),
-        location=props.get("location"),
-        skills=props.get("skills"),
-        offering=props.get("offering"),
-        resonant_roles=props.get("resonant_roles", []),
-    )
-
-
-@router.get(
     "/stats",
     response_model=InterestStats,
     summary="Aggregate interest statistics (no PII)",
@@ -236,13 +197,3 @@ async def get_stats() -> InterestStats:
     """Aggregated stats about interest — no personal information exposed."""
     stats = interest_service.get_interest_stats()
     return InterestStats(**stats)
-
-
-@router.get(
-    "/roles",
-    response_model=list[RoleInfo],
-    summary="Available community roles",
-)
-async def list_roles() -> list[RoleInfo]:
-    """The 6 roles the field is calling for."""
-    return ROLES

@@ -20,13 +20,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from app.services import (
-    attunement_scheduler,
-    graph_service,
-    inspired_by_service,
-    presence_resolver,
-    resonance_service,
-)
+from app.services import attunement_scheduler, graph_service, resonance_service
 
 
 router = APIRouter()
@@ -35,12 +29,6 @@ router = APIRouter()
 class ResolveQueryRequest(BaseModel):
     query: str = Field(..., min_length=2, max_length=2000)
     limit: int = Field(default=12, ge=1, le=40)
-
-
-class IntegrateQueryRequest(BaseModel):
-    source_contributor_id: str = Field(..., min_length=1, max_length=255)
-    target_ids: list[str] = Field(..., min_length=1, max_length=80)
-    query: str | None = Field(default=None, max_length=2000)
 
 
 class AttuneAllRequest(BaseModel):
@@ -63,50 +51,6 @@ async def resolve_query(body: ResolveQueryRequest) -> dict[str, Any]:
     overlaps it, plus the existing edges between them. Nothing is
     written; the visitor confirms what to integrate."""
     return resonance_service.resolve_query(body.query, limit=body.limit)
-
-
-@router.post(
-    "/resolve/query/integrate",
-    status_code=201,
-    summary="Integrate confirmed query matches as inspired-by edges",
-)
-async def integrate_query(body: IntegrateQueryRequest) -> dict[str, Any]:
-    """After the viewer confirms which matches from /resolve/query they
-    want threaded into their own lineage, this lays ``inspired-by``
-    edges from the source contributor to each target. Existing edges
-    are kept (idempotent). Returns which edges were newly written."""
-    source = body.source_contributor_id
-    if not source.startswith("contributor:"):
-        source = f"contributor:{source}"
-    if not graph_service.get_node(source):
-        raise HTTPException(status_code=404, detail=f"Contributor '{source}' not found")
-    written: list[dict[str, Any]] = []
-    existed: list[str] = []
-    for target_id in body.target_ids:
-        node = graph_service.get_node(target_id)
-        if not node:
-            continue
-        if graph_service.list_edges(
-            from_id=source, to_id=target_id, edge_type="inspired-by", limit=1,
-        ).get("items"):
-            existed.append(target_id)
-            continue
-        r = graph_service.create_edge_strict(
-            from_id=source, to_id=target_id, type="inspired-by",
-            properties={"input": (body.query or target_id)[:200], "method": "query-integration"},
-            strength=0.5, created_by="resolve_query_integration",
-        )
-        if r.get("id"):
-            written.append({
-                "target_id": target_id,
-                "target_name": node.get("name") or target_id,
-                "edge_id": r["id"],
-            })
-    return {
-        "source_contributor_id": source,
-        "written": written,
-        "existed": existed,
-    }
 
 
 @router.post(
@@ -142,24 +86,6 @@ async def attune_all(body: AttuneAllRequest | None = None) -> dict[str, Any]:
         limit=payload.limit,
         dry_run=payload.dry_run,
     )
-
-
-@router.post(
-    "/presences/{presence_id}/cross-references/scan",
-    status_code=200,
-    summary="Scan existing nodes for mentions of this presence and lay referenced-by edges",
-)
-async def scan_cross_refs(presence_id: str) -> dict[str, Any]:
-    """Retroactive scan endpoint. New identities minted through the
-    resolver get this automatically; existing presences need a
-    manual trigger to backfill the mentions that were already in
-    the graph when they arrived. Idempotent — re-running only
-    writes the edges that don't exist yet."""
-    node = graph_service.get_node(presence_id)
-    if not node:
-        raise HTTPException(status_code=404, detail=f"Presence '{presence_id}' not found")
-    written = inspired_by_service._scan_cross_references(node)
-    return {"presence_id": presence_id, "written_count": len(written), "written": written}
 
 
 @router.get(
@@ -229,29 +155,3 @@ async def list_resonances(presence_id: str) -> dict[str, Any]:
         })
     items.sort(key=lambda x: x.get("score") or 0.0, reverse=True)
     return {"items": items, "count": len(items)}
-
-
-class ResolvePresenceRequest(BaseModel):
-    force: bool = Field(default=False)
-
-
-@router.post(
-    "/presences/{presence_id}/resolve",
-    status_code=200,
-    summary="Backfill image_url + tagline by reading og tags from this presence's URLs",
-)
-async def resolve_presence(
-    presence_id: str,
-    body: ResolvePresenceRequest | None = None,
-) -> dict[str, Any]:
-    """Walk this presence's canonical_url + every URL in presences[],
-    read og:image and og:description, pick the strongest signal, and
-    write them back. Idempotent: when both fields are already populated
-    and ``force=False``, the response carries ``skipped_reason=
-    "already-resolved"`` and nothing is written."""
-    if not graph_service.get_node(presence_id):
-        raise HTTPException(
-            status_code=404, detail=f"Presence '{presence_id}' not found",
-        )
-    force = bool(body.force) if body is not None else False
-    return presence_resolver.resolve_one(presence_id, force=force)

@@ -22,7 +22,6 @@ from app.routers import (
     automation_usage,
     assets,
     coherence,
-    contributor_recognition,
     contributions,
     contributor_identity,
     contributors,
@@ -778,47 +777,15 @@ async def root():
     """Redirect to API documentation."""
     return RedirectResponse(url="/docs")
 
-@app.post("/api/admin/reset-database")
-async def reset_database(x_admin_key: str = Header(None)):
-    """Drop and recreate all database tables. DESTRUCTIVE - use with caution!"""
-    admin_key = get_str("auth", "admin_key", default="dev-admin")
-    if not admin_key or x_admin_key != admin_key:
-        raise HTTPException(status_code=403, detail="Forbidden")
-
-    store = app.state.graph_store
-    if not isinstance(store, PostgresGraphStore):
-        raise HTTPException(status_code=400, detail="Only PostgreSQL databases can be reset")
-
-    # Drop all tables (unified graph schema)
-    with store.engine.connect() as conn:
-        conn.execute(text("DROP TABLE IF EXISTS graph_edges CASCADE;"))
-        conn.execute(text("DROP TABLE IF EXISTS graph_nodes CASCADE;"))
-        conn.commit()
-
-    # Recreate with current schema
-    Base.metadata.create_all(bind=store.engine)
-
-    return {
-        "status": "success",
-        "message": "Database tables dropped and recreated with unified graph schema",
-        "changes": [
-            "graph_nodes: universal entity store (contributors, assets, ideas, specs, etc.)",
-            "graph_edges: universal relationship store (contributions, dependencies, etc.)",
-        ]
-    }
-
 # ---------------------------------------------------------------------------
 # API Versioning Strategy
 # ---------------------------------------------------------------------------
 # Current state:
 #   - All canonical routes are mounted at the /api/ prefix.
-#   - Legacy /v1/ aliases exist for contributors, assets, contributions, and
-#     distributions (see "Backward compatibility" block below). These aliases
-#     are hidden from the OpenAPI schema (include_in_schema=False).
 #
 # Future versioning:
-#   - Breaking changes will be introduced under a /v2/ prefix. The /v1/ and
-#     /api/ routes will remain unchanged until the deprecation window closes.
+#   - Breaking changes will be introduced under a /v2/ prefix. The /api/
+#     routes will remain unchanged until the deprecation window closes.
 #
 # Deprecation policy:
 #   - Old API versions are supported for a minimum of 6 months after the
@@ -829,7 +796,6 @@ async def reset_database(x_admin_key: str = Header(None)):
 
 # Resource routers (canonical)
 app.include_router(contributors.router, prefix="/api", tags=["contributors"])
-app.include_router(contributor_recognition.router, prefix="/api", tags=["contributors"])
 app.include_router(contributors_portfolio.router, prefix="/api", tags=["contributors"])
 app.include_router(assets.router, prefix="/api", tags=["assets"])
 app.include_router(contributions.router, prefix="/api", tags=["contributions"])
@@ -949,12 +915,6 @@ from app.routers import presence as presence_router  # noqa: E402
 app.include_router(presence_router.router, prefix="/api", tags=["presence"])
 
 
-# Backward compatibility for legacy clients; hidden from OpenAPI.
-# These /v1/ aliases map to the same routers as /api/ and will be maintained
-# for at least 6 months after any future /v2/ release (see versioning strategy above).
-app.include_router(contributors.router, prefix="/v1", include_in_schema=False)
-app.include_router(assets.router, prefix="/v1", include_in_schema=False)
-app.include_router(contributions.router, prefix="/v1", include_in_schema=False)
 
 
 def _persist_runtime_capture(payload: RuntimeEventCreate) -> None:
@@ -984,7 +944,7 @@ async def capture_runtime_metrics(request: Request, call_next):
     # synchronous runtime-event write here would reintroduce PostgreSQL as a
     # hidden liveness dependency.
     excluded_paths = {"/api/ping", "/api/runtime/change-token", "/api/live/marks"}
-    should_capture = request_path.startswith("/api") or request_path.startswith("/v1") or raw_path.startswith("/api") or raw_path.startswith("/v1")
+    should_capture = request_path.startswith("/api") or raw_path.startswith("/api")
     if request_path in excluded_paths or raw_path in excluded_paths:
         should_capture = False
     slow_threshold_ms = _slow_request_ms_threshold()

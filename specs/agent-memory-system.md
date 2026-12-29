@@ -8,8 +8,6 @@ source:
     symbols: [create_moment, recall, consolidate]
   - file: api/app/services/memory_service.py
     symbols: [write_moment, consolidate_at_rest, decay_untouched]
-  - file: api/app/models/memory.py
-    symbols: [MemoryMoment, ConsolidatedPrinciple, MemoryRecall]
   - file: docs/vision-kb/LOG.md
     symbols: [append-only distilled principles — the compost destination]
   - file: CLAUDE.md

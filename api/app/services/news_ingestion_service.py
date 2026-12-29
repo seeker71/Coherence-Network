@@ -79,14 +79,6 @@ def list_sources(active_only: bool = False) -> list[dict]:
     return list(_sources)
 
 
-def get_source(source_id: str) -> dict | None:
-    """Get a single source by ID."""
-    for s in _sources:
-        if s.get("id") == source_id:
-            return dict(s)
-    return None
-
-
 def add_source(source: dict) -> dict:
     """Add a new news source. Returns the created source."""
     global _sources

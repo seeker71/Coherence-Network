@@ -30,20 +30,6 @@ async def services_dependencies(request: Request) -> dict:
     return registry.dependency_graph()
 
 
-@router.get("/services/{service_id}/health", summary="Health check for a single service")
-async def service_health(service_id: str, request: Request) -> dict:
-    """Health check for a single service."""
-    registry = _get_registry(request)
-    try:
-        service = registry.get(service_id)
-    except KeyError:
-        raise HTTPException(status_code=404, detail=f"Service '{service_id}' not found")
-    try:
-        return service.health_check()
-    except Exception as exc:
-        return {"error": False, "detail": str(exc)}
-
-
 @router.get("/services/{service_id}", summary="Get spec for a single service")
 async def get_service(service_id: str, request: Request) -> dict:
     """Get spec for a single service."""

@@ -120,18 +120,6 @@ def search_concepts(query: str, limit: int = 20) -> list[dict[str, Any]]:
     return items[:limit]
 
 
-def list_relationship_types() -> list[dict[str, Any]]:
-    """List all relationship types from DB."""
-    result = _gs().list_nodes(type="relationship_type", limit=200)
-    return result.get("items", [])
-
-
-def list_axes() -> list[dict[str, Any]]:
-    """List all ontology axes from DB."""
-    result = _gs().list_nodes(type="axis", limit=200)
-    return result.get("items", [])
-
-
 def get_stats() -> dict[str, Any]:
     count_result = _gs().count_nodes("concept")
     concept_count = count_result.get("total", 0) if isinstance(count_result, dict) else 0
@@ -538,19 +526,6 @@ def create_edge(from_id: str, to_id: str, rel_type: str, created_by: str = "unkn
 
 def _tag_key(entity_type: str, entity_id: str) -> str:
     return f"{entity_type}:{entity_id}"
-
-
-def tag_entity(entity_type: str, entity_id: str, concept_ids: list[str]) -> dict[str, Any]:
-    key = _tag_key(entity_type, entity_id)
-    existing = set(_entity_tags.get(key, []))
-    existing.update(concept_ids)
-    _entity_tags[key] = list(existing)
-    return {
-        "entity_type": entity_type,
-        "entity_id": entity_id,
-        "concept_ids": _entity_tags[key],
-        "count": len(_entity_tags[key]),
-    }
 
 
 def get_entity_concepts(entity_type: str, entity_id: str) -> list[str]:

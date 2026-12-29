@@ -12,12 +12,6 @@ from app.services import lens_translation_service
 router = APIRouter()
 
 
-@router.get("/lenses/roi", summary="Aggregate lens engagement metrics")
-def lenses_roi() -> dict:
-    """Aggregate lens engagement metrics."""
-    return lens_translation_service.get_roi_payload()
-
-
 @router.get("/lenses", summary="List all registered worldview and discipline lenses")
 def list_lenses() -> dict:
     """List all registered worldview and discipline lenses."""
@@ -28,14 +22,6 @@ def list_lenses() -> dict:
             continue
         lenses.append(lens_translation_service.build_lens_public_dict(lid, meta))
     return {"lenses": lenses, "total": len(lenses)}
-
-
-@router.get("/lenses/{lens_id}", summary="Get Lens")
-def get_lens(lens_id: str) -> dict:
-    meta = translate_service.get_lens_meta(lens_id)
-    if not meta:
-        raise HTTPException(status_code=404, detail=f"Lens '{lens_id}' not found")
-    return lens_translation_service.build_lens_public_dict(lens_id, meta)
 
 
 @router.post("/lenses", status_code=201, summary="Create Lens")

@@ -10,41 +10,11 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
-from typing import Literal
 
 from app.services import anonymous_meeting_trace_service, meeting_service, reaction_service
 from app.services.localized_errors import caller_lang, localize
 
 router = APIRouter()
-
-
-class MeetingParticipantIn(BaseModel):
-    id: str | None = Field(None, description="Stable participant node id.")
-    name: str = Field(min_length=1)
-    kind: Literal["person", "agent"] = "person"
-    role: str | None = None
-
-
-class MeetingConceptResonanceIn(BaseModel):
-    participant_id: str | None = None
-    participant_name: str | None = None
-    concept_id: str = Field(min_length=1)
-    concept_part_id: str = Field(min_length=1)
-    concept_part_label: str | None = None
-    concept_excerpt: str | None = None
-    resonance: str = Field(min_length=1)
-    strength: float = Field(ge=0.0, le=1.0)
-    note: str | None = None
-
-
-class MeetingCaptureIn(BaseModel):
-    meeting_id: str | None = None
-    title: str = Field(min_length=1)
-    happened_at: str | None = None
-    channel: str | None = None
-    source: str = "api"
-    participants: list[MeetingParticipantIn] = Field(min_length=1)
-    concept_resonances: list[MeetingConceptResonanceIn] = Field(min_length=1)
 
 
 class AnonymousMeetingTraceIn(BaseModel):
@@ -85,18 +55,6 @@ async def sense_meeting(
 
 
 @router.post(
-    "/meetings/captures",
-    status_code=201,
-    summary="Capture a meeting and who resonated with which concept parts",
-)
-async def capture_meeting_resonance(body: MeetingCaptureIn) -> dict:
-    try:
-        return meeting_service.capture_meeting_resonance(body.model_dump())
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-
-
-@router.post(
     "/meetings/anonymous-traces",
     status_code=201,
     summary="Record a privacy-light anonymous meeting trace",
@@ -118,25 +76,5 @@ def list_anonymous_meeting_traces(
 ) -> dict:
     return anonymous_meeting_trace_service.list_anonymous_meeting_traces(
         source_point_id=source_point_id,
-        limit=limit,
-    )
-
-
-@router.get(
-    "/meetings/resonance",
-    summary="Recall who resonated with what part of concepts",
-)
-async def list_meeting_resonance(
-    concept_id: str | None = Query(None),
-    participant_id: str | None = Query(None),
-    participant_kind: Literal["person", "agent"] | None = Query(None),
-    meeting_id: str | None = Query(None),
-    limit: int = Query(50, ge=1, le=200),
-) -> dict:
-    return meeting_service.list_meeting_resonance(
-        concept_id=concept_id,
-        participant_id=participant_id,
-        participant_kind=participant_kind,
-        meeting_id=meeting_id,
         limit=limit,
     )

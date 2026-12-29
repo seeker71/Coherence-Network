@@ -3,7 +3,7 @@ idea_id: federation-and-nodes
 status: done
 source:
   - file: api/app/routers/federation.py
-    symbols: [register_node, heartbeat_node, list_nodes, post_measurement_summaries, get_strategies, send_message, broadcast_message]
+    symbols: [register_node, heartbeat_node, list_nodes, post_measurement_summaries, send_message, broadcast_message]
   - file: api/app/services/federation_service.py
     symbols: [register_or_update_node, heartbeat_node, store_measurement_summaries, compute_and_store_strategies, record_strategy_effectiveness]
   - file: api/app/services/node_identity_service.py
@@ -33,7 +33,6 @@ done_when:
   - 'symbol_in_file("api/app/routers/federation.py", "heartbeat_node")'
   - 'symbol_in_file("api/app/routers/federation.py", "list_nodes")'
   - 'symbol_in_file("api/app/routers/federation.py", "post_measurement_summaries")'
-  - 'symbol_in_file("api/app/routers/federation.py", "get_strategies")'
   - 'symbol_in_file("api/app/routers/federation.py", "send_message")'
   - 'symbol_in_file("api/app/routers/federation.py", "broadcast_message")'
   - 'file_exists("api/app/services/federation_service.py")'

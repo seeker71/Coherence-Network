@@ -40,13 +40,7 @@ def _stable_asset_id(node: dict) -> UUID:
 from fastapi import APIRouter, Header, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
 
-from app.models.asset import (
-    Asset,
-    AssetCreate,
-    AssetRegistration,
-    AssetRegistrationCreate,
-    ConceptTag,
-)
+from app.models.asset import Asset, AssetCreate, AssetRegistration, AssetRegistrationCreate
 from app.models.error import ErrorDetail
 from app.models.pagination import PaginatedResponse
 from app.services import (
@@ -55,7 +49,7 @@ from app.services import (
     permanent_storage_service,
     read_tracking_service,
 )
-from app.services.locale_projection import project, project_many, resolve_caller_lang
+from app.services.locale_projection import project, resolve_caller_lang
 from app.services.story_protocol_bridge import (
     build_x402_payment_required_headers,
     compute_content_hash,
@@ -63,46 +57,6 @@ from app.services.story_protocol_bridge import (
 )
 
 router = APIRouter()
-
-
-def _node_to_registration(node: dict) -> AssetRegistration:
-    """Convert a graph node carrying MIME-aware asset properties to
-    an AssetRegistration model."""
-    props = node
-    concept_tags_raw = props.get("concept_tags", []) or []
-    concept_tags = [
-        ConceptTag(concept_id=t.get("concept_id"), weight=float(t.get("weight", 0)))
-        for t in concept_tags_raw
-    ]
-    creation_cost = Decimal(str(props.get("creation_cost_cc", "0")))
-    created_at_raw = props.get("created_at")
-    if isinstance(created_at_raw, str):
-        try:
-            created_at = datetime.fromisoformat(created_at_raw.replace("Z", "+00:00"))
-        except ValueError:
-            created_at = datetime.now(timezone.utc)
-    elif isinstance(created_at_raw, datetime):
-        created_at = created_at_raw
-    else:
-        created_at = datetime.now(timezone.utc)
-
-    return AssetRegistration(
-        id=node["id"],
-        type=props.get("mime_type") or props.get("asset_type", ""),
-        name=props.get("name", ""),
-        description=props.get("description", ""),
-        content_hash=props.get("content_hash", ""),
-        arweave_tx=props.get("arweave_tx"),
-        ipfs_cid=props.get("ipfs_cid"),
-        concept_tags=concept_tags,
-        creator_id=props.get("creator_id", ""),
-        creation_cost_cc=creation_cost,
-        metadata=props.get("metadata", {}) or {},
-        created_at=created_at,
-        sp_ip_id=props.get("sp_ip_id"),
-        ip_status=props.get("ip_status", "pending"),
-        ip_reason=props.get("ip_reason"),
-    )
 
 
 def _node_to_asset(node: dict) -> Asset:
@@ -362,23 +316,6 @@ async def register_asset(body: AssetRegistrationCreate) -> AssetRegistration:
         ip_status=ip_status,
         ip_reason=ip_reason,
     )
-
-
-@router.get(
-    "/assets/{asset_id}/registration",
-    response_model=AssetRegistration,
-    summary="Get MIME-aware asset registration",
-    responses={404: {"model": ErrorDetail, "description": "Asset registration not found"}},
-)
-async def get_asset_registration(asset_id: str) -> AssetRegistration:
-    """Retrieve full registration (MIME type, concept tags, provenance, metadata)
-    for an asset registered via POST /api/assets/register.
-    """
-    node_id = asset_id if asset_id.startswith("asset:") else f"asset:{asset_id}"
-    node = graph_service.get_node(node_id)
-    if not node or not node.get("mime_type"):
-        raise HTTPException(status_code=404, detail="Asset registration not found")
-    return _node_to_registration(node)
 
 
 @router.get(

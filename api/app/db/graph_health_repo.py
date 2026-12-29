@@ -63,15 +63,3 @@ def list_guards() -> dict[str, dict]:
 
 def roi_counts() -> tuple[int, int, int]:
     return _split_actioned, _merge_actioned, _surface_actioned
-
-
-def reset_for_tests() -> None:
-    global _latest, _previous_balance, _convergence_guards, _signal_log
-    global _split_actioned, _merge_actioned, _surface_actioned
-    _latest = None
-    _previous_balance = None
-    _convergence_guards = {}
-    _signal_log = []
-    _split_actioned = 0
-    _merge_actioned = 0
-    _surface_actioned = 0

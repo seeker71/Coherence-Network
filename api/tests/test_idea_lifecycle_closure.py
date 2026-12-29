@@ -5,13 +5,11 @@ Validates:
   R2 — Task history guard prevents duplicate tasks for same idea+phase
   R3 — Review completion advances idea from reviewing to complete
   R4 — Closed ideas exit task-generation pool
-  R6 — GET /api/ideas/{idea_id}/lifecycle returns closure state and blockers
 """
 
 from __future__ import annotations
 
 import importlib
-import sys
 from pathlib import Path
 from unittest.mock import patch
 from uuid import uuid4
@@ -155,38 +153,3 @@ async def test_auto_advance_review_closes_idea():
 
 
 # ── R6: Lifecycle endpoint ──────────────────────────────────────────────
-
-
-@pytest.mark.asyncio
-async def test_lifecycle_endpoint_returns_closure_state():
-    """GET /api/ideas/{id}/lifecycle returns correct closure state."""
-    async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE) as c:
-        # Create an idea at stage=none
-        iid = _uid("lifecycle")
-        await _create_idea(c, idea_id=iid)
-
-        # Lifecycle of a fresh idea — should be open with blockers
-        r = await c.get(f"/api/ideas/{iid}/lifecycle")
-        assert r.status_code == 200
-        data = r.json()
-        assert data["idea_id"] == iid
-        assert data["is_closed"] is False
-        assert data["stage"] == "none"
-        assert len(data["closure_blockers"]) > 0
-        assert data["task_summary"]["spec"]["count"] == 0
-
-        # Advance to complete + validated, then check lifecycle
-        r = await c.patch(f"/api/ideas/{iid}", json={"stage": "complete"}, headers=AUTH)
-        assert r.status_code == 200
-
-        r = await c.get(f"/api/ideas/{iid}/lifecycle")
-        assert r.status_code == 200
-        data = r.json()
-        assert data["is_closed"] is True
-        assert data["stage"] == "complete"
-        assert data["manifestation_status"] == "validated"
-        assert data["closure_blockers"] == []
-
-        # Non-existent idea returns 404
-        r = await c.get("/api/ideas/nonexistent-xyz-99999/lifecycle")
-        assert r.status_code == 404
