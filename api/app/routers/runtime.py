@@ -47,7 +47,7 @@ async def list_runtime_events(
 
 
 @router.get("/runtime/change-token", summary="Runtime Change Token")
-async def runtime_change_token(force_refresh: bool = Query(False)) -> dict:
+def runtime_change_token(force_refresh: bool = Query(False)) -> dict:
     return runtime_service.live_change_token(force_refresh=force_refresh)
 
 

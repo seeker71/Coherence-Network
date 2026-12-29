@@ -295,31 +295,27 @@ def list_events(
 
 
 def checkpoint(*, exclude_endpoints: list[str] | None = None) -> dict[str, Any]:
+    """When the last event was recorded. How many there are would read all of them: over a million rows."""
     if not enabled():
-        return {"enabled": False, "count": 0, "max_recorded_at": None}
+        return {"enabled": False, "max_recorded_at": None}
     try:
         ensure_schema()
     except SQLAlchemyError as exc:
         logger.warning("runtime_event_store checkpoint schema check failed: %s", exc)
-        return {"enabled": True, "count": 0, "max_recorded_at": None}
+        return {"enabled": True, "max_recorded_at": None}
     normalized_excludes = [str(item).strip() for item in (exclude_endpoints or []) if str(item).strip()]
     try:
         with _session() as session:
-            query = session.query(
-                func.count(RuntimeEventRecord.id),
-                func.max(RuntimeEventRecord.recorded_at),
-            )
+            query = session.query(func.max(RuntimeEventRecord.recorded_at))
             if normalized_excludes:
                 query = query.filter(~RuntimeEventRecord.endpoint.in_(normalized_excludes))
-            count_raw, max_recorded_at = query.one()
+            max_recorded_at = query.scalar()
     except SQLAlchemyError as exc:
         logger.warning("runtime_event_store checkpoint read failed: %s", exc)
-        return {"enabled": True, "count": 0, "max_recorded_at": None}
-    count = int(count_raw or 0)
+        return {"enabled": True, "max_recorded_at": None}
     if isinstance(max_recorded_at, datetime) and max_recorded_at.tzinfo is None:
         max_recorded_at = max_recorded_at.replace(tzinfo=timezone.utc)
     return {
         "enabled": True,
-        "count": count,
         "max_recorded_at": max_recorded_at.isoformat() if isinstance(max_recorded_at, datetime) else None,
     }
