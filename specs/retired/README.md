@@ -33,3 +33,6 @@ ideas stake dry-run contract), creator-economy-promotion (creator_economy, the /
 proof page) and creator-resonance-report (its router, service, page and test had already left; the last model
 went with the creators pages). The governance claims these specs carried live on in portfolio-governance-health
 and `api/tests/test_governance_change_flow.py`.
+
+Moved 2026-12-29 (what production neither uses nor calls): external-repo-milestone, with its workflow and
+`scripts/external_proof_demo.py`. Every run wrote an idea and a contribution into production.

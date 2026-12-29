@@ -7,7 +7,6 @@ tests/test_commit_evidence_validator.py
 tests/test_config_exposure.py
 tests/test_developer_quick_start.py
 tests/test_external_presence.py
-tests/test_external_proof_demo.py
 tests/test_failure_taxonomy_service.py
 tests/test_federation_layer.py
 tests/test_federation_substance.py
