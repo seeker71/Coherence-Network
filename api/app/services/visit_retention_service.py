@@ -2,6 +2,9 @@
 
 Requests, visits without a name and views without a contributor answer how the network is used now.
 A visit or a view that belongs to a contributor is part of their story and stays.
+
+Host bridge: the service in NUMS that now stores these visits and views has no work of its own between
+requests yet. This module retires when that service trims what it stored.
 """
 
 from __future__ import annotations
