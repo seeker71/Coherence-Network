@@ -188,10 +188,10 @@ def _tracked_idea_ids_from_store(max_files: int = 400) -> list[str]:
     return sorted(out)
 
 
-def _should_include_default_tracked_ideas() -> bool:
-    # With unified_db (spec 118), all services share one DB, so tracked
-    # ideas from commit evidence are always in the same store as ideas.
-    return True
+def _derives_ideas() -> bool | None:
+    """Whether ideas are made from old records, as ``sync_enable_domain_discovery`` says; None when it says nothing."""
+    said = (get_str("ideas", "sync_enable_domain_discovery") or "").strip().lower()
+    return {"1": True, "true": True, "yes": True, "on": True, "0": False, "false": False, "no": False, "off": False}.get(said)
 
 
 def _invalidate_ideas_cache() -> None:
@@ -232,7 +232,7 @@ def _cached_ideas() -> tuple[list[Idea] | None, bool]:
 
 
 def _tracked_idea_ids() -> list[str]:
-    if not _should_include_default_tracked_ideas():
+    if _derives_ideas() is False:
         return []
     now = time.time()
     from app.services import unified_db as _udb
@@ -253,18 +253,8 @@ def _tracked_idea_ids() -> list[str]:
 
 
 def _should_discover_registry_domain_ideas() -> bool:
-    if not _should_include_default_tracked_ideas():
-        return False
-    explicit = get_str("ideas", "sync_enable_domain_discovery")
-    if explicit:
-        explicit = explicit.strip().lower()
-        if explicit in {"1", "true", "yes", "on"}:
-            return True
-        if explicit in {"0", "false", "no", "off"}:
-            return False
-    if running_under_test():
-        return False
-    return True
+    said = _derives_ideas()
+    return not running_under_test() if said is None else said
 
 
 def _discover_registry_domain_idea_ids() -> list[str]:

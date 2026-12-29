@@ -187,6 +187,18 @@ def test_domain_discovery_defaults_off_in_test_mode(set_config):
     assert idea_service._should_discover_registry_domain_ideas() is True
 
 
+def test_no_idea_is_made_from_old_records_when_told_not_to(set_config, monkeypatch):
+    monkeypatch.setattr(idea_service, "_tracked_idea_ids_from_store", lambda: ["idea-of-an-old-record"])
+    monkeypatch.setitem(idea_service._TRACKED_IDEA_CACHE, "expires_at", 0.0)
+    set_config("ideas", "sync_enable_domain_discovery", "true")
+    assert idea_service._tracked_idea_ids() == ["idea-of-an-old-record"]
+
+    set_config("ideas", "sync_enable_domain_discovery", "false")
+    assert idea_service._tracked_idea_ids() == []
+    assert idea_service._discover_registry_domain_idea_ids() == []
+    monkeypatch.setitem(idea_service._TRACKED_IDEA_CACHE, "expires_at", 0.0)
+
+
 def test_route_side_effects_follow_config_in_test_mode(set_config):
     from app.routers import agent_tasks_routes
 
