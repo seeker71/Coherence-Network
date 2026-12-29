@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import DateTime, Integer, String, Text, create_engine, func, inspect
+from sqlalchemy import DateTime, Integer, String, Text, case, create_engine, func, inspect
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, load_only, mapped_column, sessionmaker
 from sqlalchemy.pool import NullPool
 
@@ -463,6 +463,43 @@ def load_status_counts(
                 if (at := tasks(func.max(AgentTaskRecord.updated_at)).filter(AgentTaskRecord.status == status).scalar())
             }
     return answer
+
+
+def load_phase_counts(*, workspace_id: str | None = None, changed_since: datetime) -> list[dict[str, Any]]:
+    """For each task type and status: how many tasks, how many of them changed since, and when the last one did."""
+    if not enabled():
+        return []
+    ensure_schema()
+    lately = func.sum(case((AgentTaskRecord.updated_at >= changed_since, 1), else_=0))
+    columns = (AgentTaskRecord.task_type, AgentTaskRecord.status)
+    with _session() as session:
+        rows = _matching(
+            session.query(*columns, func.count(), lately, func.max(AgentTaskRecord.updated_at)), workspace_id=workspace_id
+        ).group_by(*columns)
+        return [
+            {"task_type": kind, "status": status, "count": n, "changed": int(changed or 0), "last_changed": _serialize_dt(at)}
+            for kind, status, n, changed, at in rows
+        ]
+
+
+def load_changed_since(
+    changed_since: datetime, statuses: Collection[str], *, limit: int, workspace_id: str | None = None
+) -> list[dict[str, Any]]:
+    """Type, status and context of the tasks that came to one of these statuses since, the last one first."""
+    if not enabled():
+        return []
+    ensure_schema()
+    with _session() as session:
+        rows = (
+            _matching(
+                session.query(AgentTaskRecord.task_type, AgentTaskRecord.status, AgentTaskRecord.context_json),
+                workspace_id=workspace_id,
+            )
+            .filter(AgentTaskRecord.updated_at >= changed_since, AgentTaskRecord.status.in_(statuses))
+            .order_by(AgentTaskRecord.updated_at.desc())
+            .limit(limit)
+        )
+        return [{"task_type": kind, "status": status, "context": _context(raw)} for kind, status, raw in rows]
 
 
 def load_contexts(task_ids: Collection[str]) -> dict[str, Any]:

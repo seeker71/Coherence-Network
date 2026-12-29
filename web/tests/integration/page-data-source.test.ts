@@ -75,9 +75,9 @@ const PAGE_ASSERTIONS: PageAssertion[] = [
   },
   {
     route: "/dashboard",
-    file: "app/dashboard/page.tsx",
-    apiHints: ["/api/federation/nodes", "/api/agent/tasks?status=running&limit=20", "/api/pipeline/pulse", "getApiBase()"],
-    dynamicHints: [/setNodes/, /setTasks/, /bottleneckTitle/, /bottleneckDetail/],
+    file: "app/dashboard/data.ts",
+    apiHints: ["/api/pipeline/pulse", "/api/hati/mesh/organs", "/api/agent/tasks/activity"],
+    dynamicHints: [/readPulse/, /readDevices/, /readTaskLog/],
   },
   {
     route: "/nodes",

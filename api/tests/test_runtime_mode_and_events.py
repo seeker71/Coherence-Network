@@ -236,18 +236,19 @@ def test_runtime_events_cache_is_per_key_and_invalidates_by_endpoint_family(monk
 
 
 def test_runtime_event_store_trims_telemetry_past_retention(set_config, tmp_path):
-    # Production held 10.3 million request rows (7 GB), 8.25 million past 30 days, scanned by every
-    # reader. The store trims past its configured retention in bounded batches.
+    # Requests are kept for 72 hours. The store trims past that in bounded batches, and no
+    # summary says it covers more than what is kept.
     from datetime import datetime, timedelta, timezone
     from app.services import runtime_event_store as store
     from app.models.runtime import RuntimeEvent
 
     set_config("runtime", "events_path", "")
     set_config("database_overrides", "runtime", f"sqlite:///{tmp_path / 'events.db'}")
-    set_config("runtime", "events_retention_days", 30)
+    set_config("runtime", "events_retention_days", 3)
     store._ENGINE_CACHE.update({"url": "", "engine": None, "sessionmaker": None})
     store._SCHEMA_INITIALIZED = False
-    assert store.enabled() and store.retention_days() == 30
+    assert store.enabled() and store.retention_days() == 3
+    assert (store.kept_seconds(3600), store.kept_seconds(7 * 86400), store.kept_seconds(1)) == (3600, 3 * 86400, 60)
     now = datetime.now(timezone.utc)
 
     def event(suffix: str, when: datetime) -> RuntimeEvent:
@@ -257,10 +258,10 @@ def test_runtime_event_store_trims_telemetry_past_retention(set_config, tmp_path
             runtime_cost_estimate=0.0, recorded_at=when,
         )
 
-    store.write_event(event("old", now - timedelta(days=45)))
-    store.write_event(event("edge", now - timedelta(days=29)))
+    store.write_event(event("old", now - timedelta(hours=73)))
+    store.write_event(event("edge", now - timedelta(hours=71)))
     store.write_event(event("new", now))
-    assert store.trim_older_than(30) == 1
+    assert store.trim_older_than(store.retention_days()) == 1
     assert sorted(e.id for e in store.list_events(limit=10)) == ["rt_edge", "rt_new"]
     assert store.trim_older_than(0) == 0, "retention 0 keeps everything"
     store._ENGINE_CACHE.update({"url": "", "engine": None, "sessionmaker": None})

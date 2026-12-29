@@ -12,7 +12,7 @@ from app.models.runtime import (
     RuntimeEventCreate,
     WebViewPerformanceReport,
 )
-from app.services import mvp_baseline_service, runtime_service
+from app.services import mvp_baseline_service, runtime_event_store, runtime_service
 
 router = APIRouter()
 
@@ -78,7 +78,7 @@ async def runtime_summary_by_endpoint(
 ) -> dict:
     rows = runtime_service.summarize_by_endpoint(seconds=seconds, summary_limit=limit, source=source)
     return {
-        "window_seconds": seconds,
+        "window_seconds": runtime_event_store.kept_seconds(seconds),
         "source": source,
         "endpoints": [row.model_dump(mode="json") for row in rows],
     }

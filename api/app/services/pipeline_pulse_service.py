@@ -1,205 +1,191 @@
-"""Pipeline pulse — self-awareness digest for the idea→spec→impl→verify pipeline.
+"""Pipeline pulse — where work stands in the idea→spec→impl→verify pipeline, and what holds it up.
 
-Answers three questions:
-1. Where is the pipeline generating value? (ideas that advanced this period)
-2. Where is it wasting effort? (recurring failures, stuck phases)
-3. What should change? (concrete next action)
+What waits, runs or needs a decision is counted as it is now, over every task. What finished is
+counted within the window that was asked for: a rate from last summer says nothing about today.
 """
 
 from __future__ import annotations
 
-import logging
-from collections import Counter, defaultdict
+from collections import defaultdict
+from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from app.services import agent_service, idea_service
+from app.services import agent_service, idea_service, spec_registry_service
 
-log = logging.getLogger(__name__)
+# These are always told of; other task types where there are any.
+_PHASES = ("spec", "impl", "test", "review")
+_LATER_PHASES = ("code-review", "merge", "deploy", "verify", "reflect", "heal")
+_FAILED = ("failed", "timed_out")
+_FINISHED = ("completed", *_FAILED)
 
-_PHASE_ORDER = ["spec", "impl", "test", "review"]
+_IDEAS_NAMED = 20
+_DECISIONS_NAMED = 20
+_PROMPT_CHARS = 300
+# Fewer results than this are chance, not a rate.
+_RATE_FROM = 5
+_LOW_RATE = 0.5
+_MOST = 0.7
 
 
-def compute_pulse(window_days: int = 7, task_limit: int = 500) -> dict[str, Any]:
-    """Compute a pipeline self-awareness pulse."""
+def compute_pulse(window_days: int = 7, task_limit: int = 5000, workspace_id: str | None = None) -> dict[str, Any]:
+    now = datetime.now(timezone.utc)
+    since = now - timedelta(days=window_days)
+    phases = _phases(agent_service.get_phase_counts(workspace_id=workspace_id, changed_since=since))
+    finished = agent_service.list_changed_since(since, _FINISHED, limit=task_limit, workspace_id=workspace_id)
+    decisions, decisions_count, _ = agent_service.list_tasks(
+        status="needs_decision", limit=_DECISIONS_NAMED, offset=0, workspace_id=workspace_id, last_changed_first=True
+    )
+    ideas = _ideas(finished, workspace_id)
+    names = idea_service.idea_names(
+        {idea["idea_id"] for kind in ("advancing", "stuck", "full_cycle") for idea in ideas[kind]}
+        | {_idea_of(task) for task in decisions}
+    )
+    for kind in ("advancing", "stuck", "full_cycle"):
+        for idea in ideas[kind]:
+            idea["idea_name"] = names.get(idea["idea_id"], idea["idea_id"])
 
-    # Load tasks — list_tasks returns (items, total, backfill_count)
-    all_tasks, _total, _backfill = agent_service.list_tasks(limit=task_limit, offset=0)
+    in_window = sum(phase["completed"] + phase["failed"] for phase in phases.values())
+    return {
+        "generated_at": now.isoformat(),
+        "window_days": window_days,
+        "task_count": in_window,
+        "phase_stats": phases,
+        "bottleneck": _bottleneck(phases, ideas, window_days),
+        "balance": {phase: round(phases[phase]["total"] / in_window, 2) if in_window else 0.0 for phase in _PHASES},
+        "ideas": ideas,
+        "needs_decision": [_decision(task, names) for task in decisions],
+        "needs_decision_count": decisions_count,
+    }
 
-    # Load portfolio for idea context
-    portfolio = idea_service.list_ideas(include_internal=False, read_only_guard=True)
-    idea_names = {idea.id: idea.name for idea in portfolio.ideas}
 
-    # ── Phase success rates ──────────────────────────────────────────
-    phase_stats: dict[str, dict[str, int]] = {}
-    for phase in _PHASE_ORDER:
-        typed = [t for t in all_tasks if t.get("task_type") == phase]
-        completed = sum(1 for t in typed if t.get("status") == "completed")
-        failed = sum(1 for t in typed if t.get("status") in ("failed", "timed_out"))
-        pending = sum(1 for t in typed if t.get("status") == "pending")
-        running = sum(1 for t in typed if t.get("status") == "running")
-        total_resolved = completed + failed
-        phase_stats[phase] = {
-            "completed": completed,
-            "failed": failed,
-            "pending": pending,
-            "running": running,
-            "total": len(typed),
-            "success_rate": round(completed / total_resolved, 2) if total_resolved > 0 else None,
-        }
+def _phases(counts: Iterable[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    of_type: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
+    for row in counts:
+        of_type[row["task_type"]][row["status"]] = row
+    others = sorted(set(of_type) - set(_PHASES) - set(_LATER_PHASES))
+    shown = [*_PHASES, *(phase for phase in (*_LATER_PHASES, *others) if phase in of_type)]
+    return {phase: _phase(of_type.get(phase, {})) for phase in shown}
 
-    # ── Idea progression ─────────────────────────────────────────────
-    idea_completed = defaultdict(set)
-    idea_failed = defaultdict(set)
-    for t in all_tasks:
-        idea_id = (t.get("context") or {}).get("idea_id", "")
-        if not idea_id:
-            continue
-        if t.get("status") == "completed":
-            idea_completed[idea_id].add(t.get("task_type", ""))
-        elif t.get("status") in ("failed", "timed_out"):
-            idea_failed[idea_id].add(t.get("task_type", ""))
 
-    # Ideas that completed ALL phases
-    full_cycle = [
-        iid for iid, phases in idea_completed.items()
-        if phases >= {"spec", "impl", "test", "review"}
-    ]
+def _phase(by_status: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    def all_of(what: str, *statuses: str) -> int:
+        return sum(by_status[status][what] for status in statuses if status in by_status)
 
-    # Ideas advancing (have at least 1 completed phase)
+    completed, failed = all_of("changed", "completed"), all_of("changed", *_FAILED)
+    ends = [by_status[status]["last_changed"] for status in _FINISHED if status in by_status]
+    return {
+        "completed": completed,
+        "failed": failed,
+        "total": completed + failed,
+        "success_rate": round(completed / (completed + failed), 2) if completed + failed else None,
+        "pending": all_of("count", "pending"),
+        "running": all_of("count", "running"),
+        "needs_decision": all_of("count", "needs_decision"),
+        "last_finished": max((at for at in ends if at), default=None),
+    }
+
+
+def _idea_of(task: dict[str, Any]) -> str:
+    context = task.get("context")
+    return str(context.get("idea_id") or "").strip() if isinstance(context, dict) else ""
+
+
+def _ideas(finished: Iterable[dict[str, Any]], workspace_id: str | None) -> dict[str, Any]:
+    completed: dict[str, set[str]] = defaultdict(set)
+    failed: dict[str, set[str]] = defaultdict(set)
+    for task in finished:
+        if idea_id := _idea_of(task):
+            (completed if task["status"] == "completed" else failed)[idea_id].add(task["task_type"])
+
     advancing = [
         {
-            "idea_id": iid,
-            "idea_name": idea_names.get(iid, iid),
+            "idea_id": idea_id,
             "completed_phases": sorted(phases),
-            "failed_phases": sorted(idea_failed.get(iid, set())),
+            "failed_phases": sorted(failed.get(idea_id, ())),
             "depth": len(phases),
         }
-        for iid, phases in idea_completed.items()
+        for idea_id, phases in completed.items()
     ]
-    advancing.sort(key=lambda x: x["depth"], reverse=True)
-
-    # Ideas stuck (have failures but no completions)
+    advancing.sort(key=lambda idea: idea["depth"], reverse=True)
     stuck = [
-        {
-            "idea_id": iid,
-            "idea_name": idea_names.get(iid, iid),
-            "failed_phases": sorted(phases),
-        }
-        for iid, phases in idea_failed.items()
-        if iid not in idea_completed
+        {"idea_id": idea_id, "failed_phases": sorted(phases)}
+        for idea_id, phases in failed.items()
+        if idea_id not in completed
     ]
+    full_cycle = [{"idea_id": idea_id} for idea_id, phases in completed.items() if phases >= set(_PHASES)]
 
-    # ── Pipeline balance ─────────────────────────────────────────────
-    # Is the pipeline balanced or top-heavy?
-    total_by_type = Counter(t.get("task_type", "?") for t in all_tasks)
-    type_total = sum(total_by_type.values()) or 1
-    balance = {
-        phase: round(total_by_type.get(phase, 0) / type_total, 2)
-        for phase in _PHASE_ORDER
+    portfolio = {
+        idea.id
+        for idea in idea_service.ideas_snapshot()
+        if (not workspace_id or idea.workspace_id == workspace_id) and not idea_service.is_internal_idea_id(idea.id)
     }
-
-    # ── Bottleneck detection ─────────────────────────────────────────
-    bottleneck = None
-    bottleneck_reason = None
-
-    # Check: are we spec-starved?
-    ideas_without_spec = sum(
-        1 for idea in portfolio.ideas
-        if idea.id not in idea_completed or "spec" not in idea_completed[idea.id]
-    )
-    ideas_total = len(portfolio.ideas)
-
-    if ideas_without_spec > ideas_total * 0.7:
-        bottleneck = "spec_starvation"
-        bottleneck_reason = (
-            f"{ideas_without_spec} of {ideas_total} ideas ({ideas_without_spec*100//ideas_total}%) "
-            f"have no spec. The pipeline can't move ideas forward without plans."
-        )
-    elif phase_stats.get("impl", {}).get("success_rate") is not None and phase_stats["impl"]["success_rate"] < 0.5:
-        bottleneck = "impl_failure"
-        bottleneck_reason = (
-            f"Implementation success rate is {phase_stats['impl']['success_rate']:.0%}. "
-            f"Specs may not be precise enough for implementation."
-        )
-    elif phase_stats.get("review", {}).get("success_rate") is not None and phase_stats["review"]["success_rate"] < 0.5:
-        bottleneck = "review_failure"
-        bottleneck_reason = (
-            f"Review success rate is {phase_stats['review']['success_rate']:.0%}. "
-            f"Code quality or review criteria may need adjustment."
-        )
-    elif balance.get("review", 0) > 0.6:
-        bottleneck = "review_heavy"
-        bottleneck_reason = (
-            f"Reviews are {balance['review']:.0%} of all tasks. "
-            f"The pipeline is reviewing more than building."
-        )
-
-    # ── Recommended action ───────────────────────────────────────────
-    if bottleneck == "spec_starvation":
-        recommendation = (
-            f"Run POST /api/inventory/gaps/bootstrap-specs?max_tasks=20 to create spec tasks "
-            f"for the top 20 highest-ROI ideas. This will feed the pipeline with work."
-        )
-    elif bottleneck == "impl_failure":
-        recommendation = (
-            "Review recent failed implementation tasks. Check if spec verification criteria "
-            "are concrete enough for providers to implement against."
-        )
-    elif bottleneck == "review_failure":
-        recommendation = (
-            "Check if review criteria match what implementations actually produce. "
-            "Consider adjusting DIF thresholds or review prompt specificity."
-        )
-    elif bottleneck == "review_heavy":
-        recommendation = (
-            "The pipeline has too many reviews relative to implementations. "
-            "Bootstrap more specs to feed the impl→test→review chain."
-        )
-    else:
-        recommendation = "Pipeline appears balanced. Keep monitoring phase success rates."
-
-    # ── Tasks needing human attention ───────────────────────────────
-    needs_decision = []
-    for t in all_tasks:
-        status_val = t.get("status", "")
-        if hasattr(status_val, "value"):
-            status_val = status_val.value
-        if status_val == "needs_decision":
-            ctx = t.get("context") or {}
-            analysis = ctx.get("failure_analysis", {})
-            needs_decision.append({
-                "task_id": t.get("id", ""),
-                "task_type": t.get("task_type", ""),
-                "idea_id": ctx.get("idea_id", ""),
-                "idea_name": idea_names.get(ctx.get("idea_id", ""), ctx.get("idea_id", "")),
-                "failure_type": analysis.get("failure_type", "unknown"),
-                "reason": analysis.get("reason", t.get("decision_prompt", "")[:100]),
-                "decision_prompt": t.get("decision_prompt", ""),
-            })
-
+    with_spec = {spec.idea_id for spec in spec_registry_service.list_specs(limit=1000)}
     return {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
-        "window_days": window_days,
-        "task_count": len(all_tasks),
-        "phase_stats": phase_stats,
-        "bottleneck": {
-            "type": bottleneck,
-            "reason": bottleneck_reason,
-            "recommendation": recommendation,
-        },
-        "balance": balance,
-        "ideas": {
-            "total_in_portfolio": ideas_total,
-            "without_spec": ideas_without_spec,
-            "with_activity": len(idea_completed) + len(stuck),
-            "advancing": advancing[:20],
-            "stuck": stuck[:20],
-            "full_cycle": [
-                {"idea_id": iid, "idea_name": idea_names.get(iid, iid)}
-                for iid in full_cycle
-            ],
-        },
-        "needs_decision": needs_decision,
-        "needs_decision_count": len(needs_decision),
+        "total_in_portfolio": len(portfolio),
+        "without_spec": len(portfolio - with_spec),
+        "with_activity": len(completed) + len(stuck),
+        "advancing_count": len(advancing),
+        "stuck_count": len(stuck),
+        "full_cycle_count": len(full_cycle),
+        "advancing": advancing[:_IDEAS_NAMED],
+        "stuck": stuck[:_IDEAS_NAMED],
+        "full_cycle": full_cycle[:_IDEAS_NAMED],
     }
+
+
+def _decision(task: dict[str, Any], names: dict[str, str]) -> dict[str, Any]:
+    idea_id = _idea_of(task)
+    context = task.get("context") if isinstance(task.get("context"), dict) else {}
+    analysis = context.get("failure_analysis")
+    analysis = analysis if isinstance(analysis, dict) else {}
+    prompt = " ".join(str(task.get("decision_prompt") or "").split())
+    changed_at = task.get("updated_at")
+    return {
+        "task_id": task["id"],
+        "task_type": str(getattr(task["task_type"], "value", task["task_type"])),
+        "idea_id": idea_id,
+        "idea_name": names.get(idea_id, idea_id),
+        "failure_type": analysis.get("failure_type", "unknown"),
+        "reason": analysis.get("reason") or prompt[:100],
+        "decision_prompt": prompt if len(prompt) <= _PROMPT_CHARS else f"{prompt[: _PROMPT_CHARS - 1].rstrip()}…",
+        "updated_at": changed_at.isoformat() if isinstance(changed_at, datetime) else changed_at,
+    }
+
+
+def _bottleneck(phases: dict[str, dict[str, Any]], ideas: dict[str, Any], window_days: int) -> dict[str, Any]:
+    """The first of these that is so; the one before keeps those after it from mattering."""
+    waiting, running, undecided, finished = (
+        sum(phase[what] for phase in phases.values()) for what in ("pending", "running", "needs_decision", "total")
+    )
+    if waiting and not running and not finished:
+        return {
+            "type": "stalled",
+            "phase": None,
+            "reason": f"{waiting} tasks are waiting, none is running, and none has finished in the last {window_days} days.",
+            "recommendation": "Start a worker that takes tasks: python scripts/local_runner.py --loop",
+        }
+    if undecided > waiting + running + finished:
+        return {
+            "type": "decisions_waiting",
+            "phase": None,
+            "reason": f"{undecided} tasks are paused until someone decides how they go on.",
+            "recommendation": "Decide the latest ones first: GET /api/agent/tasks?status=needs_decision",
+        }
+    rated = [(p["success_rate"], name) for name, p in phases.items() if p["total"] >= _RATE_FROM]
+    rate, phase = min(rated, default=(1.0, ""))
+    if rate < _LOW_RATE:
+        return {
+            "type": "phase_failing",
+            "phase": phase,
+            "reason": f"Only {rate:.0%} of the {phase} tasks of the last {window_days} days succeeded.",
+            "recommendation": f"Look at what the latest failed {phase} tasks have in common before starting more of them.",
+        }
+    if ideas["without_spec"] > ideas["total_in_portfolio"] * _MOST:
+        return {
+            "type": "spec_starvation",
+            "phase": "spec",
+            "reason": f"{ideas['without_spec']} of {ideas['total_in_portfolio']} ideas have no spec in the registry.",
+            "recommendation": "Create spec tasks for the ideas with the highest return: POST /api/inventory/gaps/bootstrap-specs?max_tasks=20",
+        }
+    return {"type": None, "phase": None, "reason": None, "recommendation": None}

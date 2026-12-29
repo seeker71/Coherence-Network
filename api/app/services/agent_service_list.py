@@ -1,4 +1,4 @@
-"""Agent task list and counts: list_tasks, get_attention_tasks, get_task_count, get_review_summary."""
+"""Agent task list and counts: list_tasks, get_attention_tasks, get_task_count, get_phase_counts, get_review_summary."""
 
 from collections.abc import Collection
 from datetime import datetime
@@ -124,7 +124,7 @@ def _task_matches_workspace(task: dict[str, Any], workspace_id: str, lookup: dic
 
 
 def list_tasks(
-    status: Optional[TaskStatus] = None,
+    status: TaskStatus | str | None = None,
     task_type: Optional[TaskType] = None,
     limit: int = 20,
     offset: int = 0,
@@ -140,7 +140,7 @@ def list_tasks(
     """
     use_db = get_bool("agent_tasks", "use_db", default=True)
     if use_db and agent_task_store_service.enabled():
-        status_value = status.value if isinstance(status, TaskStatus) else None
+        status_value = _plain(status) if status else None
         task_type_value = task_type.value if isinstance(task_type, TaskType) else None
         # DB-backed fast path: push workspace filter down to SQL.
         # The store treats NULL workspace_id as the default workspace,
@@ -227,6 +227,19 @@ def get_attention_tasks(limit: int = 20) -> Tuple[List[dict], int]:
     return items[:limit], total
 
 
+def _plain(value: Any) -> str:
+    return str(getattr(value, "value", value))
+
+
+def _tasks_in_memory(workspace_id: Optional[str]) -> list[dict[str, Any]]:
+    _ensure_store_loaded(include_output=False)
+    items = list(_store.values())
+    if workspace_id:
+        lookup = _build_idea_workspace_lookup()
+        items = [t for t in items if _task_matches_workspace(t, workspace_id, lookup)]
+    return items
+
+
 def get_task_count(
     task_type: Optional[TaskType] = None,
     workspace_id: Optional[str] = None,
@@ -239,15 +252,10 @@ def get_task_count(
             workspace_id=workspace_id,
             changed_since=changed_since,
         )
-    _ensure_store_loaded(include_output=False)
-    items = [t for t in list(_store.values()) if task_type is None or t["task_type"] == task_type]
-    if workspace_id:
-        lookup = _build_idea_workspace_lookup()
-        items = [t for t in items if _task_matches_workspace(t, workspace_id, lookup)]
+    items = [t for t in _tasks_in_memory(workspace_id) if task_type is None or t["task_type"] == task_type]
     times: dict[str, list[Optional[datetime]]] = {}
     for t in items:
-        s = t["status"].value if hasattr(t["status"], "value") else str(t["status"])
-        times.setdefault(s, []).append(t.get("updated_at"))
+        times.setdefault(_plain(t["status"]), []).append(t.get("updated_at"))
     answer: dict[str, Any] = {"total": len(items), "by_status": {s: len(at) for s, at in times.items()}}
     if changed_since is not None:
         changed = {s: [one for one in at if one] for s, at in times.items()}
@@ -255,6 +263,45 @@ def get_task_count(
         answer["changed"] = {s: n for s, n in lately.items() if n}
         answer["last_changed"] = {s: max(at).isoformat() for s, at in changed.items() if at}
     return answer
+
+
+def get_phase_counts(*, workspace_id: Optional[str] = None, changed_since: datetime) -> list[dict[str, Any]]:
+    """For each task type and status: how many tasks, how many of them changed since, and when the last one did."""
+    if agent_task_store_service.enabled():
+        return agent_task_store_service.load_phase_counts(workspace_id=workspace_id, changed_since=changed_since)
+    times: dict[tuple[str, str], list[Optional[datetime]]] = {}
+    for t in _tasks_in_memory(workspace_id):
+        times.setdefault((_plain(t["task_type"]), _plain(t["status"])), []).append(t.get("updated_at"))
+    return [
+        {
+            "task_type": kind,
+            "status": status,
+            "count": len(at),
+            "changed": sum(bool(one) and one >= changed_since for one in at),
+            "last_changed": max(known).isoformat() if (known := [one for one in at if one]) else None,
+        }
+        for (kind, status), at in times.items()
+    ]
+
+
+def list_changed_since(
+    changed_since: datetime, statuses: Collection[str], *, limit: int, workspace_id: Optional[str] = None
+) -> list[dict[str, Any]]:
+    """Type, status and context of the tasks that came to one of these statuses since, the last one first."""
+    if agent_task_store_service.enabled():
+        return agent_task_store_service.load_changed_since(
+            changed_since, statuses, limit=limit, workspace_id=workspace_id
+        )
+    changed = [
+        t
+        for t in _tasks_in_memory(workspace_id)
+        if _plain(t["status"]) in statuses and t.get("updated_at") and t["updated_at"] >= changed_since
+    ]
+    changed.sort(key=lambda t: t["updated_at"], reverse=True)
+    return [
+        {"task_type": _plain(t["task_type"]), "status": _plain(t["status"]), "context": t.get("context") or {}}
+        for t in changed[:limit]
+    ]
 
 
 def task_idea_ids(task_ids: Collection[str]) -> dict[str, str]:

@@ -85,7 +85,7 @@ async def test_learning_dashboard_exposes_models_receipts_and_guidance(tmp_path:
     monkeypatch.setattr(models_router, "_PROOF_LEDGER_DIR", proof_dir)
     monkeypatch.setattr(models_router, "_NATIVE_TRAINING_RECEIPT_DIR", native_receipt_dir)
 
-    dashboard = await models_router.get_learning_dashboard()
+    dashboard = models_router.get_learning_dashboard()
 
     assert dashboard.summary.routed_model_count == 1
     assert dashboard.summary.learning_surface_count == 1
@@ -160,7 +160,7 @@ async def test_learning_dashboard_counts_committed_native_training_receipts(tmp_
     monkeypatch.setattr(models_router, "_PROOF_LEDGER_DIR", proof_dir)
     monkeypatch.setattr(models_router, "_NATIVE_TRAINING_RECEIPT_DIR", native_receipt_dir)
 
-    dashboard = await models_router.get_learning_dashboard()
+    dashboard = models_router.get_learning_dashboard()
 
     assert dashboard.summary.trained_native_model_count == 1
     assert dashboard.native_training_artifacts[0].artifact_id == "form-native-nearest-shape-v0"

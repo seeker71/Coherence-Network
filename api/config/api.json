@@ -203,7 +203,7 @@
     "internal_idea_id_prefixes": null,
     "internal_idea_id_exact": null,
     "internal_idea_interface_tags": null,
-    "sync_enable_domain_discovery": null,
+    "sync_enable_domain_discovery": "false",
     "sync_runtime_window_seconds": 86400,
     "sync_runtime_event_limit": 2000,
     "sync_contribution_limit": 3000
@@ -211,7 +211,7 @@
   "runtime": {
     "_doc": "Runtime events configuration.",
     "events_path": null,
-    "events_retention_days": 30,
+    "events_retention_days": 3,
     "idea_map_path": null,
     "agent_tasks_path": null,
     "tool_success_streak_target": 3,

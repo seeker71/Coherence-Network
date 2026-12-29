@@ -846,7 +846,7 @@ def summarize_by_idea(
     summary_offset: int = 0,
     event_rows: list[RuntimeEvent] | None = None,
 ) -> list[IdeaRuntimeSummary]:
-    window_seconds = max(60, min(seconds, 60 * 60 * 24 * 30))
+    window_seconds = runtime_event_store.kept_seconds(seconds)
     cutoff = datetime.now(timezone.utc) - timedelta(seconds=window_seconds)
     if event_rows is None:
         rows = list_events(limit=max(1, min(int(event_limit), 5000)), since=cutoff)
@@ -1276,7 +1276,7 @@ def summarize_mvp_acceptance(
     seconds: int = 86400,
     event_limit: int = 2000,
 ) -> dict[str, Any]:
-    window_seconds = max(60, min(int(seconds), 60 * 60 * 24 * 30))
+    window_seconds = runtime_event_store.kept_seconds(seconds)
     requested_limit = max(100, min(int(event_limit), 5000))
     cutoff = datetime.now(timezone.utc) - timedelta(seconds=window_seconds)
     rows = list_events(limit=requested_limit, since=cutoff)
@@ -1562,7 +1562,7 @@ def cached_runtime_ideas_summary_payload(
     event_limit: int | None = None,
     force_refresh: bool = False,
 ) -> dict[str, Any]:
-    window_seconds = max(60, min(int(seconds), 60 * 60 * 24 * 30))
+    window_seconds = runtime_event_store.kept_seconds(seconds)
     requested_limit = max(1, min(int(limit), 2000))
     requested_offset = max(0, int(offset))
     scan_limit = (
@@ -1603,7 +1603,7 @@ def summarize_by_endpoint(
     summary_limit: int = 500,
     source: str | None = None,
 ) -> list[EndpointRuntimeSummary]:
-    window_seconds = max(60, min(seconds, 60 * 60 * 24 * 30))
+    window_seconds = runtime_event_store.kept_seconds(seconds)
     cutoff = datetime.now(timezone.utc) - timedelta(seconds=window_seconds)
     source_value = str(source or "").strip().lower() or None
     rows = list_events(limit=2000, since=cutoff, source=source_value)
@@ -1685,7 +1685,7 @@ def summarize_web_view_performance(
     route_prefix: str | None = None,
     event_limit: int = 5000,
 ) -> WebViewPerformanceReport:
-    window_seconds = max(60, min(seconds, 60 * 60 * 24 * 30))
+    window_seconds = runtime_event_store.kept_seconds(seconds)
     requested_limit = max(1, min(int(limit), 500))
     cutoff = datetime.now(timezone.utc) - timedelta(seconds=window_seconds)
     rows = list_events(limit=max(1, min(int(event_limit), 5000)), since=cutoff)
@@ -1705,7 +1705,7 @@ def cached_web_view_performance_payload(
     event_limit: int | None = None,
     force_refresh: bool = False,
 ) -> dict[str, Any]:
-    window_seconds = max(60, min(int(seconds), 60 * 60 * 24 * 30))
+    window_seconds = runtime_event_store.kept_seconds(seconds)
     requested_limit = max(1, min(int(limit), 500))
     normalized_route_prefix = (route_prefix or "").strip() or None
     scan_limit = (
@@ -1820,7 +1820,7 @@ def _endpoint_friction_counts(seconds: int) -> dict[str, int]:
     except Exception:
         return {}
 
-    cutoff = datetime.now(timezone.utc) - timedelta(seconds=max(60, min(seconds, 60 * 60 * 24 * 30)))
+    cutoff = datetime.now(timezone.utc) - timedelta(seconds=runtime_event_store.kept_seconds(seconds))
     counts: dict[str, int] = {}
     for event in events:
         if event.timestamp < cutoff:
@@ -2015,7 +2015,7 @@ def summarize_endpoint_attention(
     attention_threshold: float = 40.0,
     limit: int | None = None,
 ) -> EndpointAttentionReport:
-    window_seconds = max(60, min(seconds, 60 * 60 * 24 * 30))
+    window_seconds = runtime_event_store.kept_seconds(seconds)
     endpoint_rows = summarize_by_endpoint(seconds=window_seconds)
     friction_by_endpoint = _endpoint_friction_counts(window_seconds)
     idea_rows = _load_idea_value_rows()
@@ -2061,7 +2061,7 @@ def verify_internal_vs_public_usage(
     runtime_window_seconds: int = 86400,
     timeout_seconds: float = 8.0,
 ) -> dict[str, object]:
-    window_seconds = max(60, min(runtime_window_seconds, 60 * 60 * 24 * 30))
+    window_seconds = runtime_event_store.kept_seconds(runtime_window_seconds)
     internal = summarize_by_endpoint(seconds=window_seconds)
     internal_by_endpoint = {row.endpoint: row for row in internal}
 
