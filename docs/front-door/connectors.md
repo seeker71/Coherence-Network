@@ -171,7 +171,7 @@ Public reads need no key. A protected action may require credentials and
 authorization. An API key does not make submitted content private. Keep keys
 in the local configuration, outside published artifacts.
 
-The companion profile exposes ten read/rewrite tools. Publishing, messaging,
+The companion profile exposes nine read/rewrite tools. Publishing, messaging,
 identity changes, local learning and administrative actions are denied, including
 direct calls to hidden tools. Deliberate network work can use an explicit
 `"capability_profile": "advanced"` local setting and server restart. This

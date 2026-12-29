@@ -26,7 +26,6 @@ source:
   - file: api/tests/test_ttl_cache_ownership.py
   - file: api/tests/core_suite.txt
   - file: api/app/routers/substrate.py
-  - file: api/app/routers/agent_diagnostics_routes.py
   - file: api/app/routers/pulse.py
   - file: api/app/services/instance_pulse_service.py
   - file: Dockerfile.api

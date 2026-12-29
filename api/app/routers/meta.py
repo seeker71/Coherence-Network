@@ -18,7 +18,6 @@ from pydantic import BaseModel
 from app.middleware.auth import require_admin_key
 from app.models.meta import (
     EndpointNode,
-    MetaCoverageResponse,
     MetaEndpointsResponse,
     MetaGraphResponse,
     MetaModulesResponse,

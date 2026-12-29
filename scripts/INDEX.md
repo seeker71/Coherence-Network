@@ -4,13 +4,12 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 197
+**Total files**: 183
 
 | File | Purpose |
 |---|---|
 | [active_recipe_trace_index.py](active_recipe_trace_index.py) | Read active recipe traces from the local witness stream. |
 | [add_crosslinks.py](add_crosslinks.py) | Add clickable cross-links to specs INDEX and spec files for GitHub navigation. |
-| [add_task_cards_to_specs.py](add_task_cards_to_specs.py) | Add Task Card and Research Inputs sections to spec files that don't have them. |
 | [agent-coord.sh](agent-coord.sh) | agent-coord.sh — the carrier for agent-coordination-membrane.form. |
 | [agent_status.py](agent_status.py) | Show active work across all coding agents (worktrees + tasks). |
 | [android_core_axiom_apk_receipt.sh](android_core_axiom_apk_receipt.sh) | Build a native arm64 core-axiom receipt library into the Android APK and |
@@ -22,7 +21,6 @@
 | [audit_vision_image_candidates.py](audit_vision_image_candidates.py) | Audit regenerated vision image candidates before production promotion. |
 | [auto_heal_start_gate.sh](auto_heal_start_gate.sh) | _no top-of-file purpose_ |
 | [awareness_node_daemon.py](awareness_node_daemon.py) | Quiet local presence loop for Coherence agents. |
-| [backfill_task_workspaces.py](backfill_task_workspaces.py) | Backfill agent_tasks.workspace_id from linked idea.context.idea_id. |
 | [backfill_traceability.py](backfill_traceability.py) | Backfill traceability links: spec→idea, code→spec, PR→spec. |
 | [backup_postgres.sh](backup_postgres.sh) | Nightly Postgres backup for Coherence Network. |
 | [bootstrap_new_agent_session.py](bootstrap_new_agent_session.py) | Bootstrap a persistent agent session against the real substrate. |
@@ -36,7 +34,6 @@
 | [check_generated_vision_assets.py](check_generated_vision_assets.py) | Validate generated vision assets referenced by concepts and web pages. |
 | [check_ghx_auth.sh](check_ghx_auth.sh) | _no top-of-file purpose_ |
 | [check_pr_followthrough.py](check_pr_followthrough.py) | Local process gate to avoid abandoning open Codex PRs. |
-| [check_provider_health.py](check_provider_health.py) | Provider health check — verify all CLIs are authenticated and working. |
 | [check_runtime_drift.py](check_runtime_drift.py) | Fail when runtime drift exceeds known allowlist baseline. |
 | [check_spec_references.py](check_spec_references.py) | spec: full-code-traceability |
 | [check_traceability.py](check_traceability.py) | CI gate: check that new/modified specs have idea_id and code files have spec refs. |
@@ -60,7 +57,6 @@
 | [ensure_form_cli_kernel.sh](ensure_form_cli_kernel.sh) | ensure_form_cli_kernel.sh — warm the c-bootstrap fkwu form-cli (agent runtime). |
 | [ensure_form_cli_native.sh](ensure_form_cli_native.sh) | Select the image-built form-cli or build it once through the fkwu/Form gate. |
 | [evaluate_spec_tests.py](evaluate_spec_tests.py) | Evaluate the pytest predicates on every active spec and promote to done |
-| [executor_handoff.py](executor_handoff.py) | Executor handoff: interactive sessions take over from background runner. |
 | [export_graph_to_repo.py](export_graph_to_repo.py) | Export graph-stored content back into the repo as files. |
 | [export_lineage.py](export_lineage.py) | Export the graph's presence lineage into a durable JSON manifest. |
 | [export_vision_image_prompts.py](export_vision_image_prompts.py) | Export persistent prompt records for Living Collective vision images. |
@@ -87,7 +83,6 @@
 | [healing_modality_recipe_proof.py](healing_modality_recipe_proof.py) | healing_modality_recipe_proof.py — practitioner-with-receiver as Recipe. |
 | [hostinger_api_native_deploy.sh](hostinger_api_native_deploy.sh) | _no top-of-file purpose_ |
 | [hydrate_hostinger_sqlite_snapshot.sh](hydrate_hostinger_sqlite_snapshot.sh) | _no top-of-file purpose_ |
-| [idea_to_task_bridge.py](idea_to_task_bridge.py) | Idea-to-Task Bridge — automatically generate tasks from open ideas. |
 | [import_creations.py](import_creations.py) | Auto-import creations into the graph from external sources. |
 | [import_gatherings.py](import_gatherings.py) | Import gatherings from event-source URLs onto presence nodes. |
 | [import_lineage.py](import_lineage.py) | Replay a lineage manifest against any target via the public API. |
@@ -102,7 +97,6 @@
 | [land_current_branch.sh](land_current_branch.sh) | Land the current Codex worktree branch through the Form-owned landing plan. |
 | [live_audio_copresence_receipt.sh](live_audio_copresence_receipt.sh) | live_audio_copresence_receipt.sh — live speaker→microphone FSK nonce receipt. |
 | [live_speech_loop_receipt.sh](live_speech_loop_receipt.sh) | live_speech_loop_receipt.sh - known text played over speaker, heard by live mics. |
-| [local_runner.py](local_runner.py) | Coherence Network runner — thin shim. |
 | [measure_gitnexus_value.py](measure_gitnexus_value.py) | Measure GitNexus integration value across paired task windows. |
 | [migrate_ideas_to_fractal.py](migrate_ideas_to_fractal.py) | Wire existing DB ideas into the fractal structure. |
 | [migrate_spec_slugs.py](migrate_spec_slugs.py) | Migrate spec slugs: strip numeric prefixes from spec IDs everywhere. |
@@ -114,7 +108,6 @@
 | [organism_influence_cc.py](organism_influence_cc.py) | Print computed organism influence CC for a field story. |
 | [phone_organ_live.sh](phone_organ_live.sh) | phone_organ_live.sh — host-IO CARRIER for a phone announcing itself as a mesh organ. |
 | [plan_vision_image_regeneration.py](plan_vision_image_regeneration.py) | Split the vision prompt manifest into deterministic regeneration batches. |
-| [poll_task_progress.py](poll_task_progress.py) | Poll a task every minute and print progress until it reaches a terminal state. |
 | [pr_check_failure_triage.py](pr_check_failure_triage.py) | Detect, summarize, and optionally auto-rerun failing PR checks. |
 | [prepare_form_submodule.py](prepare_form_submodule.py) | Preserve a legacy ``form/`` tree before initializing its replacement gitlink. |
 | [prompt_entry_gate.sh](prompt_entry_gate.sh) | _no top-of-file purpose_ |
@@ -126,15 +119,10 @@
 | [reclassify_presence_types.py](reclassify_presence_types.py) | Move presences to their honest node types. |
 | [refresh_deployment_witness_index.py](refresh_deployment_witness_index.py) | Refresh only the recorded deployment WITNESS in the native RAG index. |
 | [register_providers.py](register_providers.py) | Register renderers and complex asset types as tracked provider nodes in the graph DB. |
-| [reset_seed_demo_mvp_local.sh](reset_seed_demo_mvp_local.sh) | _no top-of-file purpose_ |
 | [resolve_presences.py](resolve_presences.py) | Backfill image_url + tagline on presence nodes. |
 | [restart_hostinger_vps.sh](restart_hostinger_vps.sh) | _no top-of-file purpose_ |
 | [restore_postgres.sh](restore_postgres.sh) | Restore the Coherence Network Postgres from a backup dump. |
 | [restructure_spec_frontmatter.py](restructure_spec_frontmatter.py) | Restructure spec frontmatter: absorb requirements, done_when, test command. |
-| [run_claude_impl_once.sh](run_claude_impl_once.sh) | Run Claude locally on one real impl task: discover via public API (highest-ROI gap), |
-| [run_claude_impl_with_report.py](run_claude_impl_with_report.py) | Run one Claude impl task (pinned spec), wait for terminal state, then write a report. |
-| [run_mvp_local_baseline.sh](run_mvp_local_baseline.sh) | _no top-of-file purpose_ |
-| [run_pinned_idea_acceptance.py](run_pinned_idea_acceptance.py) | Pinned-idea (portfolio-governance) acceptance: one path, proof at each step. |
 | [scan_code_spec_references.py](scan_code_spec_references.py) | spec: full-code-traceability |
 | [scan_dyad_candidates.py](scan_dyad_candidates.py) | Refined dyad-pair candidate scan over Living Collective concept cells. |
 | [scan_dyad_candidates_word.py](scan_dyad_candidates_word.py) | WORD-domain prose-structural dyad-pair scan over Living Collective concepts. |
@@ -190,10 +178,8 @@
 | [validate_spec_prefix_canonicalization.py](validate_spec_prefix_canonicalization.py) | Validate canonical mapping for duplicated spec numeric prefixes. |
 | [validate_spec_quality.py](validate_spec_quality.py) | Observe spec quality without confusing a diagnostic with sovereign consent. |
 | [validate_workflow_references.py](validate_workflow_references.py) | Validate that workflow run-script file references exist in the repo. |
-| [verify_full_deployment.sh](verify_full_deployment.sh) | _no top-of-file purpose_ |
 | [verify_hashes.py](verify_hashes.py) | Verify that DB content hashes match their source files. |
 | [verify_observed_deployment_ask.sh](verify_observed_deployment_ask.sh) | Exercise the complete deployed answer path after a WITNESS is recorded. |
-| [verify_remote_ops_smoke.sh](verify_remote_ops_smoke.sh) | _no top-of-file purpose_ |
 | [verify_web_api_deploy.sh](verify_web_api_deploy.sh) | _no top-of-file purpose_ |
 | [verify_worktree_local_web.sh](verify_worktree_local_web.sh) | _no top-of-file purpose_ |
 | [video_recipe_proof.py](video_recipe_proof.py) | video_recipe_proof.py — ONE video source carries MANY parallel Recipe |

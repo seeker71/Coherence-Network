@@ -62,7 +62,6 @@ import {
 import { listSpecs, showSpec } from "../lib/commands/specs.mjs";
 import { contribute } from "../lib/commands/contribute.mjs";
 import { handleContent } from "../lib/commands/content.mjs";
-import { ontology } from "../lib/commands/ontology.mjs";
 import { showStatus, showResonance } from "../lib/commands/status.mjs";
 import { showIdentity, linkIdentity, unlinkIdentity, lookupIdentity, setupIdentity, setIdentity, verifyIdentity, recoverIdentity, claimPubkey, showAliases } from "../lib/commands/identity.mjs";
 import { setup } from "../lib/commands/setup.mjs";
@@ -70,17 +69,14 @@ import { listNodes, sendMessage, sendCommand, readMessages } from "../lib/comman
 import { listContributors, showContributor, showContributions } from "../lib/commands/contributors.mjs";
 import { listAssets, showAsset, createAsset } from "../lib/commands/assets.mjs";
 import { showNewsFeed, showTrending, showSources, addSource, showNewsResonance } from "../lib/commands/news.mjs";
-import { showTreasury, showDeposits, makeDeposit } from "../lib/commands/treasury.mjs";
 import { listLinks, showLink, showValuation, payoutPreview } from "../lib/commands/lineage.mjs";
 import { listChangeRequests, showChangeRequest, vote, propose } from "../lib/commands/governance.mjs";
 import { handleFederation } from "../lib/commands/federation.mjs";
 import { listServices, showService, showServicesHealth, showServicesDeps } from "../lib/commands/services.mjs";
 import { showFrictionReport, listFrictionEvents, showFrictionCategories } from "../lib/commands/friction.mjs";
 import { handleRest } from "../lib/commands/rest.mjs";
-import { showTraceability, showCoverage, traceIdea, traceSpec } from "../lib/commands/traceability.mjs";
-import { showDiag, showDiagHealth, showDiagIssues, showDiagRunners, showDiagVisibility, showDiagLive } from "../lib/commands/diagnostics.mjs";
+import { showDiagVisibility, showDiagLive } from "../lib/commands/diagnostics.mjs";
 import { publishDiag, startDiagMode } from "../lib/commands/diag_publish.mjs";
-import { handleOps } from "../lib/commands/ops.mjs";
 import { handleConfig } from "../lib/commands/config_editor.mjs";
 import { showMetaSummary, showMetaEndpoints, showMetaModules } from "../lib/commands/meta.mjs";
 import { deploy } from "../lib/commands/deploy.mjs";
@@ -110,21 +106,17 @@ import {
    keyRotate as difKeyRotate, keyUpdate as difKeyUpdate, keyUse as difKeyUse, keyShow as difKeyShow,
    keyEnsure as difKeyEnsure, keyStatus as difKeyStatus,
    showUsage as difUsage, showLimits as difLimits, showFunding as difFunding,
-   showFeedback as difFeedback,
 } from "../lib/commands/dif.mjs";
 import { listGraphNodes, createGraphNode, listGraphEdges, createGraphEdge, getGraphNeighbors } from "../lib/commands/graph.mjs";
-import { credentialsAdd, credentialsList, credentialsRemove } from "../lib/commands/credentials.mjs";
 import { guide } from "../lib/commands/guide.mjs";
 import { showProviderStats } from "../lib/commands/providers.mjs";
 import { runFocusCommand } from "../lib/commands/focus.mjs";
 import { runPeersCommand } from "../lib/commands/peers.mjs";
 import { runCollabCommand } from "../lib/commands/collab.mjs";
 import { runOrgCommand } from "../lib/commands/org.mjs";
-import { runBlueprintsCommand } from "../lib/commands/blueprints.mjs";
 import { runSkillsCommand } from "../lib/commands/skills.mjs";
 import { runGuidesCommand } from "../lib/commands/guides.mjs";
-import { debugCommand } from "../lib/commands/debug.mjs";
-import { modelsCommand, usageCommand } from "../lib/commands/models.mjs";
+import { usageCommand } from "../lib/commands/models.mjs";
 import { handleWorkspace } from "../lib/commands/workspaces.mjs";
 import { handleTranslate } from "../lib/commands/translate.mjs";
 import {
@@ -246,7 +238,6 @@ const COMMANDS = {
   spec:          () => showSpec(args),
   contribute:    () => contribute(args),
   content:       () => handleContent(args),
-  ontology:      () => ontology(args),
   status:        () => showStatus(args),
   resonance:     () => showResonance(),
   identity:      () => handleIdentity(args),
@@ -261,7 +252,6 @@ const COMMANDS = {
   assets:        () => listAssets(args),
   asset:         () => handleAsset(args),
    news:          () => handleNews(args),
-   treasury:      () => handleTreasury(args),
    lineage:       () => handleLineage(args),
    federation:    () => handleFederation(args),
    governance:    () => handleGovernance(args),
@@ -269,18 +259,15 @@ const COMMANDS = {
    providers:     () => handleProviders(args),
    friction:      () => handleFriction(args),
    rest:          () => handleRest(args),
-   trace:         () => handleTrace(args),   diag:          () => handleDiag(args),
+   diag:          () => handleDiag(args),
    dif:           () => handleDif(args),
    graph:         () => handleGraph(args),
-   credentials:   () => handleCredentials(args),
    guide:         () => guide(args),
   focus:         () => runFocusCommand(args),
   f:             () => runFocusCommand(args),
   peers:         () => runPeersCommand(args),
   collab:        () => runCollabCommand(args),
   org:           () => runOrgCommand(args),
-  blueprints:    () => runBlueprintsCommand(args),
-  blueprint:     () => runBlueprintsCommand(args),
   skills:        () => runSkillsCommand(args),
   guides:        () => runGuidesCommand(args),
    setup:         () => setup(args),
@@ -290,20 +277,21 @@ const COMMANDS = {
   login:         () => handleLogin(args),
   logout:        () => handleLogout(args),
   auth:          () => handleAuth(args),
-  ops:           () => handleOps(args),
   config:        () => handleConfig(args),
   progress:      () => postProgress(args),
   stream:        () => streamStart(args),
   watch:         () => watchTask(args),
   live:          () => watchTask(args),
-  debug:         () => debugCommand(args),
-  models:        () => modelsCommand(args),
   usage:         () => usageCommand(args),
   agent:         () => handleAgent(args),
   meta:          () => handleMeta(args),
   concepts:      () => listConcepts(args),
   concept:       () => handleConcept(args),
   portfolio:     () => showPortfolio(),
+  edges:         () => listEntityEdges(args),
+  edg:           () => listEntityEdges(args),
+  edge:          () => handleEdge(args),
+  service:       () => showService(args),
   workspace:     () => handleWorkspace(args),
   workspaces:    () => handleWorkspace(["list", ...args]),
   translate:     () => handleTranslate(args),
@@ -406,15 +394,6 @@ async function handleNews(args) {
       return showSources();
     case "resonance": return showNewsResonance(args.slice(1));
     default:          return showNewsFeed();
-  }
-}
-
-async function handleTreasury(args) {
-  const sub = args[0];
-  switch (sub) {
-    case "deposits": return showDeposits(args.slice(1));
-    case "deposit":  return makeDeposit(args.slice(1));
-    default:         return showTreasury();
   }
 }
 
@@ -568,17 +547,6 @@ async function handleGraph(args) {
    }
 }
 
-async function handleCredentials(args) {
-  const sub = args[0];
-  switch (sub) {
-    case "add":    return credentialsAdd(args.slice(1));
-    case "list":   return credentialsList(args.slice(1));
-    case "remove": return credentialsRemove(args.slice(1));
-    default:
-      console.log("Usage: coh credentials <add|list|remove>");
-  }
-}
-
 async function handleDif(args) {
   const sub = args[0];
   const subArgs = args.slice(1);
@@ -605,32 +573,17 @@ async function handleDif(args) {
     case "usage":   return difUsage(subArgs);
     case "limits":  return difLimits();
     case "funding":  return difFunding();
-    case "feedback": return difFeedback(subArgs);
     default:         return difConfig();
-  }
-}
-
-async function handleTrace(args) {
-  const sub = args[0];
-  switch (sub) {
-    case "coverage": return showCoverage();
-    case "idea":     return traceIdea(args.slice(1));
-    case "spec":     return traceSpec(args.slice(1));
-    default:         return showTraceability();
   }
 }
 
 async function handleDiag(args) {
   const sub = args[0];
   switch (sub) {
-    case "health":     return showDiagHealth();
-    case "issues":     return showDiagIssues();
-    case "runners":    return showDiagRunners();
-    case "visibility": return showDiagVisibility();
     case "live":       return showDiagLive(args.slice(1));
     case "publish":    return publishDiag(args.slice(1));
     case "mode":       return startDiagMode(args.slice(1));
-    default:           return showDiag();
+    default:           return showDiagVisibility();
   }
 }
 
@@ -675,8 +628,6 @@ function showHelp() {
 
 \x1b[1m${t("help.sectionContribute")}\x1b[0m
   share                   Submit a new idea (interactive)
-  blueprints              List project roadmap templates
-  blueprint apply <id>    Seed a full roadmap from a template
   contribute              Record contribution (interactive)
   contribute --type code --cc 5 --idea <id> --desc "what I did"
   content set <type> <id> --lang en --file view.md --by <id>
@@ -702,7 +653,6 @@ function showHelp() {
                           Claim an ed25519 pubkey (proves possession)
   identity aliases        List cross-instance aliases for your contributor
   org                     Show agent hierarchy and reporting lines
-  credentials             Manage repo-specific tokens (add, list, remove)
   guide                   Guided experience for new contributors
 
 \x1b[1m${t("help.sectionFederation")}\x1b[0m
@@ -718,12 +668,6 @@ function showHelp() {
   contributor <id> contributions  View contributions
 
 \x1b[1m${t("help.sectionTasks")}\x1b[0m
-  ops [--snapshot|--json] Operator diagnostics snapshot
-  ops                     Interactive diagnostics console
-  ops --watch 5           Refresh operator snapshot every 5 seconds
-  ops events <task_id>    Show stored task activity events
-  ops events <task_id> --follow  Stream live task events
-  ops runner <target> <pause|resume|restart|status>  Dispatch runner command
   tasks [status] [limit]  List tasks (pending, running, completed)
   task <id>               View task detail
   task next               Claim highest-priority pending task
@@ -734,12 +678,10 @@ function showHelp() {
   task events <id> [N]    Paginated activity events for a task
 
 \x1b[1m${t("help.sectionConfig")}\x1b[0m
-  config show             Show remote allowlisted config
-  config set <path> <value>   Update remote allowlisted config
-  config unset <path>         Clear remote allowlisted config field
-  config edit             Guided remote config editor
-  config show --local     Show ~/.coherence-network/config.json
-  config set <path> <value> --local  Update local config file
+  config                  Show ~/.coherence-network/config.json
+  config set <path> <value>   Set a value in it
+  config unset <path>     Take a value out of it
+  config edit             Guided editor
 
 \x1b[1m${t("help.sectionUniversal")}\x1b[0m
   rest coverage           Canonical route count + proof JSON
@@ -748,13 +690,8 @@ function showHelp() {
   rest ... -q limit=10 -H "X-Custom: 1"   Query + extra headers
 
 \x1b[1m${t("help.sectionAgentPipeline")}\x1b[0m
-  agent                   Status report (default)
   agent invite            Shared AI-agent invitation and entry map
-  agent route [type]      Routing hint for task_type (default impl)
-  agent execute <id>      POST execute (set AGENT_EXECUTE_TOKEN)
-  agent pickup [task_id]  Pickup-and-execute pending task
-  agent smart-reap        Preview; agent smart-reap run
-  agent metrics|issues|effectiveness|...  (see agent.mjs)
+  agent visibility        What agents are doing now
 
 \x1b[1m${t("help.sectionAssets")}\x1b[0m
   assets [limit]          List assets
@@ -767,11 +704,6 @@ function showHelp() {
   news sources            List news sources
   news source add <url> <name>  Add a news source
   news resonance [contributor]  News resonance
-
-\x1b[1m${t("help.sectionTreasury")}\x1b[0m
-  treasury                Treasury overview
-  treasury deposits <id>  Deposits for contributor
-  treasury deposit <amt> <asset>  Make a deposit
 
 \x1b[1m${t("help.sectionLineage")}\x1b[0m
   lineage [limit]         Value lineage links
@@ -806,12 +738,6 @@ function showHelp() {
 
 \x1b[1m${t("help.sectionProviders")}\x1b[0m
   providers stats         Provider statistics (federation node stats)
-
-\x1b[1m${t("help.sectionTraceability")}\x1b[0m
-  trace                   Traceability overview
-  trace coverage          Traceability coverage
-  trace idea <id>         Trace an idea
-  trace spec <id>         Trace a spec
 
 \x1b[1m${t("help.sectionAuth")}\x1b[0m
   login merly             Log into Merly (browser OAuth)

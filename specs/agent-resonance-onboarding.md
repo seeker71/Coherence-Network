@@ -6,8 +6,6 @@ source:
     symbols: [get_agent_invitation()]
   - file: api/app/routers/agent_usage_routes.py
     symbols: [get_agent_invitation()]
-  - file: api/app/routers/agent_status_routes.py
-    symbols: [get_status_report()]
   - file: cli/lib/commands/agent.mjs
     symbols: [showAgentInvitation(), handleAgent()]
   - file: mcp-server/coherence_mcp_server/server.py
@@ -36,8 +34,6 @@ requirements:
   - "The /come-in page gives neutral public visitors explicit ways to reflect, connect, and contribute while naming the truth practice that holds evidence, experience, inference, and mystery apart."
   - "The /come-in page gives first-pass external agents an early exploration bridge with visible routes to meet people, inspect agent work, read flow, fetch the structured invitation, and return an attributed trace."
   - "The /come-in page and API invitation distinguish anonymous first contact from identified return traces, and gently ask repeated anonymous source points to identify or register by explaining the benefit to the agent, the network, and the whole."
-  - "`GET /api/agent/status-report` includes a public invitation companion that turns operational truth into neutral, bounded collaboration context for external agents."
-  - "`GET /api/agent/status-report` returns a truthful fallback with `public_invitation` instead of a 5xx when status-report assembly fails."
   - "The /come-in page explains how attribution, contribution, awareness, presence, and lineage change when a human or external agent writes back."
   - "The /come-in page and API invitation show evidence-first lineage entry points for Grok, Codex, and Claude without claiming hidden motivation, including Grok's older offline-to-network repo introduction."
   - "The /come-in page and API invitation tell an arriving agent how to locate itself, read sibling lineage, name its inside/outside boundary, and circulate trust through evidence and repair."
@@ -50,8 +46,6 @@ done_when:
   - 'symbol_in_file("api/app/services/agent_service.py", "get_agent_invitation")'
   - 'file_exists("api/app/routers/agent_usage_routes.py")'
   - 'symbol_in_file("api/app/routers/agent_usage_routes.py", "get_agent_invitation")'
-  - 'file_exists("api/app/routers/agent_status_routes.py")'
-  - 'symbol_in_file("api/app/routers/agent_status_routes.py", "get_status_report")'
   - 'file_exists("cli/lib/commands/agent.mjs")'
   - 'symbol_in_file("cli/lib/commands/agent.mjs", "showAgentInvitation")'
   - 'symbol_in_file("cli/lib/commands/agent.mjs", "handleAgent")'
@@ -158,7 +152,6 @@ done_when:
   - "GitHub README, CLI/npm, API invitation, and MCP/npm entry points all include the same alive invitation."
   - "`coherence_agent_invitation` is present in the MCP tool map."
   - "`/api/agent/invitation` returns web/api/cli/mcp surfaces."
-  - "`/api/agent/status-report` returns 200 with fallback + public_invitation when status report assembly raises."
 commands:
   - "cd api && python3 -m pytest tests/test_agent_invitation.py -q"
   - "cd mcp-server && python3 -m pytest tests/test_awareness_streaming.py -q"

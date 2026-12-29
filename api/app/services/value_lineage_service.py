@@ -18,7 +18,6 @@ from app.models.value_lineage import (
     LineageLink,
     LineageLinkCreate,
     LineageValuation,
-    MinimumE2EFlowResponse,
     PayoutPreview,
     PayoutRow,
     UsageEvent,

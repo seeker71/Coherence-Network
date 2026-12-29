@@ -111,17 +111,6 @@ class MetaModulesResponse(BaseModel):
     modules: list[ModuleNode]
 
 
-class MetaCoverageResponse(BaseModel):
-    """Traceability coverage summary across the whole API surface."""
-
-    total_endpoints: int
-    traced_endpoints: int
-    coverage_pct: float  # 0.0–100.0
-    total_modules: int
-    modules_with_any_trace: int
-    untraced_paths: list[str] = []
-
-
 class MetaTypesResponse(BaseModel):
     total: int
     types: list[TypeNode]

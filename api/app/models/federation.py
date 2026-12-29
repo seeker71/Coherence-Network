@@ -179,27 +179,6 @@ class MeasurementListResponse(BaseModel):
     offset: int
 
 
-# ---------------------------------------------------------------------------
-# Strategy broadcast models (Spec 134)
-# ---------------------------------------------------------------------------
-
-VALID_STRATEGY_TYPES = frozenset({
-    "provider_recommendation",
-    "prompt_variant_winner",
-    "provider_warning",
-})
-
-
-class FederationStrategyEffectivenessReportRequest(BaseModel):
-    """Node-reported outcome after acting on a strategy broadcast."""
-    node_id: str = Field(min_length=1)
-    was_applied: bool = True
-    baseline_value_score: float = Field(ge=0.0, le=1.0)
-    outcome_value_score: float = Field(ge=0.0, le=1.0)
-    observed_at: Optional[datetime] = None
-    context_json: dict = Field(default_factory=dict)
-
-
 class FederatedAggregationMergeResult(BaseModel):
     """A merged aggregation result across multiple nodes."""
     strategy_type: str
@@ -368,14 +347,6 @@ class CanonicalShapesListResponse(BaseModel):
     instance_id: str | None = None
     canonicals: list[CanonicalShapeOut] = Field(default_factory=list)
     count: int = 0
-
-
-class CanonicalDiscoverResponse(BaseModel):
-    """Single-shape lookup — does THIS instance carry this canonical?"""
-    canonical_name: str
-    found: bool
-    content_hash: str | None = None
-    blueprint: dict | None = None
 
 
 class PeerCanonicalEntry(BaseModel):

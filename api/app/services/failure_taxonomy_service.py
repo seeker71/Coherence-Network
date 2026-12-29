@@ -111,20 +111,3 @@ def classify_failure(
         "summary": "Failure did not match a known taxonomy signature; grouped by normalized fallback fingerprint.",
         "action": "Inspect failure output excerpt, add a concrete root-cause hypothesis, and retry with a minimal patch.",
     }
-
-
-def is_paid_provider_blocked(
-    *,
-    output_text: str = "",
-    result_error: str = "",
-    failure_class: str = "",
-) -> bool:
-    classified = classify_failure(
-        output_text=output_text,
-        result_error=result_error,
-        failure_class=failure_class,
-    )
-    signature = str(classified.get("signature") or "")
-    if signature.startswith("paid_provider_"):
-        return True
-    return str(classified.get("bucket") or "") == "paid_provider_blocked"

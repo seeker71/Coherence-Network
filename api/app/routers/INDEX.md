@@ -4,27 +4,17 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 85
+**Total files**: 75
 
 | File | Purpose |
 |---|---|
 | [activity.py](activity.py) | Activity feed routes — read-only workspace activity streams. |
-| [agent.py](agent.py) | Agent orchestration API routes. Composes sub-routers and Telegram webhook. |
-| [agent_diagnostics_routes.py](agent_diagnostics_routes.py) | Agent diagnostics routes. |
-| [agent_execute_routes.py](agent_execute_routes.py) | Agent task execute and pickup-and-execute routes. |
-| [agent_grounded_metrics_routes.py](agent_grounded_metrics_routes.py) | Routes for grounded idea portfolio metrics (spec 116). |
+| [agent.py](agent.py) | Agent orchestration API routes. Composes the task, activity, question and usage routers. |
 | [agent_helpers.py](agent_helpers.py) | Shared helpers for agent router and sub-routers. No routes. |
-| [agent_issues_routes.py](agent_issues_routes.py) | Agent fatal issues, monitor issues, metrics, effectiveness, collective-health routes. |
-| [agent_monitor_helpers.py](agent_monitor_helpers.py) | Monitor and status-report helpers for agent routes. No routes. |
 | [agent_question_routes.py](agent_question_routes.py) | Agent question routes — sub-agent questions with SSE answers. |
 | [agent_relationship.py](agent_relationship.py) | Agent relationship API — the runtime invocation surface. |
-| [agent_route_telegram_routes.py](agent_route_telegram_routes.py) | Agent route (routing) and Telegram diagnostics routes. |
-| [agent_run_state_routes.py](agent_run_state_routes.py) | Agent run-state and runner registry routes. |
-| [agent_smart_reap_routes.py](agent_smart_reap_routes.py) | Smart-reap routes: diagnose stuck tasks before marking them timed_out. |
-| [agent_status_routes.py](agent_status_routes.py) | Agent status-report and pipeline-status routes. |
 | [agent_task_log_routes.py](agent_task_log_routes.py) | Agent task log route. |
 | [agent_tasks_routes.py](agent_tasks_routes.py) | Agent task CRUD and list routes. |
-| [agent_telegram_format.py](agent_telegram_format.py) | Pure formatting / URL / classification helpers for the Telegram agent router. |
 | [agent_usage_routes.py](agent_usage_routes.py) | Agent usage, visibility, orchestration guidance, and integration routes. |
 | [assets.py](assets.py) | Assets router — backed by graph_nodes (type=asset). |
 | [auth_keys.py](auth_keys.py) | Per-contributor API key management. |
@@ -64,7 +54,7 @@
 | [mcp_remote.py](mcp_remote.py) | No-auth remote MCP endpoint for connector clients. |
 | [meetings.py](meetings.py) | Meeting endpoint — the felt state of a viewer meeting an entity. |
 | [meta.py](meta.py) | Metadata self-discovery API routes. |
-| [models.py](models.py) | Model listing and routing configuration endpoints. |
+| [models.py](models.py) | What the recorded model runs teach: GET /api/models/learning-dashboard. |
 | [news.py](news.py) | News feed, resonance matching, and source configuration API routes. |
 | [offerings.py](offerings.py) | Offerings — services and belongings woven into the network. |
 | [peers.py](peers.py) | Peers router — contributor discovery via resonance and proximity. |

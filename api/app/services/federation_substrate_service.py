@@ -36,7 +36,6 @@ from sqlalchemy.orm import Session
 from app.models.federation import (
     ALIGNMENT_STATUSES,
     CanonicalAttestationOut,
-    CanonicalDiscoverResponse,
     CanonicalExchangeResponse,
     CanonicalShapeOut,
     CanonicalShapesListResponse,

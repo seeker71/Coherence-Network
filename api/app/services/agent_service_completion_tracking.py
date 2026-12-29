@@ -89,11 +89,6 @@ def _task_runtime_idea_id(task: dict[str, Any], task_context: dict[str, Any]) ->
     return "coherence-network-agent-pipeline"
 
 
-def resolve_runtime_idea_id_for_context(context: dict[str, Any] | None) -> str:
-    context_map = context if isinstance(context, dict) else {}
-    return _task_runtime_idea_id({}, context_map)
-
-
 def resolve_runtime_idea_id_for_task(task: dict[str, Any] | None) -> str:
     task_map = task if isinstance(task, dict) else {}
     context = task_map.get("context") if isinstance(task_map.get("context"), dict) else {}

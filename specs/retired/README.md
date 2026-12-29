@@ -39,3 +39,11 @@ Moved 2026-12-29 (what production neither uses nor calls): external-repo-milesto
 financial-integration (cc_fiat_bridge, which only its test imported) and meeting-resonance-capture
 (`/api/meetings/captures` and `/api/meetings/resonance`) followed the same day; so did 100 routes no surface,
 script, kernel app or request reached.
+
+The machinery that ran remote agents over a task queue left the same day, and with it
+agent-execution-lifecycle-hooks, data-driven-timeout-resume, failed-task-diagnostics-contract,
+grounded-cost-value-measurement, grounded-idea-portfolio-metrics, idea-right-sizing,
+mvp-cost-and-acceptance-proof, pipeline-observability-and-auto-review, prompt-ab-roi-measurement,
+provider-health-alerting, runner-attendance-loop, runner-auto-contribution, smart-reap,
+stale-task-reaper, symphony-alignment-orchestration and unified-agent-cli-flow-patch-on-fail. The task
+list itself stays: agent-orchestration-api, task-deduplication and split-review-deploy-verify-phases.

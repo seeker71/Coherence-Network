@@ -16,11 +16,10 @@ Covers:
 from __future__ import annotations
 
 from typing import Any
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
-import pytest
 
-from app.models.agent import TaskType, TaskStatus
+from app.models.agent import TaskType
 
 
 # ── Test helpers ──────────────────────────────────────────────────────────
@@ -847,95 +846,3 @@ class TestSkipAhead:
 
         result = pas.maybe_advance(task)
         assert result is None
-
-
-# ── Bridge integration test (R5) ─────────────────────────────────────────
-
-class TestBridgeDetermineTaskType:
-
-    def test_bridge_uses_task_history(self):
-        """Bridge determine_task_type uses live task history, not stale stage."""
-        import sys
-        from pathlib import Path
-
-        # Resolve scripts/ relative to this test file (api/tests/test_*.py -> repo/scripts)
-        bridge_path = str(Path(__file__).resolve().parents[2] / "scripts")
-        if bridge_path not in sys.path:
-            sys.path.insert(0, bridge_path)
-
-        import idea_to_task_bridge as bridge
-
-        # Patch _get to return task data showing spec completed
-        original_get = bridge._get
-
-        def fake_get(path, params=None):
-            if "/tasks" in path:
-                return {
-                    "idea_id": "test-bridge",
-                    "total": 1,
-                    "groups": [{
-                        "task_type": "spec",
-                        "count": 1,
-                        "status_counts": {"completed": 1},
-                        "tasks": [],
-                    }],
-                    "phase_summary": {
-                        "spec": {
-                            "completed": 1,
-                            "failed": 0,
-                            "active": 0,
-                            "should_skip": True,
-                            "retry_budget_left": 2,
-                        },
-                    },
-                }
-            return original_get(path, params)
-
-        bridge._get = fake_get
-        try:
-            # Stage is stale (none) but task history shows spec completed
-            idea = {"id": "test-bridge", "stage": "none"}
-            task_type = bridge.determine_task_type(idea)
-            assert task_type == "impl"  # Should advance past spec
-        finally:
-            bridge._get = original_get
-
-    def test_bridge_all_phases_complete(self):
-        """Bridge returns None when all phases complete."""
-        import sys
-        from pathlib import Path
-
-        bridge_path = str(Path(__file__).resolve().parents[2] / "scripts")
-        if bridge_path not in sys.path:
-            sys.path.insert(0, bridge_path)
-
-        import idea_to_task_bridge as bridge
-
-        original_get = bridge._get
-
-        def fake_get(path, params=None):
-            if "/tasks" in path:
-                return {
-                    "idea_id": "test-bridge-done",
-                    "total": 6,
-                    "groups": [],
-                    "phase_summary": {
-                        phase: {
-                            "completed": 1,
-                            "failed": 0,
-                            "active": 0,
-                            "should_skip": True,
-                            "retry_budget_left": 2,
-                        }
-                        for phase in ["spec", "impl", "test", "code-review", "deploy", "verify-production"]
-                    },
-                }
-            return original_get(path, params)
-
-        bridge._get = fake_get
-        try:
-            idea = {"id": "test-bridge-done", "stage": "none"}
-            task_type = bridge.determine_task_type(idea)
-            assert task_type is None
-        finally:
-            bridge._get = original_get

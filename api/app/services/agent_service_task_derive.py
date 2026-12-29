@@ -55,16 +55,6 @@ def derive_task_executor(task: dict[str, Any]) -> str:
     return "unknown"
 
 
-def derive_task_provider(task: dict[str, Any], executor: str) -> str:
-    provider, _b, _p = routing_service.classify_provider(
-        executor=executor,
-        model=str(task.get("model") or ""),
-        command=str(task.get("command") or ""),
-        worker_id=normalize_worker_id(task.get("claimed_by")),
-    )
-    return provider
-
-
 def task_duration_ms(task: dict[str, Any]) -> float:
     started = task.get("started_at")
     created = task.get("created_at")

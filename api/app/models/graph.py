@@ -168,35 +168,6 @@ NODE_TYPE_SET: frozenset[str] = frozenset(n.value for n in NodeType)
 CANONICAL_NODE_TYPE_SET: frozenset[str] = frozenset(n.value for n in CanonicalNodeType)
 
 
-# ── Pydantic response models for registry endpoints ──────────────────────────
-
-
-class NodeTypeEntry(BaseModel):
-    """One entry in the node-type registry (GET /api/graph/node-types)."""
-    type: str
-    description: str
-    lifecycle_default: str
-    payload_schema: dict[str, Any]
-    example_id: str
-
-
-class EdgeTypeEntry(BaseModel):
-    """One entry in the edge-type registry (GET /api/graph/edge-types)."""
-    type: str
-    description: str
-    symmetric: bool
-    direction_label: str
-    example: str
-
-
-class NodeTypeRegistry(BaseModel):
-    node_types: list[NodeTypeEntry]
-
-
-class EdgeTypeRegistry(BaseModel):
-    edge_types: list[EdgeTypeEntry]
-
-
 class GraphProof(BaseModel):
     """Aggregate proof that the graph is functioning as the fractal data layer."""
     total_nodes: int

@@ -1,135 +1,18 @@
 """Shared helpers for agent router and sub-routers. No routes."""
 
-import os
 import re
 from typing import Any
-from urllib.parse import parse_qs
 
-from fastapi import HTTPException, Request
+from fastapi import HTTPException
 
 from app.models.agent import AgentTaskUpdate, TaskStatus
 from app.services import agent_service
-from app.services.config_service import get_config
-
-_ISSUE_PRIORITY = {"high": 0, "medium": 1, "low": 2}
-
 
 def task_status_value(task: dict[str, Any] | None) -> str:
     if not isinstance(task, dict):
         return ""
     task_status = task.get("status")
     return task_status.value if isinstance(task_status, TaskStatus) else str(task_status or "").strip().lower()
-
-
-def truthy(value: str | bool | None) -> bool:
-    if isinstance(value, bool):
-        return value
-    if value is None:
-        return False
-    return str(value).strip().lower() in {"1", "true", "yes", "on", "y"}
-
-
-def _get_execute_token() -> str:
-    """Get execute token from config."""
-    config = get_config()
-    token = config.get("agent_execute_token")
-    if token:
-        return str(token).strip()
-    return ""
-
-
-def _is_execute_token_allow_unauth() -> bool:
-    """Get whether execute token allows unauth from config."""
-    config = get_config()
-    allow = config.get("agent_execute_token_allow_unauth")
-    if allow is not None:
-        return truthy(allow)
-    return False
-
-
-def require_execute_token(
-    route_name: str,
-    x_agent_execute_token: str | None,
-    *,
-    require_when_token_not_configured: bool,
-) -> None:
-    import logging
-    logger = logging.getLogger(__name__)
-    expected = _get_execute_token()
-    if expected:
-        if (x_agent_execute_token or "").strip() != expected:
-            raise HTTPException(status_code=403, detail="Forbidden")
-        return
-    if require_when_token_not_configured:
-        logger.warning(
-            "%s called without agent_execute_token configured; denying execution request",
-            route_name,
-        )
-        raise HTTPException(status_code=403, detail="Forbidden")
-
-
-def require_execute_token_when_unset() -> bool:
-    """Whether execute endpoints should require a token when agent_execute_token is unset."""
-    return not _is_execute_token_allow_unauth()
-
-
-def coerce_force_paid_override(request: Request) -> bool:
-    """Read force-paid override flags directly from raw query values."""
-    raw_query = request.url.query
-    if not raw_query:
-        return False
-
-    query_flag_names = {
-        "force_paid_providers",
-        "force_paid_provider",
-        "force_allow_paid_providers",
-        "allow_paid_providers",
-        "allow_paid_provider",
-        "force_paid",
-    }
-
-    normalized_queries = parse_qs(raw_query, keep_blank_values=True, strict_parsing=False)
-    for raw_key, raw_values in normalized_queries.items():
-        normalized_key = re.sub(r"[^a-z0-9]+", "_", raw_key.strip().lower())
-        if normalized_key not in query_flag_names:
-            continue
-        if any(raw_values):
-            if any(truthy(raw_value) for raw_value in raw_values):
-                return True
-            continue
-        return True
-
-    query = request.query_params
-    for name in query_flag_names:
-        raw = query.get(name)
-        if raw is None:
-            continue
-        if raw == "":
-            return True
-        if truthy(raw):
-            return True
-    return False
-
-
-def force_paid_override(
-    request: Request,
-    x_force_paid_providers: str | None = None,
-    force_paid_providers: str | None = None,
-    force_paid_provider: str | None = None,
-    force_allow_paid_providers: str | None = None,
-    allow_paid_providers: str | None = None,
-    allow_paid_provider: str | None = None,
-) -> bool:
-    """Read execute-time paid override from raw query, headers, and compatibility flags."""
-    return (
-        truthy(x_force_paid_providers)
-        or truthy(force_paid_providers)
-        or truthy(force_paid_provider)
-        or truthy(force_allow_paid_providers)
-        or truthy(allow_paid_providers)
-        or truthy(allow_paid_provider)
-        or coerce_force_paid_override(request)
-    )
 
 
 def task_status(task: dict[str, Any]) -> TaskStatus | None:
@@ -142,25 +25,6 @@ def task_status(task: dict[str, Any]) -> TaskStatus | None:
         return TaskStatus(str(raw))
     except ValueError:
         return None
-
-
-def requeue_terminal_task_for_execute(task_id: str, task: dict[str, Any]) -> dict[str, Any]:
-    status = task_status(task)
-    if status not in {TaskStatus.FAILED, TaskStatus.COMPLETED}:
-        return task
-
-    refreshed = agent_service.update_task(
-        task_id,
-        status=TaskStatus.PENDING,
-        current_step="requeued for manual execute",
-        context={
-            "manual_reexecute_requested": True,
-            "manual_reexecute_from_status": status.value,
-        },
-    )
-    if isinstance(refreshed, dict):
-        return refreshed
-    return task
 
 
 def task_to_item(task: dict) -> dict:
@@ -225,14 +89,6 @@ def task_to_row(task: dict, idea_names: dict[str, str]) -> dict:
     }
 
 
-def task_to_attention_item(task: dict) -> dict:
-    """Like task_to_item but includes output (spec 003: GET /attention)."""
-    out = task_to_item(task)
-    out["output"] = task.get("output")
-    out["output_summary"] = task.get("output_summary")
-    return out
-
-
 def task_to_full(task: dict) -> dict:
     """Convert stored task to full response."""
     ctx = task.get("context") if isinstance(task.get("context"), dict) else {}
@@ -294,8 +150,3 @@ def target_state_context_patch(data: AgentTaskUpdate) -> dict:
     if data.observation_window_sec is not None:
         context_patch["observation_window_sec"] = data.observation_window_sec
     return context_patch
-
-
-def issue_priority_map() -> dict[str, int]:
-    """Return issue severity -> priority for monitor/status helpers."""
-    return dict(_ISSUE_PRIORITY)

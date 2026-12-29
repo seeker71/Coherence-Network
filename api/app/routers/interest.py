@@ -2,7 +2,6 @@
 
 POST /api/interest/register   — express interest (creates graph node)
 GET  /api/interest/community  — consent-filtered community directory
-GET  /api/interest/community/{id} — single person (consent-filtered)
 GET  /api/interest/stats       — aggregate interest stats (no PII)
 """
 

@@ -29,10 +29,6 @@ from app.models.idea import (
     IdeaUpdate,
     IdeaWithScore,
     ProgressDashboard,
-    RightSizingApplyRequest,
-    RightSizingApplyResponse,
-    RightSizingHistoryResponse,
-    RightSizingReport,
     RollupProgress,
     SlugUpdateRequest,
     SlugUpdateResponse,
@@ -136,49 +132,6 @@ async def get_governance_health(
 # ── Right-sizing endpoints (spec 158) ────────────────────────────────────────
 
 
-@router.get("/ideas/right-sizing", response_model=RightSizingReport, summary="Portfolio right-sizing report with health counts and suggestions (spec 158)")
-async def get_right_sizing_report() -> RightSizingReport:
-    """Portfolio right-sizing report with health counts and suggestions (spec 158)."""
-    from app.services import right_sizing_service
-    return right_sizing_service.build_report()
-
-
-@router.post("/ideas/right-sizing/apply", response_model=RightSizingApplyResponse, summary="Execute a split or merge suggestion, with dry_run support (spec 158)")
-async def apply_right_sizing(
-    body: RightSizingApplyRequest,
-    _key: str = Depends(require_api_key),
-) -> RightSizingApplyResponse:
-    """Execute a split or merge suggestion, with dry_run support (spec 158)."""
-    from app.services import right_sizing_service
-
-    valid_actions = {"split_into_children", "merge_and_archive"}
-    if body.action not in valid_actions:
-        raise HTTPException(status_code=422, detail=f"Invalid action: {body.action}. Must be one of {sorted(valid_actions)}")
-
-    try:
-        return right_sizing_service.apply_suggestion(
-            suggestion_type=body.suggestion_type,
-            idea_id=body.idea_id,
-            action=body.action,
-            proposed_children=body.proposed_children,
-            overlap_with_id=body.overlap_with_id,
-            dry_run=body.dry_run,
-        )
-    except LookupError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
-
-
-@router.get("/ideas/right-sizing/history", response_model=RightSizingHistoryResponse, summary="Time-series health snapshots for the portfolio (spec 158)")
-async def get_right_sizing_history(
-    days: int = Query(7, ge=1, le=365, description="Lookback window in days"),
-) -> RightSizingHistoryResponse:
-    """Time-series health snapshots for the portfolio (spec 158)."""
-    from app.services import right_sizing_service
-    return right_sizing_service.get_history(days=days)
-
-
 @router.get("/ideas/showcase", response_model=IdeaShowcaseResponse, summary="Funder-facing idea summaries with ask, budget, proof, and status")
 async def list_ideas_showcase() -> IdeaShowcaseResponse:
     """Funder-facing idea summaries with ask, budget, proof, and status."""
@@ -200,11 +153,6 @@ async def get_idea_concept_resonance(
     if result is None:
         raise HTTPException(status_code=404, detail="Idea not found")
     return result
-
-
-@router.get("/ideas/selection-ab/stats", summary="Get Selection Ab Stats")
-async def get_selection_ab_stats() -> dict:
-    return idea_selection_ab_service.get_comparison()
 
 
 @router.post("/ideas/select", response_model=IdeaSelectionResult, summary="Weighted stochastic idea selection")

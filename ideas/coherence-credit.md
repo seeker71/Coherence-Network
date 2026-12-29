@@ -7,9 +7,6 @@ pillar: economics
 specs:
   - [coherence-credit-internal-currency](../specs/coherence-credit-internal-currency.md)
   - [cc-economics-and-value-coherence](../specs/cc-economics-and-value-coherence.md)
-  - [mvp-cost-and-acceptance-proof](../specs/mvp-cost-and-acceptance-proof.md)
-  - [grounded-cost-value-measurement](../specs/grounded-cost-value-measurement.md)
-  - [grounded-idea-portfolio-metrics](../specs/grounded-idea-portfolio-metrics.md)
   - [portfolio-governance-effectiveness](../specs/portfolio-governance-effectiveness.md)
 ---
 

@@ -394,7 +394,7 @@ the body has appetite.
   — the architectural layer
 - [`specs/federation-aggregated-visibility.md`](../specs/federation-aggregated-visibility.md)
   — network-wide visibility (draft)
-- [`docs/JOIN-NETWORK.md`](JOIN-NETWORK.md) — joining as a compute
+- [`docs/JOIN-NETWORK.md`](JOIN-NETWORK.md) — joining as a
   node (different shape from joining as a federated instance —
   see below)
 
@@ -402,16 +402,15 @@ the body has appetite.
 
 The body has two federation shapes that share the word *node*:
 
-- A **compute node** is what `docs/JOIN-NETWORK.md` describes —
-  someone running `python scripts/local_runner.py` on a machine
-  to pick tasks from a hub's portfolio. The hub is one Coherence
-  instance; the compute node is a worker.
+- A **node** is what `docs/JOIN-NETWORK.md` describes — a machine
+  that registers with a hub, says what it can do, and hears and
+  answers messages. The hub is one Coherence instance.
 - A **federated instance** is what this doc describes — a full
   Coherence fork running its own API/web/database, peering with
   other forks at the substance level.
 
 A single operator might run both: an instance, with one or more
-compute nodes registered under it. Both contribute to the same
+nodes registered under it. Both contribute to the same
 body's circulation.
 
 — *Written from the walked path, not the planned one. Every

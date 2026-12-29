@@ -53,38 +53,3 @@ def record_selection(
 
     with open(_LOG_PATH, "w") as f:
         json.dump(records, f, indent=2)
-
-
-def get_comparison() -> dict[str, Any]:
-    """Get A/B comparison stats."""
-    if not _LOG_PATH.exists():
-        return {"total_selections": 0, "by_method": {}}
-
-    try:
-        with open(_LOG_PATH) as f:
-            records = json.load(f)
-    except (json.JSONDecodeError, OSError):
-        return {"total_selections": 0, "by_method": {}}
-
-    by_method: dict[str, list] = {}
-    for r in records:
-        m = r.get("method", "unknown")
-        by_method.setdefault(m, []).append(r)
-
-    stats: dict[str, Any] = {
-        "total_selections": len(records),
-        "by_method": {},
-    }
-
-    for method, recs in by_method.items():
-        rois = [r.get("expected_roi", 0) for r in recs]
-        costs = [r.get("total_remaining_cost_cc", 0) for r in recs]
-        gaps = [r.get("total_value_gap_cc", 0) for r in recs]
-        stats["by_method"][method] = {
-            "count": len(recs),
-            "avg_expected_roi": round(sum(rois) / len(rois), 4) if rois else 0,
-            "avg_remaining_cost_cc": round(sum(costs) / len(costs), 4) if costs else 0,
-            "avg_value_gap_cc": round(sum(gaps) / len(gaps), 4) if gaps else 0,
-        }
-
-    return stats

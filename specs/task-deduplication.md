@@ -3,7 +3,7 @@ idea_id: pipeline-reliability
 status: done
 source:
   - file: api/app/services/agent_service_active_task.py
-    symbols: [find_active_task_by_fingerprint(), find_active_task_by_session_key()]
+    symbols: [find_active_task_by_fingerprint()]
 requirements:
   - "R1 — Create `check_idea_phase_history(idea_id, phase)` in new `api/app/services/task_dedup_service.py`."
   - "R2 — In `local_runner.py:_seed_task_from_open_idea()`, after fetching `idea_tasks_payload`:"
@@ -17,9 +17,7 @@ test: "cd api && python -m pytest -q tests/test_task_dedup_service.py"
 done_when:
   - 'file_exists("api/app/services/agent_service_active_task.py")'
   - 'symbol_in_file("api/app/services/agent_service_active_task.py", "find_active_task_by_fingerprint")'
-  - 'symbol_in_file("api/app/services/agent_service_active_task.py", "find_active_task_by_session_key")'
   - 'pytest_passes("api/tests/test_task_dedup_service.py")'
-
 ---
 
 > **Parent idea**: [pipeline-reliability](../ideas/pipeline-reliability.md)

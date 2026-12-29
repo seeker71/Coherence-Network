@@ -91,24 +91,6 @@ async def test_claim_lifecycle_over_http():
                           json={"status": "running", "worker_id": "intruder"})
         assert r.status_code == 409 and "pre-claimer" in r.json()["detail"]
 
-        # Upsert-active — sets claim on create, conflicts on reuse
-        # of session_key with a different worker.
-        session = _uid("session")
-        r1 = await c.post("/api/agent/tasks/upsert-active", json={
-            "session_key": session, "direction": "upsert test",
-            "task_type": "impl", "worker_id": "ext-worker:3000",
-        })
-        assert r1.status_code == 200
-        upsert_task = r1.json()["task"]
-        assert r1.json()["created"] is True
-        assert upsert_task["claimed_by"] == "ext-worker:3000"
-        assert upsert_task["claimed_at"] is not None
-
-        r2 = await c.post("/api/agent/tasks/upsert-active", json={
-            "session_key": session, "direction": "upsert conflict",
-            "task_type": "impl", "worker_id": "worker-second",
-        })
-        assert r2.status_code == 409
 
 
 def test_worker_id_handling():
@@ -133,16 +115,10 @@ def test_service_claim_and_fingerprint_dedup():
     needs_decision to running with claim fields; conflicts on a
     different worker; terminal statuses always raise. Fingerprint
     search returns active tasks, skips completed, and creating a
-    task with a matching fingerprint returns the existing one.
-    Implementation-request question fingerprints surface in the
-    active-set."""
+    task with a matching fingerprint returns the existing one."""
     from app.services import agent_service
     from app.services.agent_service_crud import _claim_running_task
     from app.services.agent_service_store import TaskClaimConflictError
-    from app.services.inventory_service import (
-        _active_impl_question_fingerprints,
-        _question_fingerprint,
-    )
 
     # Claim from pending.
     t = {"status": TaskStatus.PENDING, "claimed_by": None,
@@ -209,24 +185,6 @@ def test_service_claim_and_fingerprint_dedup():
         context={"task_fingerprint": fp_reuse},
     ))
     assert second["id"] == first["id"]
-
-    # Implementation-request question fingerprints surface.
-    qfp = f"question-{uuid4().hex[:8]}"
-    agent_service.create_task(AgentTaskCreate(
-        direction="question sync", task_type=TaskType.IMPL,
-        context={"source": "implementation_request_question",
-                 "question_fingerprint": qfp},
-    ))
-    assert qfp in _active_impl_question_fingerprints()
-
-    # _question_fingerprint is deterministic for (idea_id, question).
-    fp_q = _question_fingerprint("test-idea-sync", "How do we implement X?")
-    agent_service.create_task(AgentTaskCreate(
-        direction="existing Q", task_type=TaskType.IMPL,
-        context={"source": "implementation_request_question",
-                 "question_fingerprint": fp_q, "task_fingerprint": fp_q},
-    ))
-    assert fp_q in _active_impl_question_fingerprints()
 
 
 def test_active_fingerprint_index_reads_active_rows_from_the_database(set_config, monkeypatch):

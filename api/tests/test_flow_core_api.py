@@ -244,7 +244,6 @@ async def test_idea_investment_fork_selection_flow():
         assert sel.status_code == 200
         sb2 = sel.json()
         assert "idea_id" in sb2 or "id" in sb2 or "selected" in sb2
-        assert (await c.get("/api/ideas/selection-ab/stats")).status_code == 200
 
 
 # ---------------------------------------------------------------------------

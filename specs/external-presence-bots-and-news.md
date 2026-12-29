@@ -8,8 +8,6 @@ source:
     symbols: [fetch_feeds, get_cached_items, extract_trending_keywords]
   - file: api/app/services/news_resonance_service.py
     symbols: [compute_resonance, extract_keywords, ResonanceMatch, IdeaResonanceResult]
-  - file: api/app/services/telegram_adapter.py
-    symbols: [send_alert, send_reply, is_configured, parse_command]
   - file: api/app/services/translate_service.py
     symbols: [translate_idea, TranslateLens]
 requirements:
@@ -40,11 +38,6 @@ done_when:
   - 'symbol_in_file("api/app/services/news_resonance_service.py", "extract_keywords")'
   - 'symbol_in_file("api/app/services/news_resonance_service.py", "ResonanceMatch")'
   - 'symbol_in_file("api/app/services/news_resonance_service.py", "IdeaResonanceResult")'
-  - 'file_exists("api/app/services/telegram_adapter.py")'
-  - 'symbol_in_file("api/app/services/telegram_adapter.py", "send_alert")'
-  - 'symbol_in_file("api/app/services/telegram_adapter.py", "send_reply")'
-  - 'symbol_in_file("api/app/services/telegram_adapter.py", "is_configured")'
-  - 'symbol_in_file("api/app/services/telegram_adapter.py", "parse_command")'
   - 'file_exists("api/app/services/translate_service.py")'
   - 'symbol_in_file("api/app/services/translate_service.py", "translate_idea")'
   - 'symbol_in_file("api/app/services/translate_service.py", "TranslateLens")'

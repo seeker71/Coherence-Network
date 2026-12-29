@@ -8,7 +8,6 @@ Architecture:
   - DB table `pipeline_policies`: key-value store with JSON values
   - In-memory cache with TTL (60s) to avoid DB hit on every task
   - Code defaults as fallback when DB is empty or unavailable
-  - API endpoints for CRUD (see routers/pipeline_policies.py)
 
 AutoAgent-inspired: agents can update policies via the API,
 closing the loop between observed outcomes and pipeline behavior.
@@ -65,15 +64,6 @@ _failure_patterns_cache: list[dict[str, str]] | None = None
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
-
-
-def invalidate_cache() -> None:
-    global _cache_loaded_at, _failure_patterns_cache_source_id, _failure_patterns_cache
-    with _cache_lock:
-        _cache.clear()
-        _cache_loaded_at = 0.0
-        _failure_patterns_cache_source_id = None
-        _failure_patterns_cache = None
 
 
 def _refresh_cache_if_stale() -> dict[str, Any]:

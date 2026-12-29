@@ -671,8 +671,6 @@ run_validations() {
   check_url "API health" "${API_BASE}/api/health"
   check_url "API ideas" "${API_BASE}/api/ideas"
   check_url "API tasks" "${API_BASE}/api/agent/tasks"
-  check_url "API diagnostics overview" "${API_BASE}/api/agent/diagnostics/overview" "" \
-    -H "X-Admin-Key: ${ADMIN_KEY}"
   check_url "API system lineage" "${API_BASE}/api/inventory/system-lineage"
   check_url "API endpoint runtime summary" "${API_BASE}/api/runtime/endpoints/summary"
   python3 "${ROOT_DIR}/scripts/validate_local_api_matrix.py" --api-base "${API_BASE}"
@@ -698,9 +696,6 @@ run_validations() {
   fi
   check_url "Web flow" "${WEB_BASE}/flow"
   check_url "Web tasks" "${WEB_BASE}/tasks"
-  check_url "Web gates" "${WEB_BASE}/gates"
-  check_url "Web diagnostics" "${WEB_BASE}/diagnostics" "Diagnostics Console"
-  check_url "Web API coverage page" "${WEB_BASE}/api-coverage" "API Coverage Verification"
   check_url "Web assets" "${WEB_BASE}/assets" "Assets"
   local asset_id
   asset_id="$(sample_asset_id)"

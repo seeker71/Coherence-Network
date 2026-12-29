@@ -3,15 +3,10 @@
 The full router surface (subprocess, HTTP, cache) is integration territory.
 This test exercises the spec-aligned pure logic inside the service:
 
-  _ensure_job_defaults    — job construction + input clamping
-  _is_job_due             — polling predicate
-  _next_retry_delay_seconds — retry-delay floor
   _headers                — GitHub API headers + auth
   branch-head cache       — TTL-bound caching of git SHAs
 
 Covers the spec's named requirements where they live in pure code:
-  - "Polling with timeout for async CI completion"
-  - "Returns detailed reports with pass/fail reasons" (job shape)
   - "Integrates with GitHub API for PR status, checks, approvals" (headers)
 """
 from __future__ import annotations
@@ -19,136 +14,6 @@ from __future__ import annotations
 import time
 
 from app.services import release_gate_service as rgs
-
-
-# ---------------------------------------------------------------------------
-# _ensure_job_defaults
-# ---------------------------------------------------------------------------
-
-
-def test_ensure_job_defaults_returns_full_job_shape():
-    """Job dict carries every key the polling loop expects."""
-    job = rgs._ensure_job_defaults(
-        repository="owner/repo",
-        branch="main",
-        api_base="https://api.example.com",
-        web_base="https://example.com",
-        expected_sha=None,
-        max_attempts=5,
-        timeout=10.0,
-        poll_seconds=30.0,
-    )
-    for key in (
-        "job_id", "repository", "branch", "api_base", "web_base",
-        "expected_sha", "timeout", "poll_seconds", "status",
-        "attempts", "max_attempts", "next_run_at",
-        "created_at", "updated_at", "completed_at",
-    ):
-        assert key in job
-
-
-def test_ensure_job_defaults_clamps_timeout_and_poll_to_minimum_one():
-    """timeout and poll_seconds floor at 1.0 — no zero-second busy loops."""
-    job = rgs._ensure_job_defaults(
-        repository="r", branch="b",
-        api_base="a", web_base="w",
-        expected_sha=None, max_attempts=None,
-        timeout=0.0, poll_seconds=0.0,
-    )
-    assert job["timeout"] == 1.0
-    assert job["poll_seconds"] == 1.0
-
-
-def test_ensure_job_defaults_clamps_max_attempts_to_minimum_one():
-    """max_attempts floors at 1 — at least one attempt always runs."""
-    job = rgs._ensure_job_defaults(
-        repository="r", branch="b",
-        api_base="a", web_base="w",
-        expected_sha=None, max_attempts=-3,
-        timeout=8.0, poll_seconds=30.0,
-    )
-    assert job["max_attempts"] == 1
-
-
-def test_ensure_job_defaults_falls_back_to_canonical_repo():
-    """Empty repository / branch fall back to the network's defaults."""
-    job = rgs._ensure_job_defaults(
-        repository="   ", branch="   ",
-        api_base="   ", web_base="   ",
-        expected_sha=None, max_attempts=3,
-        timeout=8.0, poll_seconds=30.0,
-    )
-    assert job["repository"] == "seeker71/Coherence-Network"
-    assert job["branch"] == "main"
-    assert job["api_base"] == "https://api.coherencycoin.com"
-    assert job["web_base"] == "https://coherencycoin.com"
-
-
-def test_ensure_job_defaults_strips_expected_sha():
-    """expected_sha is trimmed; empty/whitespace becomes None."""
-    j1 = rgs._ensure_job_defaults(
-        repository="r", branch="b", api_base="a", web_base="w",
-        expected_sha="  abc123  ", max_attempts=1, timeout=8.0, poll_seconds=30.0,
-    )
-    j2 = rgs._ensure_job_defaults(
-        repository="r", branch="b", api_base="a", web_base="w",
-        expected_sha="   ", max_attempts=1, timeout=8.0, poll_seconds=30.0,
-    )
-    assert j1["expected_sha"] == "abc123"
-    assert j2["expected_sha"] is None
-
-
-# ---------------------------------------------------------------------------
-# _is_job_due
-# ---------------------------------------------------------------------------
-
-
-def test_is_job_due_returns_false_for_non_scheduled_status():
-    """Only scheduled/retrying jobs are due — completed/failed/anything else skipped."""
-    for status in ("completed", "failed", "running", ""):
-        job = {"status": status, "next_run_at": 0.0}
-        assert rgs._is_job_due(job, now=1e10) is False
-
-
-def test_is_job_due_returns_true_when_next_run_at_in_past():
-    """A scheduled job whose next_run_at has passed is due."""
-    job = {"status": "scheduled", "next_run_at": 100.0}
-    assert rgs._is_job_due(job, now=200.0) is True
-
-
-def test_is_job_due_returns_false_when_next_run_at_in_future():
-    """A scheduled job whose next_run_at is in the future is not due yet."""
-    job = {"status": "scheduled", "next_run_at": 1000.0}
-    assert rgs._is_job_due(job, now=500.0) is False
-
-
-def test_is_job_due_returns_true_when_next_run_at_is_none():
-    """Missing next_run_at means run immediately."""
-    job = {"status": "retrying", "next_run_at": None}
-    assert rgs._is_job_due(job, now=time.time()) is True
-
-
-def test_is_job_due_handles_iso_timestamp():
-    """ISO 8601 string next_run_at is parsed and compared correctly."""
-    job = {"status": "scheduled", "next_run_at": "2020-01-01T00:00:00Z"}
-    assert rgs._is_job_due(job, now=time.time()) is True
-
-
-# ---------------------------------------------------------------------------
-# _next_retry_delay_seconds
-# ---------------------------------------------------------------------------
-
-
-def test_next_retry_delay_floors_at_one_second():
-    """Even with base_seconds=0, the delay is at least 1 second (no busy loop)."""
-    assert rgs._next_retry_delay_seconds(attempt=3, base_seconds=0) == 1
-    assert rgs._next_retry_delay_seconds(attempt=1, base_seconds=-5) == 1
-
-
-def test_next_retry_delay_returns_base_when_positive():
-    """When base_seconds is positive, it's returned as-is (no growth — bounded retries)."""
-    assert rgs._next_retry_delay_seconds(attempt=2, base_seconds=30) == 30
-    assert rgs._next_retry_delay_seconds(attempt=10, base_seconds=60) == 60
 
 
 # ---------------------------------------------------------------------------

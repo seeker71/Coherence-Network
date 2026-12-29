@@ -3,7 +3,6 @@
 Covers done_when criteria:
   - GET /api/coherence returns score with signal breakdown
       (actual endpoint: GET /api/coherence/score)
-  - GET /api/ideas/right-sizing returns health counts and suggestions
   - GET /api/workspaces/{id}/vitality returns 6 health signals
 """
 
@@ -68,28 +67,6 @@ async def test_coherence_score_returns_signals():
         assert isinstance(body["signals"], dict)
         assert body["total_signals"] > 0
         assert "computed_at" in body
-
-
-# ---------------------------------------------------------------------------
-# 2. GET /api/ideas/right-sizing returns health counts and suggestions
-# ---------------------------------------------------------------------------
-
-@pytest.mark.asyncio
-async def test_right_sizing_returns_health():
-    """Right-sizing report returns portfolio health counts and suggestions."""
-    async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE) as c:
-        r = await c.get("/api/ideas/right-sizing")
-        assert r.status_code == 200, r.text
-        body = r.json()
-
-        health = body["portfolio_health"]
-        assert "total" in health
-        assert "healthy" in health
-        assert "too_large" in health
-        assert "too_small" in health
-
-        assert isinstance(body["suggestions"], list)
-        assert "generated_at" in body
 
 
 # ---------------------------------------------------------------------------

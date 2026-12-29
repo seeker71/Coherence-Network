@@ -86,11 +86,10 @@ function extractIdeaId(direction) {
 // ── main ──────────────────────────────────────────────────────────────────
 
 export async function showPortfolio() {
-  // Parallel fetch: ideas + pipeline status (has recent tasks + task type counts)
-  const [ideasRaw, pipeline, effectiveness] = await Promise.all([
+  const [ideasRaw, running, completed] = await Promise.all([
     get("/api/ideas", { limit: 400, lifecycle: "active" }),
-    get("/api/agent/pipeline-status"),
-    get("/api/agent/effectiveness"),
+    get("/api/agent/tasks", { status: "running", order: "changed", limit: 50 }),
+    get("/api/agent/tasks", { status: "completed", order: "changed", limit: 50 }),
   ]);
 
   const ideas = Array.isArray(ideasRaw) ? ideasRaw : (ideasRaw?.ideas ?? []);
@@ -112,9 +111,9 @@ export async function showPortfolio() {
     .filter(c => c.ideas.length > 0)
     .sort((a, b) => (b.pot - b.act) - (a.pot - a.act));
 
-  // ── task data from pipeline status ──────────────────────────────────────
-  const recentTasks  = pipeline?.recent_completed ?? [];
-  const runningTasks = (pipeline?.running ?? []);
+  // ── recent tasks, the last changed first ────────────────────────────────
+  const recentTasks  = completed?.tasks ?? [];
+  const runningTasks = running?.tasks ?? [];
   const allRecentTasks = [...runningTasks, ...recentTasks];
 
   // Build per-category task type counts from recent tasks
@@ -131,7 +130,7 @@ export async function showPortfolio() {
   }
 
   for (const t of allRecentTasks) {
-    const ideaId = extractIdeaId(t.direction);
+    const ideaId = t.context?.idea_id || extractIdeaId(t.direction);
     const catName = ideaId ? ideaToCategory[ideaId] : null;
     if (catName && catTaskCounts[catName]) {
       const tt = t.task_type || "other";
@@ -149,24 +148,12 @@ export async function showPortfolio() {
   for (const c of sorted) {
     let streak = 0;
     for (const t of streakWindow) {
-      const ideaId = extractIdeaId(t.direction);
+      const ideaId = t.context?.idea_id || extractIdeaId(t.direction);
       const catName = ideaId ? ideaToCategory[ideaId] : null;
       if (catName === c.name) streak++;
     }
     catStreaks[c.name] = streak;
   }
-
-  // ── effort data from recent completed tasks ──────────────────────────────
-  const effortByType = {}; // type → [duration_seconds, ...]
-  for (const t of recentTasks) {
-    if (t.duration_seconds && t.duration_seconds > 0) {
-      const tt = t.task_type || "other";
-      effortByType[tt] = effortByType[tt] || [];
-      effortByType[tt].push(t.duration_seconds);
-    }
-  }
-  // Totals from effectiveness endpoint
-  const progressTotals = effectiveness?.progress || {};
 
   // ── top new experiences: validated ideas with actual_value, sorted by last_activity ─
   const validated = ideas
@@ -225,32 +212,7 @@ export async function showPortfolio() {
     ` ${valBadge(totalPct)}`
   );
 
-  // ── task effort breakdown ─────────────────────────────────────────────────
-  console.log();
-  console.log(`${B}  Task Effort${R}  ${D}(recent sample + lifetime totals)${R}`);
-  console.log(`  ${hr(55)}`);
-
-  const typeOrder = ["spec", "impl", "test", "review", "heal"];
-  const typeLabel = { spec: "Spec", impl: "Impl", test: "Test", review: "Review", heal: "Heal" };
   const typeColor = { spec: C, impl: G, test: Y, review: M, heal: D };
-
-  for (const tt of typeOrder) {
-    const samples = effortByType[tt] || [];
-    const total   = progressTotals[tt] || 0;
-    if (total === 0 && samples.length === 0) continue;
-
-    const avg  = samples.length ? samples.reduce((a, b) => a + b, 0) / samples.length : null;
-    const max_ = samples.length ? Math.max(...samples) : null;
-
-    const avgStr = avg  ? fmtDur(avg)  : "—";
-    const maxStr = max_ ? fmtDur(max_) : "—";
-
-    console.log(
-      `  ${typeColor[tt]}${pad(typeLabel[tt], 7)}${R}` +
-      `  avg ${pad(avgStr, 6)}  max ${pad(maxStr, 6)}` +
-      `  ${D}${total.toLocaleString()} total${R}`
-    );
-  }
 
   // ── top new experiences ───────────────────────────────────────────────────
   if (validated.length > 0) {
@@ -282,7 +244,8 @@ export async function showPortfolio() {
     console.log(`  ${hr(65)}`);
     const shown = runningTasks.slice(0, 6);
     for (const t of shown) {
-      const elapsed = t.running_seconds ? fmtDur(t.running_seconds) : "?";
+      const since = Date.parse(t.claimed_at || t.updated_at || t.created_at);
+      const elapsed = since ? fmtDur((Date.now() - since) / 1000) : "?";
       const dir = (t.direction || "").split("\n")[0].slice(0, 50);
       const tt  = t.task_type || "?";
       const typeC = typeColor[tt] || D;

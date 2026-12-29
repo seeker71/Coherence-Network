@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from collections import Counter
 from typing import Any
 
 TOKENS_PER_BYTE = 0.25
@@ -144,48 +143,6 @@ def annotate_task_context(task: dict[str, Any]) -> dict[str, Any]:
     return context
 
 
-def summarize_recent_tasks(tasks: list[dict[str, Any]]) -> dict[str, Any]:
-    inspected = [summarize_task_context(task) for task in tasks]
-    if not inspected:
-        return {
-            "score": 100,
-            "flagged_tasks": 0,
-            "task_count": 0,
-            "average_context_bytes": 0,
-            "average_output_chars": 0,
-            "average_file_scope_count": 0.0,
-            "average_command_count": 0.0,
-            "top_flags": [],
-            "priority_actions": [],
-        }
-
-    flag_counter: Counter[str] = Counter()
-    recommendation_counter: Counter[str] = Counter()
-    for item in inspected:
-        for flag in item["flags"]:
-            flag_counter.update([flag["id"]])
-        for recommendation in item["recommendations"]:
-            recommendation_counter.update([recommendation])
-
-    return {
-        "score": round(sum(item["score"] for item in inspected) / len(inspected), 2),
-        "flagged_tasks": sum(1 for item in inspected if item["flags"]),
-        "task_count": len(inspected),
-        "average_context_bytes": round(sum(item["context_bytes"] for item in inspected) / len(inspected), 2),
-        "average_output_chars": round(sum(item["output_chars"] for item in inspected) / len(inspected), 2),
-        "average_file_scope_count": round(sum(item["file_scope_count"] for item in inspected) / len(inspected), 2),
-        "average_command_count": round(sum(item["command_count"] for item in inspected) / len(inspected), 2),
-        "top_flags": [
-            {"id": flag_id, "count": count}
-            for flag_id, count in flag_counter.most_common(5)
-        ],
-        "priority_actions": [
-            {"summary": recommendation, "count": count}
-            for recommendation, count in recommendation_counter.most_common(4)
-        ],
-    }
-
-
 def generate_output_summary(output: str | None, status: str = "", error_category: str | None = None) -> str | None:
     """Generate a compact summary of task output for list/attention views."""
     if not output:
@@ -237,4 +194,3 @@ def generate_output_summary(output: str | None, status: str = "", error_category
 
     summary = " ".join(parts)
     return summary[:800]  # Cap total summary
-

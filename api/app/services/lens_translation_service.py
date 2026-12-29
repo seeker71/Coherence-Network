@@ -36,7 +36,7 @@ def _bump_roi(lens_id: str, idea_id: str, contributor_id: str | None) -> None:
 
 
 def build_lens_public_dict(lens_id: str, meta: dict[str, Any]) -> dict[str, Any]:
-    """Shape for GET /api/lenses and GET /api/lenses/{id}."""
+    """Shape for GET /api/lenses."""
     axes = meta.get("archetype_axes")
     if not axes:
         axes = translate_service.get_lens_belief_vector(lens_id)

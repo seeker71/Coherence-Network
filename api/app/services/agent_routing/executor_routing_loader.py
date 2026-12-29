@@ -68,10 +68,6 @@ def get_executors() -> tuple[str, ...]:
     return tuple(_load()["executors"])
 
 
-def get_executor_aliases() -> dict[str, str]:
-    return dict(_load()["executor_aliases"])
-
-
 def get_runner_auth_context_key(executor: str) -> str | None:
     key = (_load()["runner_auth_context_key_by_executor"] or {}).get(executor)
     return str(key).strip() if key else None

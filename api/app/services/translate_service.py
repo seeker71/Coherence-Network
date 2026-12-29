@@ -5,8 +5,6 @@ Any idea can be viewed through different lenses: scientific, economic, spiritual
 artistic, philosophical. Uses ontology concept graph + keyword/tag signals to
 generate conceptual framings — not machine translation of language.
 
-API: /api/ideas/{id}/translate?view=<lens>
-     /api/concepts/{id}/translate?from=<lens>&to=<lens>
 """
 
 from __future__ import annotations

@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 35
+**Total files**: 33
 
 | File | Purpose |
 |---|---|
@@ -27,12 +27,10 @@
 | [github_organization.py](github_organization.py) | GitHub Organization model — spec 029. |
 | [governance.py](governance.py) | Governance and review models for change requests and voting. |
 | [graph.py](graph.py) | Universal Node + Edge data model. |
-| [graph_health.py](graph_health.py) | Pydantic models for graph health (fractal-self-balance / spec-172). |
 | [idea.py](idea.py) | Idea portfolio models for federated prioritization. |
 | [identity_fields.py](identity_fields.py) | Request field types shared by the identity and key routes. |
 | [lens_translation.py](lens_translation.py) | Pydantic models for worldview lens registry and translations (spec-181). |
 | [meta.py](meta.py) | Models for metadata self-discovery - endpoint, module, and type concept nodes. |
-| [metrics.py](metrics.py) | Pydantic models for pipeline metrics API. Spec 026 Phase 1. |
 | [pagination.py](pagination.py) | _no top-of-file purpose_ |
 | [portfolio.py](portfolio.py) | Portfolio Pydantic models — contributor personal view (spec 174). |
 | [project.py](project.py) | Project models for graph/store — spec 008, 019. |

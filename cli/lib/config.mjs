@@ -242,14 +242,6 @@ export function getApiKey() {
   );
 }
 
-export function getAdminKey() {
-  return loadConfig().auth?.admin_key || null;
-}
-
-export function getExecuteToken() {
-  return loadConfig().agent_executor?.execute_token || null;
-}
-
 export function getCliProvider() {
   return loadConfig().cli?.provider || "cli";
 }
@@ -290,18 +282,6 @@ export function getActiveWorkspaceSource() {
 
 export function getCliActiveTaskId() {
   return loadConfig().cli?.active_task_id || null;
-}
-
-export function getConfigValue(path) {
-  const parts = splitConfigPath(path);
-  let current = loadConfig();
-  for (const part of parts) {
-    if (!isPlainObject(current) || !(part in current)) {
-      return undefined;
-    }
-    current = current[part];
-  }
-  return current;
 }
 
 export function setConfigValue(path, value) {

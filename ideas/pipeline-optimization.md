@@ -6,11 +6,8 @@ work_type: feature
 pillar: pipeline
 specs:
   - [tool-failure-awareness](../specs/tool-failure-awareness.md)
-  - [prompt-ab-roi-measurement](../specs/prompt-ab-roi-measurement.md)
   - [provider-usage-coalescing-timeout-resilience](../specs/provider-usage-coalescing-timeout-resilience.md)
   - [cross-task-outcome-correlation](../specs/cross-task-outcome-correlation.md)
-  - [provider-health-alerting](../specs/provider-health-alerting.md)
-  - [runner-auto-contribution](../specs/runner-auto-contribution.md)
 ---
 
 # Pipeline Optimization

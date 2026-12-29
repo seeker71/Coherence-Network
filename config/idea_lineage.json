@@ -32,11 +32,7 @@
       "description": "Compute idea actual_cost, actual_value, confidence from real data sources instead of hand-typed numbers",
       "status": "implemented",
       "actual_cost_estimate": 20.0,
-      "implementation_files": [
-        "api/app/services/grounded_idea_metrics_service.py",
-        "api/app/routers/agent_grounded_metrics_routes.py",
-        "api/tests/test_grounded_idea_metrics.py"
-      ],
+      "implementation_files": [],
       "depends_on": ["agent-grounded-measurement"],
       "data_sources": {
         "spec_registry": "actual_cost, actual_value, estimated_cost per spec",

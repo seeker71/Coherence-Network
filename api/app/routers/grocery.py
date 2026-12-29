@@ -1506,7 +1506,7 @@ def _sheet_id() -> str:
     override = config_service.get_editable_config().get("grocery_sheet_id", "")
     if str(override or "").strip():
         return str(override).strip()
-    # Otherwise the hub's own sheet, which ships in api/config/settings.json so
+    # Otherwise the hub's own sheet, which ships in api/config/api.json so
     # a fresh deploy already points at the right ledger with nothing to set up.
     return str(config_loader.api_config("grocery", "sheet_id", "") or "").strip()
 

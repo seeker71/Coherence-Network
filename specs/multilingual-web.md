@@ -60,7 +60,6 @@ requirements:
   - "Every generated translation carries review/provenance metadata until another contributor or agent accepts, updates, or replaces it"
   - "Contributions created in any supported language appear in any other supported language via cached translation on read"
   - "GET /api/concepts/{id}?lang=es returns canonical translation if present, else source language with pending_translation=true and enqueues translation"
-  - "POST /api/concepts/{id}/translate?lang=de force-regenerates a machine rendering; existing canonical/history rows are preserved unless an explicit override accepts the new row"
   - "GET /api/locales returns supported locales with coverage stats per locale; legacy machine/human buckets are exposed as provenance labels"
   - "Glossary seeded for de, es, id with anchor terms: tending, ripening, wholeness, coherence, resonance, stewardship, kinship, belonging"
 done_when:

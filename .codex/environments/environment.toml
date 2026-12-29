@@ -40,14 +40,8 @@ commands = [
   "cd web && npm run build"
 ]
 
-[validation.pipeline]
-commands = [
-  "cd api && .venv/bin/python scripts/check_pipeline.py --json"
-]
-
 [validation.deploy]
 commands = [
-  "./scripts/verify_full_deployment.sh",
   "./scripts/verify_web_api_deploy.sh"
 ]
 

@@ -4,8 +4,6 @@ status: done
 source:
   - file: api/app/routers/federation.py
     symbols: [get_messages(), get_message_by_id()]
-  - file: api/scripts/cursor_fact_report.py
-    symbols: [_routing_policy_proof()]
   - file: scripts/awareness_node_daemon.py
     symbols: [AgentProfile, build_identity_card(), render_identity_text(), load_profiles(), run_once()]
   - file: config/agent_profiles.json
@@ -25,8 +23,6 @@ done_when:
   - 'file_exists("api/app/routers/federation.py")'
   - 'symbol_in_file("api/app/routers/federation.py", "get_messages")'
   - 'symbol_in_file("api/app/routers/federation.py", "get_message_by_id")'
-  - 'file_exists("api/scripts/cursor_fact_report.py")'
-  - 'symbol_in_file("api/scripts/cursor_fact_report.py", "_routing_policy_proof")'
   - 'file_exists("scripts/awareness_node_daemon.py")'
   - 'symbol_in_file("scripts/awareness_node_daemon.py", "AgentProfile")'
   - 'symbol_in_file("scripts/awareness_node_daemon.py", "build_identity_card")'
@@ -35,7 +31,6 @@ done_when:
   - 'symbol_in_file("scripts/awareness_node_daemon.py", "run_once")'
   - 'file_exists("config/agent_profiles.json")'
   - 'pytest_passes("api/tests/test_federation_message_readback.py")'
-  - 'pytest_passes("api/tests/test_cursor_fact_report_routing.py")'
   - 'pytest_passes("api/tests/test_awareness_node_daemon.py")'
 test: "cd api && python3 -m pytest tests/test_federation_message_readback.py tests/test_cursor_fact_report_routing.py tests/test_awareness_node_daemon.py -q"
 constraints:

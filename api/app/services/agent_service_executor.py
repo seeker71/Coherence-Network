@@ -116,10 +116,6 @@ def _executor_available(executor: str) -> bool:
     return shutil.which(_executor_binary_name(executor)) is not None
 
 
-def _allow_unavailable_explicit_executor() -> bool:
-    return _config_bool("executor", "allow_unavailable_explicit", True)
-
-
 def _truthy_flag(value: Any) -> bool:
     if isinstance(value, bool):
         return value
@@ -622,26 +618,6 @@ COMMAND_TEMPLATES: dict[TaskType, str] = {
 }
 
 
-def list_available_task_execution_providers() -> list[str]:
-    """Return supported task execution providers in deterministic order.
-
-    This route backs user-facing inventory and CLI surfaces, so it should
-    remain stable across machines even when a local API node does not have
-    every executor binary installed.
-    """
-    configured = list(routing_service.EXECUTOR_VALUES)
-    candidates = configured if configured else ["claude", "cursor", "codex", "gemini", "openrouter"]
-    providers: list[str] = []
-    seen: set[str] = set()
-    for candidate in candidates:
-        normalized = _normalize_executor(candidate, default="")
-        if not normalized or normalized in seen:
-            continue
-        seen.add(normalized)
-        providers.append(normalized)
-    return providers
-
-
 def _cursor_command_template(task_type: TaskType) -> str:
     return routing_service.cursor_command_template(task_type)
 
@@ -715,111 +691,6 @@ def build_command(direction: str, task_type: TaskType, executor: str = "claude")
     return template.replace("{{direction}}", escaped)
 
 
-def _agent_profiles_dir() -> Path:
-    return Path(__file__).resolve().parents[3] / ".claude" / "agents"
-
-
-def _agent_profile_names() -> list[str]:
-    root = _agent_profiles_dir()
-    if not root.exists():
-        return []
-    return [path.stem for path in sorted(root.glob("*.md"))]
-
-
-def get_integration_gaps() -> dict[str, Any]:
-    """Report role-agent coverage, executor availability, and integration gaps."""
-    profiles = _agent_profile_names()
-    profile_set = set(profiles)
-    primary_bindings = {t.value: (agent or "") for t, agent in AGENT_BY_TASK_TYPE.items()}
-    guard_bindings = {t.value: list(GUARD_AGENTS_BY_TASK_TYPE.get(t, [])) for t in TaskType}
-    bound_primary = {agent for agent in AGENT_BY_TASK_TYPE.values() if agent}
-    bound_guard = {agent for items in GUARD_AGENTS_BY_TASK_TYPE.values() for agent in items}
-    bound_agents = bound_primary.union(bound_guard)
-    missing_profile_files = sorted(agent for agent in bound_agents if agent not in profile_set)
-    unbound_profiles = sorted(name for name in profile_set if name not in bound_agents)
-    unmapped_task_types = sorted(t.value for t in TaskType if not AGENT_BY_TASK_TYPE.get(t))
-
-    binary_checks = {
-        "claude": _executor_available("claude"),
-        "agent": _executor_available("cursor"),
-        "gemini": _executor_available("gemini"),
-        "openrouter": _executor_available("openrouter"),
-    }
-
-    gaps: list[dict[str, str]] = []
-    for task in unmapped_task_types:
-        gaps.append(
-            {
-                "id": f"unmapped-task-type:{task}",
-                "severity": "high",
-                "message": f"Task type '{task}' has no primary role agent binding.",
-                "fix_hint": "Add role binding in AGENT_BY_TASK_TYPE.",
-            }
-        )
-    for agent in missing_profile_files:
-        gaps.append(
-            {
-                "id": f"missing-agent-profile:{agent}",
-                "severity": "high",
-                "message": f"Bound role agent profile '{agent}' is missing in .claude/agents.",
-                "fix_hint": "Add the missing agent profile file.",
-            }
-        )
-    for profile in unbound_profiles:
-        gaps.append(
-            {
-                "id": f"unbound-agent-profile:{profile}",
-                "severity": "medium",
-                "message": f"Agent profile '{profile}' exists but is not bound to any task flow.",
-                "fix_hint": "Bind it to a task type primary/guard flow or remove it.",
-            }
-        )
-    cheap = _cheap_executor_default()
-    escalate = _escalation_executor_default()
-    critical_tools: dict[str, str] = {
-        _executor_binary_name(cheap): "high",
-        _executor_binary_name(escalate): "medium",
-    }
-    for tool, present in binary_checks.items():
-        if present:
-            continue
-        severity = critical_tools.get(tool, "low")
-        gaps.append(
-            {
-                "id": f"missing-executor-binary:{tool}",
-                "severity": severity,
-                "message": f"Executor binary '{tool}' is not available in PATH.",
-                "fix_hint": f"Install '{tool}' or adjust executor policy defaults.",
-            }
-        )
-
-    return {
-        "primary_bindings": primary_bindings,
-        "guard_bindings": guard_bindings,
-        "agent_profiles": profiles,
-        "missing_profile_files": missing_profile_files,
-        "unbound_profiles": unbound_profiles,
-        "unmapped_task_types": unmapped_task_types,
-        "binary_checks": binary_checks,
-        "policy_defaults": {"cheap_executor": cheap, "escalation_executor": escalate},
-        "gaps": gaps,
-    }
-
-
-def get_route(task_type: TaskType, executor: str = "claude") -> dict[str, Any]:
-    """Return routing info for a task type (no persistence)."""
-    executor = (executor or "auto").strip().lower()
-    if executor == "auto":
-        executor = _cheap_executor_default()
-        if executor == "openrouter":
-            executor = _first_available_executor(["gemini", "cursor", "claude", "openrouter"])
-    return routing_service.route_for_executor(
-        task_type,
-        _normalize_executor(executor, default="claude"),
-        COMMAND_TEMPLATES[task_type],
-    )
-
-
 def task_card_validation(context: dict[str, Any]) -> dict[str, Any]:
     """Return validation dict: present, score, missing (and missing_fields/required)."""
     return _task_card_validation(context)
@@ -828,11 +699,3 @@ def task_card_validation(context: dict[str, Any]) -> dict[str, Any]:
 def executor_binary_name(executor: str) -> str:
     """Public alias for command/routing display."""
     return _executor_binary_name(executor)
-
-
-def cheap_executor_default() -> str:
-    return _cheap_executor_default()
-
-
-def escalation_executor_default() -> str:
-    return _escalation_executor_default()

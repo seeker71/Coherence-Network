@@ -30,6 +30,5 @@ ROUTING: dict[TaskType, tuple[str, str]] = {
 
 CURSOR_MODEL_BY_TYPE: dict[TaskType, str] = _model_by_type("cursor")
 OPENCLAW_MODEL_BY_TYPE: dict[TaskType, str] = _model_by_type("codex")
-CODEX_MODEL_BY_TYPE = OPENCLAW_MODEL_BY_TYPE
 GEMINI_MODEL_BY_TYPE: dict[TaskType, str] = _model_by_type("gemini")
 CLAUDE_CODE_MODEL_BY_TYPE: dict[TaskType, str] = _model_by_type("claude")

@@ -113,11 +113,10 @@ Spec → Test → Implement → CI → Review → Merge
 
 ### Hard-Data Contract (Subscription + Routing Claims)
 
-A claim about a provider's limits, remaining quota or routing is made from machine evidence rather than memory: the live readiness and usage doors (`/api/automation/usage/readiness`, `/api/automation/usage`), the fact report from the active worktree (`cd api && python scripts/cursor_fact_report.py`, with its `routing_policy_proof` and `route_decision_matrix`), and the provider's own published page. Where a provider exposes no numeric limit, say so as a data gap rather than a number.
+A claim about a provider's limits, remaining quota or routing is made from machine evidence rather than memory: the live readiness and usage doors (`/api/automation/usage/readiness`, `/api/automation/usage`) and the provider's own published page. Where a provider exposes no numeric limit, say so as a data gap rather than a number.
 
 ### Executor proof record
 
-- Executors are chosen by file-backed config, and a guide names no fixed model: `agent_executor` (`default`, `escalate_to`, `auto_execute`, `disable_codex_executor`) and `agent_cost` (`max_cost_usd`, `estimated_cost_usd`, `paid_tool_8h_limit`, `paid_tool_week_limit`, `paid_tool_window_budget_fraction`) in `api/config/api.json`, overlaid by `~/.coherence-network/config.json`. Read the live values before claiming which executor runs; today the default is `federation`, the codex executor is disabled and auto-execute is off.
 - A task is handed over as a card — `goal`, `files_allowed`, `done_when`, `commands`, `constraints` (`docs/CHEAP_EXECUTOR_TASK_CARD_TEMPLATE.md`). Commands come from the card; output is compared against `done_when`; one escalation at most, and a second ask is a new card.
 - Every run leaves one row in `docs/system_audit/model_executor_runs.jsonl`: `model_used`, `input_tokens`, `output_tokens`, `attempts`, `commands_run`, `pass_fail`, `failure_reason`. The ledger is the claim; a budget or format rule that is not read from config or a row is not a rule.
 
@@ -207,22 +206,13 @@ python3 scripts/validate_spec_quality.py --base origin/main --head HEAD
 
 # Tests — the same suite a pull request runs in CI (api/, form, Dockerfile.api, scripts/fkwu_run.sh); holdout stays out
 cd api && pytest -q --ignore=tests/holdout
-
-# Agent-task lane status (the executor is off by config — agent_executor.auto_execute, disable_codex_executor)
-cd api && .venv/bin/python scripts/check_pipeline.py --json       # pipeline status
 ```
 
 ## Full Pipeline for Codex Work
 
 - Clone or switch into the linked worktree for each thread before submitting task commands; run every agent command from that worktree.
 - Start a large read with a file-impact manifest: `python3 scripts/context_budget.py --token-budget 50000 <files-or-globs>`; reuse `.cache/context_budget/summary_cache.json` to choose what to open first, and `--force-summaries` only when a file changed materially.
-- The codex execution path (`api/app/services/agent_execution_codex_service.py`) runs `codex exec … --worktree`; whether it is enabled, which executor is default, and whether tasks auto-execute are the `agent_executor` keys in `api/config/api.json` (today: disabled, `federation`, off). A paid-provider override is accepted by the execute endpoint as `force_paid_*` query flags or the `X-Force-Paid-Providers` header, or as `"force_paid_providers": true` in the task's create context.
-- Public paid-override smoke check (small verification):
-  - `API_URL=https://api.coherencycoin.com`
-  - `TASK_ID=$(curl -s -X POST "$API_URL/api/agent/tasks" -H 'Content-Type: application/json' -d '{"direction":"public paid smoke", "task_type":"impl", "context":{"executor":"openclaw","force_paid_providers":true}}' | jq -r '.id')`
-  - `curl "$API_URL/api/agent/tasks/$TASK_ID"`; `curl "$API_URL/api/runtime/endpoints/summary?limit=20"`; `curl "$API_URL/api/friction/events?status=open&limit=20" | jq '.[] | select(.block_type == "paid_provider_blocked")'`
-- Delivery: `./scripts/verify_worktree_local_web.sh` (local API+web contract), `./scripts/verify_web_api_deploy.sh` (public API+web contract + CORS); long-running instances rely on `.github/workflows/public-deploy-contract.yml` plus `hostinger-auto-deploy.yml`.
-- Cost pressure is config, not environment: `agent_cost.max_cost_usd` / `estimated_cost_usd` per task, `paid_tool_8h_limit`, `paid_tool_week_limit`, `paid_tool_window_budget_fraction` (default `0.333`). Use at most a third of a known 8h/week window for one loop before escalating; `cost_overrun` and `paid_provider_blocked` friction events block execution until reviewed.
+- Delivery: `./scripts/verify_worktree_local_web.sh` (local API+web contract), `./scripts/verify_web_api_deploy.sh` (public API+web contract + CORS); `.github/workflows/hostinger-auto-deploy.yml` deploys and verifies every push to main.
 
 ## Conventions
 
@@ -271,55 +261,24 @@ Use these as design guidance for web changes. They are intended to keep the expe
 - Suggested Codex thread start check (quick, lightweight): confirm branch name, run `git status --short`, and record if the worktree is intentionally dirty before running any recovery helpers.
 - For deploy-focused threads, prefer a clean dedicated branch/worktree for release scope. Keep unrelated in-progress edits in another branch/worktree so deploy evidence and PR diffs stay easy to verify.
 
-## Agent Orchestration API (spec 002)
+## Agent tasks
 
-Run the API, then from Cursor (or terminal) call the agent endpoints to route tasks and track status.
+The API holds the shared list of tasks that the Tasks, Pipeline and Dashboard pages show. It
+routes nothing and starts nothing: whoever takes a task runs it and reports back.
 
 ```bash
-# Start API (if not running)
 cd api && uvicorn app.main:app --reload --port 8000
-```
 
-**Submit a task and get the command to run:**
-```bash
 curl -X POST http://localhost:8000/api/agent/tasks \
   -H "Content-Type: application/json" \
   -d '{"direction": "Add GET /api/projects endpoint", "task_type": "impl"}'
-```
 
-**List tasks:**
-```bash
 curl http://localhost:8000/api/agent/tasks
-```
 
-**Get routing for a task type (no persistence):**
-```bash
-curl "http://localhost:8000/api/agent/route?task_type=impl"
-```
-
-**Measure pipeline effectiveness (throughput, issues, goal proximity):**
-```bash
-curl http://localhost:8000/api/agent/effectiveness
-```
-
-**Hierarchical status report (Layer 0 Goal → 1 Orchestration → 2 Execution → 3 Attention):**
-```bash
-curl http://localhost:8000/api/agent/status-report
-# Or read: api/logs/pipeline_status_report.txt (human) or .json (machine)
-```
-
-**Update status when Claude Code finishes:**
-```bash
 curl -X PATCH http://localhost:8000/api/agent/tasks/{task_id} \
   -H "Content-Type: application/json" \
   -d '{"status": "completed", "output": "Done"}'
 ```
-
-Use the `command` from the POST response to run Claude Code. Patch the task when status changes.
-
-### Telegram Integration
-
-Configure the `telegram` block in `~/.coherence-network/config.json` (overlaying `api/config/api.json`): `bot_token`, `chat_ids`, `allowed_user_ids`. The API sends to Telegram; `GET /api/agent/telegram/diagnostics` shows the configured state and `POST /api/agent/telegram/test-send` proves delivery. The inbound webhook and its bot commands were released on 2026-10-21 with the unreached routers.
 
 ## Cursor Cloud specific instructions
 
@@ -340,4 +299,4 @@ Configure the `telegram` block in `~/.coherence-network/config.json` (overlaying
 - No external databases (PostgreSQL) are required for local dev or tests; the API falls back to an in-memory store with optional JSON persistence.
 - Tests run with: `cd api && .venv/bin/pytest -v --ignore=tests/holdout`
 - Lint runs with: `cd api && .venv/bin/ruff check .`
-- The API reads `~/.coherence-network/config.json` → `api/config/api.json` (provider keys, Telegram, executors, costs); `api/.env.example` only feeds external CLIs such as Cursor. The web carrier takes `NEXT_PUBLIC_API_URL=http://localhost:8000` in `web/.env.local` for a local API.
+- The API reads `~/.coherence-network/config.json` → `api/config/api.json` (provider keys, database, defaults); `api/.env.example` only feeds external CLIs such as Cursor. The web carrier takes `NEXT_PUBLIC_API_URL=http://localhost:8000` in `web/.env.local` for a local API.

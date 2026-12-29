@@ -5,13 +5,6 @@ stage: implementing
 work_type: feature
 pillar: pipeline
 specs:
-  - [failed-task-diagnostics-contract](../specs/failed-task-diagnostics-contract.md)
-  - [auto-heal-from-diagnostics](../specs/auto-heal-from-diagnostics.md)
-  - [incident-response-and-self-healing](../specs/incident-response-and-self-healing.md)
-  - [smart-reap](../specs/smart-reap.md)
-  - [data-driven-timeout-resume](../specs/data-driven-timeout-resume.md)
-  - [heal-completion-issue-resolution](../specs/heal-completion-issue-resolution.md)
-  - [stale-task-reaper](../specs/stale-task-reaper.md)
   - [task-deduplication](../specs/task-deduplication.md)
 ---
 

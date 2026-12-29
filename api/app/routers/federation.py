@@ -23,7 +23,6 @@ from app.middleware.traceability import traces_to
 from app.models.federation import (
     AssetMirrorManifest,
     AssetMirrorRecord,
-    CanonicalDiscoverResponse,
     CanonicalExchangeRequest,
     CanonicalExchangeResponse,
     CanonicalShapesListResponse,
@@ -39,7 +38,6 @@ from app.models.federation import (
     FederationNodeHeartbeatResponse,
     FederationNodeRegisterRequest,
     FederationNodeRegisterResponse,
-    FederationStrategyEffectivenessReportRequest,
     FederationSyncResult,
     MeasurementListResponse,
     MeasurementPushRequest,
@@ -50,7 +48,6 @@ from app.models.federation import (
     SettlementShareAck,
     SettlementShareEnvelope,
     SignedCapabilityManifest,
-    VALID_STRATEGY_TYPES,
     FederatedAggregationListResponse,
 )
 from app.services import federation_peer_poll_service

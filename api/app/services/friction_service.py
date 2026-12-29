@@ -183,14 +183,6 @@ def summarize(events: list[FrictionEvent], window_days: int) -> dict[str, Any]:
 
 
 
-# Public API re-exports — entry points and category rollups live in
-# friction_entry_points_service to keep this module focused on event I/O
-# and below the modularity threshold (#163).
-def friction_entry_points(window_days: int = 7, limit: int = 20) -> dict[str, Any]:
-    from app.services.friction_entry_points_service import friction_entry_points as _impl
-    return _impl(window_days=window_days, limit=limit)
-
-
 def friction_categories(window_days: int = 7, limit: int = 20) -> dict[str, Any]:
     from app.services.friction_entry_points_service import friction_categories as _impl
     return _impl(window_days=window_days, limit=limit)

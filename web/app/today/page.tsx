@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import TodayTopIdeaQuickLaunch from "@/components/today/TodayTopIdeaQuickLaunch";
 import { getApiBase } from "@/lib/api";
 import { fetchJsonOrNull } from "@/lib/fetch";
 import { countOf, IN_PROGRESS, NEEDS_ATTENTION, READY, taskIdea, type TaskCounts } from "@/lib/tasks";
@@ -170,10 +169,6 @@ export default async function TodayPrioritiesPage() {
           {mainNextAction.cta} &rarr;
         </Link>
       </section>
-
-      {topIdea ? (
-        <TodayTopIdeaQuickLaunch ideaId={topIdea.id} ideaName={topIdea.name} />
-      ) : null}
 
       {/* Two-column: Ideas + Tasks */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">

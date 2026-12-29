@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 180
+**Total files**: 164
 
 | File | Purpose |
 |---|---|
@@ -12,14 +12,10 @@
 | [test_active_recipe_trace_index.py](test_active_recipe_trace_index.py) | Proof that active recipes hydrate from the witness trace stream. |
 | [test_active_recipe_tracing_form.py](test_active_recipe_tracing_form.py) | Proof that active recipe tracing lives in Form. |
 | [test_agent_control_plane.py](test_agent_control_plane.py) | _no top-of-file purpose_ |
-| [test_agent_execute_endpoint.py](test_agent_execute_endpoint.py) | Tests for the agent-execution-lifecycle-hooks spec |
 | [test_agent_integration_api.py](test_agent_integration_api.py) | Tests for the agent-orchestration-api spec |
 | [test_agent_invitation.py](test_agent_invitation.py) | Agent invitation tests for API, CLI, web, and MCP entry surfaces. |
-| [test_agent_monitor_helpers.py](test_agent_monitor_helpers.py) | _no top-of-file purpose_ |
-| [test_agent_pipeline_status_diagnostics_api.py](test_agent_pipeline_status_diagnostics_api.py) | Tests for the attention-heuristics-pipeline-status spec |
 | [test_agent_question_sse.py](test_agent_question_sse.py) | _no top-of-file purpose_ |
 | [test_agent_relationship.py](test_agent_relationship.py) | Agent relationship runtime — registration, continuation, durable memory. |
-| [test_agent_runner_tool_failure_telemetry.py](test_agent_runner_tool_failure_telemetry.py) | Tests for tool-failure-awareness spec: runtime telemetry + friction events. |
 | [test_agent_store_loading.py](test_agent_store_loading.py) | The task store is loaded by one caller at a time and stays readable while it is. |
 | [test_agent_task_claims.py](test_agent_task_claims.py) | Task claim tracking and ROI auto-pick deduplication. |
 | [test_anonymous_meeting_traces.py](test_anonymous_meeting_traces.py) | Anonymous meeting trace tests. |
@@ -46,11 +42,11 @@
 | [test_config_exposure.py](test_config_exposure.py) | No public answer carries a credential, and the server's config needs the admin key. |
 | [test_contribution_cost_service.py](test_contribution_cost_service.py) | Tests for contribution_cost_service (spec: normalize-github-commit-cost-estimation). |
 | [test_contribution_flow.py](test_contribution_flow.py) | Tests for Contribution as Flow — resonance-weighted contribution scoring. |
+| [test_contribution_ledger_filters.py](test_contribution_ledger_filters.py) | Filters of GET /api/contributions/ledger/{contributor_id}: auto_only and since. |
 | [test_contributions.py](test_contributions.py) | Tests for the contributions-api spec (specs/contributions-api.md). |
 | [test_contributor_key_store.py](test_contributor_key_store.py) | DB-backed contributor API key store. |
 | [test_contributor_registration.py](test_contributor_registration.py) | Anyone gets a key for a free name; only its holder changes what is linked to it. |
 | [test_cross_instance_identity.py](test_cross_instance_identity.py) | Cross-instance identity — recognition by shared pubkey, not central registry. |
-| [test_cursor_fact_report_routing.py](test_cursor_fact_report_routing.py) | _no top-of-file purpose_ |
 | [test_db_contention_probe.py](test_db_contention_probe.py) | Stone: the DB write-lane contention leading-indicator (2026-07-02). |
 | [test_deployment_observer_oidc.py](test_deployment_observer_oidc.py) | _no top-of-file purpose_ |
 | [test_developer_quick_start.py](test_developer_quick_start.py) | Acceptance tests for spec: developer-quick-start (idea: developer-experience). |
@@ -58,7 +54,6 @@
 | [test_entity_view_attribution.py](test_entity_view_attribution.py) | Entity-view attribution: writing a view is a contribution, looking at one is not. |
 | [test_evidence_flow.py](test_evidence_flow.py) | Flow tests for /api/evidence — story-protocol-integration R9. |
 | [test_external_presence.py](test_external_presence.py) | Acceptance tests for spec: external-presence-bots-and-news (idea: external-presence). |
-| [test_failed_task_diagnostics.py](test_failed_task_diagnostics.py) | Tests for failed_task_diagnostics_service (spec: failed-task-diagnostics-contract). |
 | [test_failure_taxonomy_service.py](test_failure_taxonomy_service.py) | _no top-of-file purpose_ |
 | [test_federation_capabilities.py](test_federation_capabilities.py) | Acceptance tests for self-sovereign capability manifests. |
 | [test_federation_carrier_selection.py](test_federation_carrier_selection.py) | Selection and recovery witnesses for Form federation admission. |
@@ -95,7 +90,6 @@
 | [test_graph_layer.py](test_graph_layer.py) | Coverage for the universal node + edge data layer. |
 | [test_graph_model_boundaries.py](test_graph_model_boundaries.py) | _no top-of-file purpose_ |
 | [test_grocery_ledger.py](test_grocery_ledger.py) | Flow test for the grocery ledger (api/app/routers/grocery.py). |
-| [test_grounded_cost_value_measurement.py](test_grounded_cost_value_measurement.py) | Tests for grounded cost & value measurement (spec: grounded-cost-value-measurement). |
 | [test_hati_mesh.py](test_hati_mesh.py) | _no top-of-file purpose_ |
 | [test_homepage_contrast.py](test_homepage_contrast.py) | WCAG AA contrast tests for homepage CSS palette (ux-homepage-readability). |
 | [test_household_service_board.py](test_household_service_board.py) | Flow test for the household resident-service board (api/app/routers/household.py). |
@@ -110,7 +104,6 @@
 | [test_inspired_by.py](test_inspired_by.py) | Flow-centric tests for the inspired-by resolver and /api/inspired-by. |
 | [test_interest_registration.py](test_interest_registration.py) | Flow-centric tests for interest registration — privacy-first community gathering. |
 | [test_intern_count_stone.py](test_intern_count_stone.py) | Stones for the substrate write-lane wedge (2026-07-02). |
-| [test_io_match_capture.py](test_io_match_capture.py) | io-match capture carrier: real tool calls become content-addressed records. |
 | [test_ip_registration.py](test_ip_registration.py) | Flow tests for ip_registration_service — story-protocol-integration R1, R7. |
 | [test_kernel_inline_latency.py](test_kernel_inline_latency.py) | Production execution authority checks for c-bootstrapped fkwu. |
 | [test_knowledge_resonance.py](test_knowledge_resonance.py) | Acceptance tests for spec: knowledge-resonance-engine (idea: knowledge-and-resonance). |
@@ -121,9 +114,7 @@
 | [test_mcp_substrate_tools.py](test_mcp_substrate_tools.py) | MCP compatibility exposure after Form execution moved to the native carrier. |
 | [test_modality_blueprints.py](test_modality_blueprints.py) | Tests for the cross-modal canonical-shape interner. |
 | [test_models_learning_dashboard.py](test_models_learning_dashboard.py) | _no top-of-file purpose_ |
-| [test_monitor_pipeline_stale_running.py](test_monitor_pipeline_stale_running.py) | Stale-running pipeline monitoring tests. |
 | [test_morning_coherence_brief.py](test_morning_coherence_brief.py) | _no top-of-file purpose_ |
-| [test_mvp_acceptance.py](test_mvp_acceptance.py) | MVP acceptance summary and judge endpoint tests. |
 | [test_observation_liveness.py](test_observation_liveness.py) | Concurrent liveness while the compatibility carrier observes a request. |
 | [test_on_demand_attunement.py](test_on_demand_attunement.py) | Flow test for on-demand attunement. |
 | [test_peer_resonance_service.py](test_peer_resonance_service.py) | _no top-of-file purpose_ |
@@ -134,7 +125,6 @@
 | [test_pipeline_router.py](test_pipeline_router.py) | Tests for the coherence-network-agent-pipeline spec |
 | [test_portfolio_governance.py](test_portfolio_governance.py) | Acceptance tests for spec: portfolio-governance-health (idea: portfolio-governance). |
 | [test_presence_invitation.py](test_presence_invitation.py) | Acceptance tests for the graph-backed Presence invitation surface. |
-| [test_prompt_ab_roi.py](test_prompt_ab_roi.py) | Tests for prompt_ab_roi_service (spec: prompt-ab-roi-measurement). |
 | [test_pytest_suite_budget.py](test_pytest_suite_budget.py) | _no top-of-file purpose_ |
 | [test_read_tracking.py](test_read_tracking.py) | Flow tests for read_tracking_service — story-protocol-integration R5 + R6. |
 | [test_read_tracking_lineage_backend.py](test_read_tracking_lineage_backend.py) | Lineage-backend tests for read_tracking_service — story-protocol-integration R5. |
@@ -144,20 +134,14 @@
 | [test_renderers_router.py](test_renderers_router.py) | Route-level tests for /api/renderers/* endpoints. |
 | [test_request_logging.py](test_request_logging.py) | Tests for the api-request-logging-middleware spec |
 | [test_request_outcomes_middleware.py](test_request_outcomes_middleware.py) | Tests for the per-minute request outcomes counter. |
-| [test_right_sizing.py](test_right_sizing.py) | Right-sizing integration tests (spec 158). |
-| [test_runner_attendance.py](test_runner_attendance.py) | Tests for runner-attendance-loop spec. |
-| [test_runner_auto_contribution.py](test_runner_auto_contribution.py) | Tests for runner auto-contribution spec. |
-| [test_runner_spec_gate_guidance.py](test_runner_spec_gate_guidance.py) | _no top-of-file purpose_ |
 | [test_runtime_api.py](test_runtime_api.py) | Tests for the canonical-route-registry-and-runtime-mapping spec |
 | [test_runtime_event_store_precedence.py](test_runtime_event_store_precedence.py) | Regression tests for runtime telemetry DB precedence. |
 | [test_runtime_mode_and_events.py](test_runtime_mode_and_events.py) | _no top-of-file purpose_ |
 | [test_session_greeting.py](test_session_greeting.py) | Session greeting — detect agent + human, greet with memory, across all agents. |
 | [test_settlement_flow.py](test_settlement_flow.py) | Tests for the settlement service — story-protocol-integration R8. |
 | [test_shared_read.py](test_shared_read.py) | However many ask at once, two readings serve them, and each answer was begun after its question. |
-| [test_smart_reaper_module_boundary.py](test_smart_reaper_module_boundary.py) | _no top-of-file purpose_ |
 | [test_source_artifact_sensing_graph.py](test_source_artifact_sensing_graph.py) | Source artifact -> sensing -> concept graph integration tests. |
 | [test_spec_quality_advisory.py](test_spec_quality_advisory.py) | _no top-of-file purpose_ |
-| [test_stale_task_reaper.py](test_stale_task_reaper.py) | Tests for stale-task reaper — spec: stale-task-reaper. |
 | [test_story_protocol.py](test_story_protocol.py) | Pure-logic tests for the story-protocol-integration spec. |
 | [test_story_protocol_e2e.py](test_story_protocol_e2e.py) | End-to-end integration flow for the story-protocol-integration arc. |
 | [test_substrate.py](test_substrate.py) | Flow-centric tests for the coherence-substrate. |

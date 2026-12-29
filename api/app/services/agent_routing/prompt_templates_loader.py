@@ -24,8 +24,6 @@ logger = logging.getLogger(__name__)
 
 _CACHE: dict[str, dict[str, Any]] = {}  # keyed by variant_id
 
-_DIRECTION_SNIPPET_MAX = 2000
-
 _VARIANT_SLOTS = ["a", "b", "c"]
 
 
@@ -157,23 +155,6 @@ def _empty_cache(variant_id: str = "a") -> dict[str, Any]:
     }
 
 
-def reset_prompt_templates_cache() -> None:
-    global _CACHE
-    _CACHE = {}
-
-
-def get_active_variant_id() -> str:
-    """Return the variant ID currently in use (for measurement recording)."""
-    data = _load()
-    return data.get("variant_id", "a")
-
-
-def get_active_variant_version() -> str:
-    """Return the config version of the active variant (for measurement recording)."""
-    data = _load()
-    return data.get("config_version", "")
-
-
 def weakest_slot() -> str | None:
     """Return the slot with the worst Thompson Sampling performance, or None if <2 slots exist.
 
@@ -196,25 +177,6 @@ def weakest_slot() -> str | None:
     except Exception:
         # No data — return last available slot
         return available[-1]
-
-
-def get_direction_template(phase: str, *, iteration: int = 1) -> str:
-    """Raw template string for phase. For impl with iteration > 1 use impl_iteration."""
-    templates = _load().get("direction_templates") or {}
-    if phase == "impl" and iteration > 1:
-        return str(templates.get("impl_iteration") or "{item}").strip()
-    return str(templates.get(phase) or templates.get("impl") or "{item}").strip()
-
-
-def build_direction(phase: str, item: str, iteration: int = 1, last_output: str = "") -> str:
-    """Build direction text from config. Placeholders: {item}, {iteration}, {last_output}. last_output capped for length."""
-    template = get_direction_template(phase, iteration=iteration)
-    snippet = (last_output or "").strip()[:_DIRECTION_SNIPPET_MAX]
-    return template.format(
-        item=item,
-        iteration=iteration,
-        last_output=snippet,
-    )
 
 
 def _task_type_key(task_type: TaskType | str) -> str:
@@ -340,72 +302,6 @@ def build_direction_with_roles(
     return " ".join(lines)
 
 
-def get_unblock_direction(
-    blocking_stage: str,
-    idea_id: str,
-    idea_name: str,
-    blocked_text: str,
-    spec_hint: str = "",
-) -> str:
-    """Build unblock direction from config (unblock_direction by blocking_stage)."""
-    data = _load().get("unblock_direction") or {}
-    template = str(data.get(blocking_stage) or data.get("validation") or "{idea_id}").strip()
-    return template.format(
-        idea_id=idea_id,
-        idea_name=idea_name,
-        blocked_text=blocked_text,
-        spec_hint=spec_hint or "linked spec",
-    )
-
-
-def get_idea_progress_direction(idea_id: str, idea_name: str, has_linked_spec: bool) -> str:
-    """Build idea progress direction from config."""
-    data = _load()
-    template = str(data.get("idea_progress_direction") or "").strip()
-    gap_hint = str(data.get("idea_progress_gap_hint") or "") if not has_linked_spec else ""
-    if not template:
-        return f"Advance high-ROI idea '{idea_id}' ({idea_name})."
-    return template.format(idea_id=idea_id, idea_name=idea_name, gap_hint=gap_hint).replace(" .", ".")
-
-
-def get_spec_progress_direction(
-    spec_id: str,
-    title: str,
-    chunk_index: int,
-    chunk_total: int,
-    chunk_label: str,
-    chunk_goal: str,
-) -> str:
-    """Build spec progress direction from config."""
-    data = _load()
-    template = str(data.get("spec_progress_direction") or "").strip()
-    if not template:
-        return f"Advance high-ROI spec '{spec_id}' ({title}) part {chunk_index}/{chunk_total}."
-    return template.format(
-        spec_id=spec_id,
-        title=title,
-        chunk_index=chunk_index,
-        chunk_total=chunk_total,
-        chunk_label=chunk_label,
-        chunk_goal=chunk_goal,
-    )
-
-
-def get_cli_flow_direction(
-    stage: str,
-    spec_path: str,
-    impl_path: str,
-    verify_path: str,
-    review_output: str = "",
-) -> str:
-    """Build CLI flow matrix direction from config (cli_flow_directions). review_output clipped by caller if needed."""
-    data = _load().get("cli_flow_directions") or {}
-    template = str(data.get(stage) or "").strip()
-    if not template:
-        return f"Spec: {spec_path}, Impl: {impl_path}, Verify: {verify_path}"
-    return template.format(
-        spec_path=spec_path,
-        impl_path=impl_path,
-        verify_path=verify_path,
-        review_output=review_output,
-    )
+def reset_prompt_templates_cache() -> None:
+    global _CACHE
+    _CACHE = {}

@@ -6,8 +6,6 @@ source:
     symbols: [TaskType.CODE_REVIEW, TaskType.DEPLOY, TaskType.VERIFY]
   - file: api/app/services/pipeline_advance_service.py
     symbols: [phase sequencing]
-  - file: api/scripts/run_cli_task_flow_matrix.py
-    symbols: [PASS_FAIL contract, review flow]
 requirements:
   - code-review pass auto-triggers deploy task creation
   - deploy pass auto-triggers verify-production task creation
@@ -23,9 +21,6 @@ done_when:
   - 'file_exists("api/app/models/agent.py")'
   - 'file_exists("api/app/services/pipeline_advance_service.py")'
   - 'symbol_in_file("api/app/services/pipeline_advance_service.py", "phase")'
-  - 'file_exists("api/scripts/run_cli_task_flow_matrix.py")'
-  - 'symbol_in_file("api/scripts/run_cli_task_flow_matrix.py", "PASS_FAIL")'
-  - 'symbol_in_file("api/scripts/run_cli_task_flow_matrix.py", "review")'
   - 'pytest_passes("api/tests/test_flow_pipeline.py")'
 test: "cd api && python -m pytest -q tests/test_flow_pipeline.py"
 ---
@@ -75,7 +70,7 @@ And `local_runner.py` (seeder, line ~3264) treats a passing code-review as a sig
 - `2026-03-27` - [local_runner.py `_PHASE_SEQUENCE`](../api/scripts/local_runner.py#L886) — defines the intended sequence but it is not wired into auto-advance
 - `2026-03-27` - [pipeline_advance_service.py `_NEXT_PHASE`](../api/app/services/pipeline_advance_service.py#L118) — current dead-end at `code-review: None`
 - `2026-03-27` - [local_runner.py seeder ~L3264](../api/scripts/local_runner.py#L3261) — advances to `merge` on review pass, does not chain deploy/verify
-- `2026-03-27` - [Spec 139](coherence-network-agent-pipeline.md) — pipeline auto-advance and retry logic this spec modifies
+- `2026-03-27` - [Spec 139](retired/coherence-network-agent-pipeline.md) — pipeline auto-advance and retry logic this spec modifies
 - `2026-03-27` - [Spec 138](idea-lifecycle-management.md) — idea lifecycle and `manifestation_status` values this spec extends
 
 ## API Contract

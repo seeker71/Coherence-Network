@@ -111,8 +111,7 @@ async def test_task_crud_flow():
 @pytest.mark.asyncio
 async def test_task_lifecycle_transitions_flow():
     """pending → running → (completed | failed). Claim conflict on a
-    second worker is 409. Progress updates mid-flight. Failed tasks
-    surface in the attention endpoint."""
+    second worker is 409. Progress updates mid-flight."""
     agent_service._store.clear()
     async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE) as c:
         await _clear(c)
@@ -129,15 +128,13 @@ async def test_task_lifecycle_transitions_flow():
         fetched = (await c.get(f"/api/agent/tasks/{t1['id']}")).json()
         assert fetched["output"] and len(fetched["output"]) > 0
 
-        # Failure path: pending → running → failed → surfaces in attention.
+        # Failure path: pending → running → failed.
         t2 = await _create_task(c, direction="will fail")
         await _claim(c, t2["id"])
         failed = await c.patch(f"/api/agent/tasks/{t2['id']}",
                                json={"status": "failed", "worker_id": "test-worker-1",
                                      "output": "Error: compilation failed"})
         assert failed.status_code == 200 and failed.json()["status"] == "failed"
-        attention = (await c.get("/api/agent/tasks/attention")).json()
-        assert t2["id"] in [t["id"] for t in attention["tasks"]]
 
         # Claim conflict: worker-a claims, worker-b gets 409.
         t3 = await _create_task(c, direction="contested")
@@ -148,9 +145,9 @@ async def test_task_lifecycle_transitions_flow():
 
 
 @pytest.mark.asyncio
-async def test_task_context_and_upsert_flow():
+async def test_task_context_flow():
     """Tasks carry arbitrary context (spec_ref, task_card, idea_id)
-    round-trip. upsert-active is idempotent on session_key."""
+    round-trip."""
     agent_service._store.clear()
     async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE) as c:
         await _clear(c)
@@ -171,20 +168,11 @@ async def test_task_context_and_upsert_flow():
         got_ctx = (await c.get(f"/api/agent/tasks/{t_idea['id']}")).json().get("context") or {}
         assert got_ctx.get("idea_id") == "idea-123"
 
-        # upsert-active — first call creates, second with same session_key returns existing.
-        payload = {"session_key": "test-session-upsert-1", "direction": "upsert test",
-                   "task_type": "impl", "worker_id": "test-worker-1"}
-        r1 = await c.post("/api/agent/tasks/upsert-active", json=payload)
-        assert r1.status_code == 200 and r1.json()["created"] is True
-        first_id = r1.json()["task"]["id"]
-        r2 = await c.post("/api/agent/tasks/upsert-active", json=payload)
-        assert r2.status_code == 200 and r2.json()["task"]["id"] == first_id
-
 
 @pytest.mark.asyncio
 async def test_task_management_flow():
     """Delete-all with confirm wipes the store; without confirm → 400.
-    Task log + reap history read surfaces return the expected shape."""
+    The task log read surface returns the expected shape."""
     agent_service._store.clear()
     async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE) as c:
         # Missing confirm → 400 (no clear first; the guard is the point).
@@ -200,46 +188,20 @@ async def test_task_management_flow():
         log_body = (await c.get(f"/api/agent/tasks/{task['id']}/log")).json()
         assert log_body["task_id"] == task["id"] and "log" in log_body
 
-        # Reap history.
-        reap = (await c.get("/api/agent/reap-history")).json()
-        assert "items" in reap and "total" in reap
-
 
 @pytest.mark.asyncio
-async def test_agent_routing_and_metrics_flow():
-    """Route resolves task_type to a model; pipeline-status summarises
-    running/pending/attention; metrics record + aggregate."""
+async def test_timed_out_update_keeps_what_it_carries():
+    """A PATCH to timed_out sets the status and merges its context."""
     async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE) as c:
-        route = (await c.get("/api/agent/route?task_type=impl")).json()
-        assert route["task_type"] == "impl" and "model" in route
-
-        pipe = (await c.get("/api/agent/pipeline-status")).json()
-        assert all(k in pipe for k in ("running", "pending", "attention"))
-
-        rec = await c.post("/api/agent/metrics", json={
-            "task_id": "metric-test-001", "task_type": "impl",
-            "model": "claude-sonnet-4-20250514",
-            "duration_seconds": 42.5, "status": "completed",
+        task = await _create_task(c, context={"idea_id": "idea-timed-out"})
+        await _claim(c, task["id"], worker_id="test-node:1234")
+        r = await c.patch(f"/api/agent/tasks/{task['id']}", json={
+            "status": "timed_out", "output": "The worker went away while it ran.",
+            "error_category": "timeout", "error_summary": "The worker went away.",
+            "context": {"stopped_by": "test"},
         })
-        assert rec.status_code == 201 and rec.json().get("recorded") is True
-
-        agg = (await c.get("/api/agent/metrics")).json()
-        assert isinstance(agg, dict)
-
-
-@pytest.mark.asyncio
-async def test_runners_flow():
-    """Runner heartbeats register, list-runners surfaces them, and
-    lifecycle-summary returns the overview structure."""
-    async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE) as c:
-        hb = await c.post("/api/agent/runners/heartbeat", json={
-            "runner_id": "test-runner-hb-1", "status": "idle", "lease_seconds": 90,
-            "host": "localhost", "pid": 12345, "version": "0.1.0",
-        })
-        assert hb.status_code == 200 and hb.json()["runner_id"] == "test-runner-hb-1"
-
-        listed = (await c.get("/api/agent/runners?include_stale=true")).json()
-        assert "runners" in listed and "total" in listed
-
-        summary = (await c.get("/api/agent/lifecycle/summary")).json()
-        assert isinstance(summary, dict)
+        assert r.status_code == 200, r.text
+        updated = (await c.get(f"/api/agent/tasks/{task['id']}")).json()
+        assert updated["status"] == "timed_out"
+        assert updated["context"]["stopped_by"] == "test"
+        assert updated["context"]["idea_id"] == "idea-timed-out"

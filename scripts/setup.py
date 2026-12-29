@@ -319,13 +319,8 @@ def main() -> None:
     api_dir = Path(__file__).resolve().parents[1] / "api"
     print(f"  cd {api_dir}")
     print(f"  python -m uvicorn app.main:app        {AMBER}# Start API{RESET}")
-    print(f"  python scripts/local_runner.py         {AMBER}# Execute tasks{RESET}")
     print()
 
-    if not providers:
-        print(f"  {AMBER}Note: Install at least one AI provider (claude, codex, gemini, ollama){RESET}")
-        print(f"  {AMBER}to start executing tasks.{RESET}")
-        print()
 
 
 if __name__ == "__main__":

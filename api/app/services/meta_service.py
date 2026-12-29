@@ -24,7 +24,6 @@ from pydantic import BaseModel
 from app.models.meta import (
     EndpointEdge,
     EndpointNode,
-    MetaCoverageResponse,
     MetaEndpointsResponse,
     MetaGraphEdge,
     MetaGraphNode,

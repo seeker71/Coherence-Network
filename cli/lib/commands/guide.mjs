@@ -6,7 +6,6 @@
 import { get, post } from "../api.mjs";
 import { loadKeys, saveKeys } from "../config.mjs";
 import { setup } from "./setup.mjs";
-import { credentialsAdd } from "./credentials.mjs";
 import { shareIdea } from "./ideas.mjs";
 import { listTasks, showTask } from "./tasks.mjs";
 
@@ -21,15 +20,13 @@ export async function guide(args) {
       return welcome(isNonInteractive);
     case "register":
       return registerStep(args, isNonInteractive);
-    case "credentials":
-      return credentialsStep(args, isNonInteractive);
     case "ideate":
       return ideateStep(args, isNonInteractive);
     case "flow":
       return flowStep(args, isNonInteractive);
     default:
       console.log(`Unknown guide step: ${step}`);
-      console.log("Steps: start, register, credentials, ideate, flow");
+      console.log("Steps: start, register, ideate, flow");
   }
 }
 
@@ -62,17 +59,6 @@ async function registerStep(args, nonInteractive) {
     a === "--handle" ? ["--name"] : (a === "register" && i === 0) ? [] : [a],
   );
   await setup(mapped.filter((a) => a !== "register"));
-  
-  console.log(`  Next, setup your repo credentials:`);
-  console.log(`  ${G}coh guide credentials --contributor-id <id> --repo <url> --token <token>${R}`);
-  console.log();
-}
-
-async function credentialsStep(args, nonInteractive) {
-  console.log(`\n${B}${C}  STEP 2: REPO CREDENTIALS${R}`);
-  console.log(`  ${"─".repeat(50)}`);
-  
-  await credentialsAdd(args);
   
   console.log(`  Next, share your first idea:`);
   console.log(`  ${G}coh guide ideate --name "My Feature" --desc "Description"${R}`);

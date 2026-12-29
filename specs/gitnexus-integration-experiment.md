@@ -10,8 +10,6 @@ source:
     symbols: [MCP server entrypoint — sidecar registration target]
   - file: specs/source-artifact-sensing-graph-integration.md
     symbols: [meaning-layer pattern this experiment instantiates at the structure layer]
-  - file: api/scripts/local_runner.py
-    symbols: [agent runner that consumes MCP tools]
 requirements:
   - "Run GitNexus as a sidecar MCP server pointed at this repo, separate from our Neo4j-backed graph."
   - "Document the agent contract: when to call GitNexus's `query`, `context`, `impact` tools vs our existing 60 MCP tools."
@@ -34,8 +32,6 @@ done_when:
   - 'symbol_in_file("mcp-server/coherence_mcp_server/server.py", "MCP")'
   - 'file_exists("specs/source-artifact-sensing-graph-integration.md")'
   - 'symbol_in_file("specs/source-artifact-sensing-graph-integration.md", "meaning-layer")'
-  - 'file_exists("api/scripts/local_runner.py")'
-  - 'symbol_in_file("api/scripts/local_runner.py", "agent")'
 test: "python3 scripts/measure_gitnexus_value.py --report-only"
 constraints:
   - "No changes to Neo4j schema — GitNexus runs alongside, not merged into, our existing graph."

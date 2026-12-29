@@ -6,14 +6,13 @@
  *   coh federation node <id>           — (alias for nodes detail)
  *   coh federation instances           — list federated instances
  *   coh federation instance <id>       — show a specific instance
- *   coh federation register <url>      — register a new node
- *   coh federation heartbeat <id>      — send heartbeat for a node
+ *   coh federation register [tool...]  — register this machine as a node
+ *   coh federation heartbeat [id]      — say this machine (or a node) is here
  *   coh federation capabilities        — fleet capability summary
  *   coh federation stats               — federation node stats
  *   coh federation sync                — trigger federation sync
  *   coh federation sync history        — sync history
  *   coh federation aggregates          — list federated aggregations
- *   coh federation strategies          — compute strategies
  *   coh federation msg <node_id> <msg> — send message to a node
  *   coh federation msgs <node_id>      — read messages from a node
  *   coh federation broadcast <msg>     — broadcast to all nodes
@@ -21,7 +20,12 @@
  *   coh federation substrate-discover <url>   — exchange canonicals with a peer
  */
 
+import { randomBytes } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { hostname } from "node:os";
+import { join } from "node:path";
 import { get, post, del as apiDel } from "../api.mjs";
+import { CONFIG_DIR } from "../config.mjs";
 import { truncate } from "../ui/ansi.mjs";
 
 
@@ -97,26 +101,37 @@ export async function showFederationInstance(args) {
   console.log();
 }
 
+const NODE_ID_FILE = join(CONFIG_DIR, "node_id");
+
+/** This machine's node id: 16 hex characters, kept in ~/.coherence-network/node_id. */
+function ownNodeId() {
+  if (existsSync(NODE_ID_FILE)) {
+    const kept = readFileSync(NODE_ID_FILE, "utf8").trim();
+    if (kept) return kept;
+  }
+  const id = randomBytes(8).toString("hex");
+  mkdirSync(CONFIG_DIR, { recursive: true });
+  writeFileSync(NODE_ID_FILE, id);
+  return id;
+}
+
 export async function registerFederationNode(args) {
-  const url = args[0];
-  const capabilities = args.slice(1);
-  if (!url) { console.log("Usage: coh federation register <url> [capability...]"); return; }
-
-  const body = { url };
-  if (capabilities.length) body.capabilities = capabilities;
-
-  const result = await post("/api/federation/nodes", body);
+  const os = { darwin: "macos", win32: "windows" }[process.platform] || "linux";
+  const result = await post("/api/federation/nodes", {
+    node_id: ownNodeId(),
+    hostname: hostname(),
+    os_type: os,
+    capabilities: args.length ? { tools: args } : {},
+  });
   if (result) {
-    console.log(`\x1b[32m✓\x1b[0m Node registered: ${result.node_id || result.id || url}`);
-    if (result.token) console.log(`  Token: ${result.token}`);
+    console.log(`\x1b[32m✓\x1b[0m Node registered: ${result.node_id}`);
   } else {
     console.log("Registration failed.");
   }
 }
 
 export async function federationHeartbeat(args) {
-  const nodeId = args[0];
-  if (!nodeId) { console.log("Usage: coh federation heartbeat <node_id>"); return; }
+  const nodeId = args[0] || ownNodeId();
 
   const result = await post(`/api/federation/nodes/${encodeURIComponent(nodeId)}/heartbeat`, {});
   if (result) {

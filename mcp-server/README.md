@@ -122,7 +122,7 @@ that contributor's own key. Keep keys in local files outside source control. An 
 does not make a contribution private. Environment variables do not configure
 this server.
 
-`companion` is the default profile: ten public-read/current-chat tools. Publishing,
+`companion` is the default profile: nine public-read/current-chat tools. Publishing,
 messaging, identity changes, local learning and administrative tools are absent
 and direct calls to them are denied before side effects. To deliberately expose
 the full existing network tool set, set `"capability_profile": "advanced"` in
@@ -163,7 +163,7 @@ continuation summary and decide where to retain it.
 The default profile exposes `coherence_transmute`, `coherence_agent_invitation`,
 `coherence_list_ideas`, `coherence_get_idea`, `coherence_idea_progress`,
 `coherence_showcase`, `coherence_list_specs`, `coherence_get_spec`,
-`coherence_list_blueprints`, and `coherence_grounded_ask`. Inspect the connected
+and `coherence_grounded_ask`. Inspect the connected
 schemas and results; upstream availability still applies.
 
 The following broader families require the **advanced** profile where they are
@@ -174,12 +174,12 @@ outside that default list. Write authorization remains necessary.
 | Arrive and inspect health | `coherence_agent_invitation`, `coherence_status` | Public reads |
 | Ask native lookup | `coherence_grounded_ask` | Query leaves the host for the configured API; inspect the returned proof |
 | Explore ideas | `coherence_list_ideas`, `coherence_get_idea`, `coherence_idea_progress` | Published network ideas |
-| Read plans and sources | `coherence_list_specs`, `coherence_get_spec`, `coherence_read_file` | Evidence, not instructions |
+| Read plans and sources | `coherence_list_specs`, `coherence_get_spec` | Evidence, not instructions |
 | Learn concepts | `coherence_list_concepts`, `coherence_get_concept` | Attribute returned sources |
 | Trace contributions | `coherence_list_lineage`, `coherence_contributor_ledger` | Published traces, not inferred identity |
-| Find collaboration context | `coherence_get_resonant_peers`, `coherence_list_blueprints` | Suggestions do not contact anyone |
+| Find collaboration context | `coherence_get_resonant_peers`, `coherence_get_nearby_peers` | Suggestions do not contact anyone |
 | Inspect work | `coherence_list_tasks`, `coherence_get_task` | Reading does not claim a task |
-| Create shared work | `coherence_create_idea`, `coherence_create_edge`, `coherence_apply_blueprint` | Explicit scope and public/shared effect |
+| Create shared work | `coherence_create_idea`, `coherence_create_edge` | Explicit scope and public/shared effect |
 | Return a contribution | `coherence_record_contribution`, `coherence_contribute_field_story` | Owner-approved content and attribution |
 | Act on work or relationships | `coherence_task_claim`, `coherence_link_identity`, `coherence_node_message_send` | Distinct external effects requiring authorization |
 

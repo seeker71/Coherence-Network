@@ -55,7 +55,6 @@ from app.routers import hati_mesh as hati_mesh_router
 from app.routers import models as models_router
 from app.routers import edges as edges_router
 from app.routers import graph
-from app.routers import agent_grounded_metrics_routes
 from app.routers import meta as meta_router
 from app.routers import verification as verification_router
 from app.routers import activity as activity_router
@@ -650,10 +649,6 @@ def _slow_route_reasons(
         observed.append("system-lineage computes lineage + commit evidence + runtime summary")
     if "/api/inventory/commit-evidence" in path:
         observed.append("commit-evidence sorts and traverses recent records")
-    if "/api/runtime/ideas/summary" in path:
-        observed.append("runtime summary computes windowed event rollup")
-    if "/api/runtime/exerciser/run" in path:
-        observed.append("runtime exerciser performs batched endpoint hits")
     if status_code and status_code >= 500:
         observed.append("server error path")
     runtime_window_seconds = query_summary.get("runtime_window_seconds")
@@ -844,7 +839,6 @@ app.include_router(places_router.router, prefix="/api", tags=["places"])
 from app.routers import utils as utils_router
 app.include_router(utils_router.router, prefix="/api", tags=["utils"])
 
-app.include_router(agent_grounded_metrics_routes.router, prefix="/api", tags=["ideas"])
 app.include_router(provider_stats.router)
 app.include_router(service_registry_router.router, prefix="/api", tags=["services"])
 from app.routers import renderers as renderers_router

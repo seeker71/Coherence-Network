@@ -39,7 +39,7 @@ cd ../web
 npm install
 
 # 4. Configure (file-backed; application code reads no environment variables)
-#    ~/.coherence-network/config.json overlays api/config/api.json — provider keys, Telegram, executors, costs
+#    ~/.coherence-network/config.json overlays api/config/api.json — provider keys, database, defaults
 #    api/.env.example only feeds external CLIs such as Cursor
 
 # 5. Run tests

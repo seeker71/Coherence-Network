@@ -5,7 +5,6 @@ from app.models.agent import (
     AgentTaskCreate,
     AgentTaskList,
     AgentTaskUpdate,
-    RouteResponse,
 )
 from app.models.error import ErrorDetail
 from app.models.project import Project, ProjectSummary
@@ -18,5 +17,4 @@ __all__ = [
     "ErrorDetail",
     "Project",
     "ProjectSummary",
-    "RouteResponse",
 ]

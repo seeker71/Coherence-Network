@@ -163,7 +163,7 @@ def _bottleneck(phases: dict[str, dict[str, Any]], ideas: dict[str, Any], window
             "type": "stalled",
             "phase": None,
             "reason": f"{waiting} tasks are waiting, none is running, and none has finished in the last {window_days} days.",
-            "recommendation": "Start a worker that takes tasks: python scripts/local_runner.py --loop",
+            "recommendation": "Take one up: coh task next",
         }
     if undecided > waiting + running + finished:
         return {
@@ -186,6 +186,6 @@ def _bottleneck(phases: dict[str, dict[str, Any]], ideas: dict[str, Any], window
             "type": "spec_starvation",
             "phase": "spec",
             "reason": f"{ideas['without_spec']} of {ideas['total_in_portfolio']} ideas have no spec in the registry.",
-            "recommendation": "Create spec tasks for the ideas with the highest return: POST /api/inventory/gaps/bootstrap-specs?max_tasks=20",
+            "recommendation": "Create spec tasks for the ideas with the highest return.",
         }
     return {"type": None, "phase": None, "reason": None, "recommendation": None}

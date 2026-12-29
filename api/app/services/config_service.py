@@ -23,17 +23,6 @@ _NODE_ID_PATH = _CONFIG_DIR / "node_id"
 _CACHE: dict[str, Any] | None = None
 
 
-def truthy(value: str | bool | None) -> bool:
-    """Convert a value to boolean truthiness."""
-    if isinstance(value, bool):
-        return value
-    if value is None:
-        return False
-    if isinstance(value, str):
-        return value.strip().lower() in {"1", "true", "yes", "on", "y"}
-    return bool(value)
-
-
 def _load_keystore() -> dict[str, Any]:
     if _KEYS_PATH.exists():
         try:
@@ -77,10 +66,6 @@ def _detect_providers() -> list[str]:
 
 def get_database_url() -> str:
     return config_loader.database_url()
-
-
-def get_database_url_from_config() -> str:
-    return get_database_url()
 
 
 def get_config() -> dict[str, Any]:
@@ -189,30 +174,9 @@ def update_editable_config(updates: dict[str, Any]) -> dict[str, Any]:
     return without_secrets(current)
 
 
-def get_api_key() -> str:
-    return str(get_config().get("api_key") or "dev-key")
-
-
-def get_hub_url() -> str:
-    return str(get_config().get("hub_url") or "https://api.coherencycoin.com")
-
-
 def get_github_token() -> str | None:
     token = get_config().get("github_token")
     return str(token) if token else None
-
-
-def resolve_cli_contributor_id() -> tuple[str | None, str]:
-    try:
-        if _CONFIG_PATH.exists():
-            data = json.loads(_CONFIG_PATH.read_text(encoding="utf-8"))
-            if isinstance(data, dict):
-                cid = str(data.get("contributor_id") or "").strip()
-                if cid:
-                    return cid, "config.json"
-    except (OSError, json.JSONDecodeError, TypeError, AttributeError):
-        pass
-    return None, "none"
 
 
 def get_cors_origins() -> list[str]:
@@ -222,14 +186,6 @@ def get_cors_origins() -> list[str]:
     return ["http://localhost:3000"]
 
 
-def get_openrouter_key() -> str:
-    return str(get_config().get("openrouter_api_key") or "")
-
-
-def get_node_id() -> str:
-    return str(get_config().get("node_id") or "")
-
-
 def is_production() -> bool:
     # Honour the ENVIRONMENT env var (via config_loader.server_environment)
     # before the cached config, so a production container can declare
@@ -237,45 +193,12 @@ def is_production() -> bool:
     return config_loader.server_environment() == "production"
 
 
-def get_providers() -> list[str]:
-    providers = get_config().get("providers")
-    return providers if isinstance(providers, list) else []
-
-
 def get_api_base() -> str:
     return str(get_config().get("api_base") or "https://api.coherencycoin.com")
 
 
-def get_environment() -> str:
-    return config_loader.server_environment()
-
-
-def get_contributor_id() -> str | None:
-    contributor_id = get_config().get("contributor_id")
-    return str(contributor_id) if contributor_id else None
-
-
 def get_key(provider: str, key_name: str) -> str:
     return str(get_config().get("keys", {}).get(provider, {}).get(key_name, "") or "")
-
-
-def get_treasury_config() -> dict[str, Any]:
-    config = get_config()
-    return config.get(
-        "treasury",
-        {
-            "eth_address": "",
-            "btc_address": "",
-            "cc_per_eth": 1000.0,
-            "cc_per_btc": 10000.0,
-        },
-    )
-
-
-def get_oauth_config(provider: str) -> dict[str, Any]:
-    config = get_config()
-    oauth = config.get("oauth", {})
-    return oauth.get(provider, {}) if isinstance(oauth, dict) else {}
 
 
 def reset_config_cache() -> None:
