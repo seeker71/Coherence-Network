@@ -229,6 +229,7 @@
 | [value_lineage_service.py](value_lineage_service.py) | Service for persistent value lineage and payout attribution previews. |
 | [verification_service.py](verification_service.py) | Verification service — Merkle hash chains + Ed25519 signed snapshots. |
 | [view_events_archive_service.py](view_events_archive_service.py) | Cold-tier archival for ``asset_view_events``. |
+| [visit_retention_service.py](visit_retention_service.py) | What visits leave behind is kept as long as request telemetry: a few days, then trimmed. |
 | [views_health_service.py](views_health_service.py) | Views-tracing health service. |
 | [vision_content_service.py](vision_content_service.py) | Graph-backed page content for Living Collective vision surfaces. |
 | [vitality_service.py](vitality_service.py) | Vitality service — living-system health metrics for a workspace. |
