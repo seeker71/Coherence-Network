@@ -62,8 +62,8 @@ describe("spec 156: tasks page renders counts and items from API success", () =>
   });
 
   it("renders the task list only on success status", () => {
-    // TasksListSection should only render when status === "ok"
-    expect(pageSource).toContain('status === "ok"');
+    // TasksListSection should only render when view === "ok"
+    expect(pageSource).toContain('view === "ok"');
     expect(pageSource).toContain("TasksListSection");
   });
 });
@@ -92,19 +92,19 @@ describe("spec 156: tasks page does not render zero-state when fetch failed", ()
   const pageSource = readWebFile("app/tasks/page.tsx");
 
   it("gates task list rendering behind success status, not just row count", () => {
-    // The list section is inside a status === "ok" conditional, so a fetch
+    // The list section is inside a view === "ok" conditional, so a fetch
     // failure with zero rows won't show the list as if successful
-    expect(pageSource).toContain('status === "ok"');
+    expect(pageSource).toContain('view === "ok"');
   });
 
   it("shows loading state before data arrives", () => {
-    expect(pageSource).toMatch(/status\s*===\s*"loading"/);
+    expect(pageSource).toMatch(/view\s*===\s*"loading"/);
   });
 
   it("does not show task list when status is loading or error", () => {
     // The <TasksListSection JSX usage (not the import) must be inside
-    // the status === "ok" guard block.
-    const okBlock = pageSource.indexOf('status === "ok"');
+    // the view === "ok" guard block.
+    const okBlock = pageSource.indexOf('view === "ok"');
     // Find the JSX usage: <TasksListSection (not the import statement)
     const jsxUsage = pageSource.indexOf("<TasksListSection");
     expect(okBlock).toBeGreaterThan(-1);

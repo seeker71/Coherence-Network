@@ -15,6 +15,7 @@ import random
 import re
 import threading
 import time
+from collections.abc import Collection
 from typing import Any
 from uuid import uuid4
 
@@ -460,6 +461,14 @@ def ideas_snapshot(*, persist_ensures: bool = False, allow_expired: bool = True)
     if persist_ensures:
         _store_completed_ideas()
     return ideas
+
+
+def idea_names(idea_ids: Collection[str]) -> dict[str, str]:
+    """The names of these ideas, by id. An id without an idea is left out."""
+    wanted = {idea_id for idea_id in idea_ids if idea_id}
+    if not wanted:
+        return {}
+    return {idea.id: idea.name for idea in ideas_snapshot() if idea.id in wanted}
 
 
 def _read_ideas(*, persist_ensures: bool = False) -> list[Idea]:

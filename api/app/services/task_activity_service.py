@@ -6,16 +6,28 @@ and supports SSE-based live updates.
 
 from __future__ import annotations
 
+import logging
 import threading
 import uuid
 from datetime import datetime, timezone
 from typing import Any
+
+logger = logging.getLogger(__name__)
 
 _MAX_ACTIVITY = 1000
 _LOCK = threading.Lock()
 _ACTIVITY_LOG: list[dict[str, Any]] = []
 _TASK_STREAMS: dict[str, list[dict[str, Any]]] = {}
 _ACTIVE_TASKS: dict[str, dict[str, Any]] = {}  # task_id -> latest executing event
+
+
+def mark() -> str:
+    """Different whenever the log or the set of tasks still executing changed, also across a restart."""
+    with _LOCK:
+        last = _ACTIVITY_LOG[-1]["id"] if _ACTIVITY_LOG else ""
+        now = datetime.now(timezone.utc)
+        executing = sum(not _is_stale(event, now) for event in _ACTIVE_TASKS.values())
+    return f"{last}+{executing}"
 
 
 def log_activity(task_id: str, event_type: str, data: dict[str, Any]) -> dict[str, Any]:
@@ -100,6 +112,14 @@ def get_task_stream(task_id: str) -> list[dict[str, Any]]:
 _ACTIVE_TTL_SECONDS = 900  # 15 min — if no update in this window, task is stale
 
 
+def _is_stale(event: dict[str, Any], now: datetime) -> bool:
+    try:
+        ts = datetime.fromisoformat(event["timestamp"].replace("Z", "+00:00"))
+        return (now - ts).total_seconds() > _ACTIVE_TTL_SECONDS
+    except Exception:
+        return False
+
+
 def get_active_tasks() -> list[dict[str, Any]]:
     """Get currently executing tasks across all nodes.
 
@@ -111,15 +131,10 @@ def get_active_tasks() -> list[dict[str, Any]]:
         active = []
         stale_ids = []
         for task_id, event in _ACTIVE_TASKS.items():
-            try:
-                ts = datetime.fromisoformat(event["timestamp"].replace("Z", "+00:00"))
-                age = (now - ts).total_seconds()
-                if age > _ACTIVE_TTL_SECONDS:
-                    stale_ids.append(task_id)
-                    continue
-            except Exception:
-                pass
-            active.append(dict(event))
+            if _is_stale(event, now):
+                stale_ids.append(task_id)
+                continue
+            active.append({**event, "data": dict(event["data"])})
         for stale_id in stale_ids:
             _ACTIVE_TASKS.pop(stale_id, None)
 
@@ -136,4 +151,19 @@ def get_active_tasks() -> list[dict[str, Any]]:
     except Exception:
         pass
 
-    return active
+    return with_idea_names(active)
+
+
+def with_idea_names(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The events, each that knows its idea with the name of it."""
+    from app.services import idea_service
+
+    try:
+        names = idea_service.idea_names({str(e["data"].get("idea_id") or "") for e in events})
+    except Exception:
+        logger.warning("idea names could not be read", exc_info=True)
+        return events
+    return [
+        {**e, "data": {"idea_name": names[e["data"]["idea_id"]], **e["data"]}} if e["data"].get("idea_id") in names else e
+        for e in events
+    ]

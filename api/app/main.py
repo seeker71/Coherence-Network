@@ -850,6 +850,9 @@ app.include_router(assets.router, prefix="/api", tags=["assets"])
 app.include_router(contributions.router, prefix="/api", tags=["contributions"])
 app.include_router(contributor_identity.router, prefix="/api", tags=["identity"])
 app.include_router(agent.router, prefix="/api", tags=["agent"])
+
+from app.routers import live as live_router  # noqa: E402
+app.include_router(live_router.router, prefix="/api", tags=["live"])
 app.include_router(automation_usage.router, prefix="/api", tags=["automation-usage"])
 app.include_router(ideas.router, prefix="/api", tags=["ideas"])
 app.include_router(workspaces_router.router, prefix="/api", tags=["workspaces"])
@@ -995,7 +998,7 @@ async def capture_runtime_metrics(request: Request, call_next):
     # /api/ping specifically to learn whether the event loop can answer; a
     # synchronous runtime-event write here would reintroduce PostgreSQL as a
     # hidden liveness dependency.
-    excluded_paths = {"/api/ping", "/api/runtime/change-token"}
+    excluded_paths = {"/api/ping", "/api/runtime/change-token", "/api/live/marks"}
     should_capture = request_path.startswith("/api") or request_path.startswith("/v1") or raw_path.startswith("/api") or raw_path.startswith("/v1")
     if request_path in excluded_paths or raw_path in excluded_paths:
         should_capture = False

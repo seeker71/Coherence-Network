@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
+import { LIVE_SETTING_EVENT, LIVE_SETTING_KEY } from "@/lib/live";
 import { LIVE_REFRESH_EVENT } from "@/lib/live_refresh";
 import { readPublicWebConfig } from "@/lib/public-config";
 import { useT } from "@/components/MessagesProvider";
@@ -11,7 +12,6 @@ const DEFAULT_POLL_MS = 120000;
 const MIN_POLL_MS = 30000;
 const VERSION_CHECK_INTERVAL_TICKS = 6;
 const DEFAULT_ROUTER_REFRESH_EVERY_TICKS = 8;
-const LIVE_UPDATES_STORAGE_KEY = "coherence_live_updates_enabled";
 
 type WebVersionResponse = {
   web?: {
@@ -49,14 +49,15 @@ export default function LiveUpdatesController() {
   );
 
   useEffect(() => {
-    const stored = window.localStorage.getItem(LIVE_UPDATES_STORAGE_KEY);
+    const stored = window.localStorage.getItem(LIVE_SETTING_KEY);
     if (stored === "0") {
       setEnabled(false);
     }
   }, []);
 
   useEffect(() => {
-    window.localStorage.setItem(LIVE_UPDATES_STORAGE_KEY, enabled ? "1" : "0");
+    window.localStorage.setItem(LIVE_SETTING_KEY, enabled ? "1" : "0");
+    window.dispatchEvent(new Event(LIVE_SETTING_EVENT));
   }, [enabled]);
 
   useEffect(() => {

@@ -141,14 +141,14 @@ const PAGE_ASSERTIONS: PageAssertion[] = [
   {
     route: "/today",
     file: "app/today/page.tsx",
-    apiHints: ["/api/ideas", "/api/agent/tasks?limit=100", "getApiBase()"],
-    dynamicHints: [/topIdea/, /deriveTaskIdea/, /ideasById/],
+    apiHints: ["/api/ideas", "/api/agent/tasks?view=row&status=", "/api/agent/tasks/count", "getApiBase()"],
+    dynamicHints: [/topIdea/, /taskIdea\(task\)/, /countOf\(counts/],
   },
   {
     route: "/tasks",
     file: "app/tasks/page.tsx",
-    apiHints: ["/api/agent/tasks?", "/api/ideas?limit=500", "/api/agent/tasks/active", "/api/agent/tasks/activity?limit=30"],
-    dynamicHints: [/setRows/, /setRecentActivity/, /selectedTaskEvents/, /taskIdFilter/],
+    apiHints: ["/api/agent/tasks?", "/api/agent/tasks/count", "/api/agent/tasks/active", "/api/agent/tasks/activity?limit=30"],
+    dynamicHints: [/setShown/, /setRecentActivity/, /selectedTaskEvents/, /taskIdFilter/],
   },
   {
     route: "/contributors/[id]/portfolio",

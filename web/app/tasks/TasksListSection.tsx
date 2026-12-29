@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import type { AgentTask } from "./types";
+import { taskIdea } from "@/lib/tasks";
 import { humanizeIdeaName, humanizeTaskStatus, humanizeTaskType } from "./utils";
 
 type TasksListSectionProps = {
   filteredRows: AgentTask[];
-  ideaNamesById: Record<string, string>;
   pageStart: number;
   pageEnd: number;
   totalTasks: number;
@@ -22,7 +22,6 @@ type TasksListSectionProps = {
 
 export function TasksListSection({
   filteredRows,
-  ideaNamesById,
   pageStart,
   pageEnd,
   totalTasks,
@@ -35,21 +34,6 @@ export function TasksListSection({
   previousHref,
   nextHref,
 }: TasksListSectionProps) {
-  function taskIdeaContext(task: AgentTask): { ideaId: string; ideaName: string } | null {
-    const ctx = task.context && typeof task.context === "object" && !Array.isArray(task.context)
-      ? task.context
-      : null;
-    if (!ctx) return null;
-    const ideaId = String(ctx.idea_id || "").trim();
-    if (!ideaId) return null;
-    const fromContext = String(ctx.idea_name || "").trim();
-    const fromLookup = ideaNamesById[ideaId] || "";
-    return {
-      ideaId,
-      ideaName: humanizeIdeaName(fromContext || fromLookup || ideaId),
-    };
-  }
-
   return (
     <section className="rounded-2xl border border-border/70 bg-card/60 p-4 shadow-sm space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -85,7 +69,7 @@ export function TasksListSection({
       </div>
       <ul className="space-y-2 text-sm">
         {filteredRows.map((task, index) => {
-          const linkedIdea = taskIdeaContext(task);
+          const linkedIdea = taskIdea(task);
           return (
             <li key={task.id} className="rounded-lg border border-border/70 bg-background/45 p-3 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -109,7 +93,7 @@ export function TasksListSection({
                     className="underline hover:text-foreground"
                     title={`Idea ID: ${linkedIdea.ideaId}`}
                   >
-                    {linkedIdea.ideaName}
+                    {humanizeIdeaName(linkedIdea.ideaName || linkedIdea.ideaId)}
                   </Link>
                   {" "}|{" "}
                   <Link

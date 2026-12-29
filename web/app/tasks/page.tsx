@@ -4,7 +4,8 @@ import Link from "next/link";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
-import { useLiveRefresh } from "@/lib/live_refresh";
+import { useLive } from "@/lib/live";
+import { countOf, IN_PROGRESS, NEEDS_ATTENTION, READY, taskIdea, type TaskCounts } from "@/lib/tasks";
 import { withWorkspaceScope, readActiveWorkspaceFromCookie } from "@/lib/workspace";
 import { useT } from "@/components/MessagesProvider";
 
@@ -31,14 +32,8 @@ function toNumber(value: unknown): number {
   return 0;
 }
 
-type IdeasLookupResponse = {
-  ideas?: Array<{
-    id?: string;
-    name?: string;
-  }>;
-};
-
 type ActivityEvent = {
+  id: string;
   task_id: string;
   node_id: string;
   node_name: string;
@@ -47,6 +42,30 @@ type ActivityEvent = {
   data: Record<string, unknown>;
   timestamp: string;
 };
+
+type Card = {
+  id: string;
+  task: AgentTask | null;
+  log: string;
+  events: RuntimeEvent[];
+  eventsWarning: string | null;
+  ideaNames: Record<string, string>;
+};
+
+type Shown = {
+  rows: AgentTask[];
+  total: number;
+  offset: number;
+  card: Card | null;
+  mark?: string | null;
+  /** Something is missing that another try may bring. */
+  incomplete?: boolean;
+};
+
+const NO_EVENTS: RuntimeEvent[] = [];
+const NO_NAMES: Record<string, string> = {};
+const NOTHING: Shown = { rows: [], total: 0, offset: 0, card: null };
+const RUNNING_CARD_FRESH_FOR_MS = 10_000;
 
 function elapsed(timestamp: string): string {
   const ms = Date.now() - new Date(timestamp).getTime();
@@ -58,20 +77,27 @@ function elapsed(timestamp: string): string {
   return `${Math.floor(m / 60)}h ${m % 60}m elapsed`;
 }
 
+/** Counts on by itself; it asks the server for nothing. */
+function Elapsed({ since }: { since: string }) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => tick((n) => n + 1), 1_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return <>{elapsed(since)}</>;
+}
+
 function TasksPageContent() {
   const t = useT();
   const searchParams = useSearchParams();
-  const [rows, setRows] = useState<AgentTask[]>([]);
-  const [totalTasks, setTotalTasks] = useState<number>(0);
+  // What is shown changes as one, so rows, their numbering and an open card always belong together.
+  const [shown, setShown] = useState<Shown>(NOTHING);
+  const [counts, setCounts] = useState<TaskCounts | null>(null);
   const [activeTasks, setActiveTasks] = useState<ActivityEvent[]>([]);
   const [recentActivity, setRecentActivity] = useState<ActivityEvent[]>([]);
-  const [selectedTask, setSelectedTask] = useState<AgentTask | null>(null);
-  const [selectedTaskLog, setSelectedTaskLog] = useState<string>("");
-  const [selectedTaskEvents, setSelectedTaskEvents] = useState<RuntimeEvent[]>([]);
-  const [selectedTaskEventsWarning, setSelectedTaskEventsWarning] = useState<string | null>(null);
-  const [ideaNamesById, setIdeaNamesById] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
   const [error, setError] = useState<string | null>(null);
+  const shownRef = useRef<Shown>(NOTHING);
 
   const statusFilter = useMemo(() => (searchParams.get("status") || "").trim(), [searchParams]);
   const typeFilter = useMemo(() => (searchParams.get("task_type") || "").trim(), [searchParams]);
@@ -83,153 +109,152 @@ function TasksPageContent() {
   const page = useMemo(() => parsePositiveInt(searchParams.get("page"), 1), [searchParams]);
   const offset = useMemo(() => (page - 1) * pageSize, [page, pageSize]);
 
-  const loadRows = useCallback(async () => {
-    setStatus((prev) => (prev === "ok" ? "ok" : "loading"));
-    setError(null);
-    try {
-      const params = new URLSearchParams({
-        limit: String(pageSize),
-        offset: String(offset),
-      });
-      if (statusFilter) params.set("status", statusFilter);
-      if (typeFilter) params.set("task_type", typeFilter);
-      const workspaceId = readActiveWorkspaceFromCookie();
-      const [tasksResponse, ideasResponse, activeResponse, activityResponse] = await Promise.all([
-        fetchWithTimeout(withWorkspaceScope(`/api/agent/tasks?${params.toString()}`, workspaceId)),
-        fetchWithTimeout(withWorkspaceScope("/api/ideas?limit=500", workspaceId)),
-        fetchWithTimeout("/api/agent/tasks/active").catch(() => null),
-        fetchWithTimeout("/api/agent/tasks/activity?limit=30").catch(() => null),
-      ]);
-      const json = (await tasksResponse.json()) as TaskListResponse;
-      if (!tasksResponse.ok) throw new Error(JSON.stringify(json));
-      const taskRows = Array.isArray(json.tasks)
-        ? json.tasks
-        : Array.isArray(json.items)
-          ? json.items
-          : Array.isArray(json)
-            ? json
-            : [];
-      setRows(taskRows);
-      const responseTotal = Number.isFinite(Number(json.total)) ? Number(json.total) : taskRows.length;
-      setTotalTasks(Math.max(taskRows.length, responseTotal));
+  const loadCounts = useCallback(async (signal: AbortSignal) => {
+    const params = new URLSearchParams();
+    if (typeFilter) params.set("task_type", typeFilter);
+    const response = await fetchWithTimeout(
+      withWorkspaceScope(`/api/agent/tasks/count?${params.toString()}`, readActiveWorkspaceFromCookie()),
+      { signal },
+    );
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const payload = (await response.json()) as TaskCounts;
+    if (!signal.aborted) setCounts(payload);
+  }, [typeFilter]);
 
-      if (ideasResponse.ok) {
-        const ideasPayload = (await ideasResponse.json()) as IdeasLookupResponse;
-        const names = (ideasPayload.ideas || []).reduce<Record<string, string>>((acc, row) => {
-          const id = String(row.id || "").trim();
-          const name = String(row.name || "").trim();
-          if (id && name) acc[id] = name;
-          return acc;
-        }, {});
-        setIdeaNamesById(names);
-      } else {
-        setIdeaNamesById({});
-      }
+  const readList = useCallback(async (signal: AbortSignal): Promise<Shown> => {
+    const params = new URLSearchParams({
+      view: "row",
+      limit: String(pageSize),
+      offset: String(offset),
+    });
+    if (statusFilter) params.set("status", statusFilter);
+    if (typeFilter) params.set("task_type", typeFilter);
+    const response = await fetchWithTimeout(
+      withWorkspaceScope(`/api/agent/tasks?${params.toString()}`, readActiveWorkspaceFromCookie()),
+      { signal },
+    );
+    const json = (await response.json()) as TaskListResponse;
+    if (!response.ok) throw new Error(JSON.stringify(json));
+    const rows = json.tasks ?? [];
+    return { rows, total: Math.max(rows.length, Number(json.total) || 0), offset, card: null, mark: json.mark };
+  }, [offset, pageSize, statusFilter, typeFilter]);
 
-      // Active tasks and recent activity
-      if (activeResponse && activeResponse.ok) {
-        const activePayload = (await activeResponse.json()) as ActivityEvent[];
-        setActiveTasks(Array.isArray(activePayload) ? activePayload : []);
-      } else {
-        setActiveTasks([]);
-      }
-      if (activityResponse && activityResponse.ok) {
-        const activityPayload = (await activityResponse.json()) as ActivityEvent[];
-        setRecentActivity(Array.isArray(activityPayload) ? activityPayload : []);
-      } else {
-        setRecentActivity([]);
-      }
+  const readCard = useCallback(async (signal: AbortSignal): Promise<Shown> => {
+    const taskPath = `/api/agent/tasks/${encodeURIComponent(taskIdFilter)}`;
+    const [taskResult, logResult, eventsResult] = await Promise.allSettled([
+      fetchWithTimeout(taskPath, { signal }),
+      fetchWithTimeout(`${taskPath}/log`, { signal }),
+      fetchWithTimeout(`/api/runtime/events?limit=${EVENTS_LIMIT}`, { signal }, EVENTS_TIMEOUT_MS),
+    ]);
+    if (taskResult.status === "rejected") throw taskResult.reason;
+    if (!taskResult.value.ok && taskResult.value.status !== 404) throw new Error(`HTTP ${taskResult.value.status}`);
+    const task = taskResult.value.ok ? ((await taskResult.value.json()) as AgentTask) : null;
+    const log = logResult.status === "fulfilled" && logResult.value.ok
+      ? String(((await logResult.value.json()) as TaskLogResponse).log || "")
+      : "";
+    // A task without a log answers 404: that one is complete.
+    const logFailed = logResult.status === "rejected" || logResult.value.status >= 500;
 
-      if (!taskIdFilter) {
-        setSelectedTask(null);
-        setSelectedTaskLog("");
-        setSelectedTaskEvents([]);
-        setSelectedTaskEventsWarning(null);
-      } else {
-        const [taskResult, logResult, eventsResult] = await Promise.allSettled([
-          fetchWithTimeout(`/api/agent/tasks/${encodeURIComponent(taskIdFilter)}`),
-          fetchWithTimeout(`/api/agent/tasks/${encodeURIComponent(taskIdFilter)}/log`),
-          fetchWithTimeout(`/api/runtime/events?limit=${EVENTS_LIMIT}`, {}, EVENTS_TIMEOUT_MS),
-        ]);
-
-        if (taskResult.status === "fulfilled" && taskResult.value.ok) {
-          const taskPayload = (await taskResult.value.json()) as AgentTask;
-          setSelectedTask(taskPayload ?? null);
-        } else {
-          setSelectedTask(null);
-        }
-
-        if (logResult.status === "fulfilled" && logResult.value.ok) {
-          const logPayload = (await logResult.value.json()) as TaskLogResponse;
-          setSelectedTaskLog(String(logPayload.log || ""));
-        } else {
-          setSelectedTaskLog("");
-        }
-
-        if (eventsResult.status === "fulfilled") {
-          if (eventsResult.value.ok) {
-            const eventsPayload = (await eventsResult.value.json()) as RuntimeEvent[] | { items?: RuntimeEvent[] };
-            const eventsRows = Array.isArray(eventsPayload)
-              ? eventsPayload
-              : Array.isArray(eventsPayload.items)
-                ? eventsPayload.items
-                : [];
-            const filtered = Array.isArray(eventsRows)
-              ? eventsRows
-                  .filter((event) => {
-                    const metadata = asRecord(event.metadata);
-                    return String(metadata.task_id || "").trim() === taskIdFilter;
-                  })
-                  .sort((a, b) => {
-                    const aTs = new Date(String(a.recorded_at || "")).getTime();
-                    const bTs = new Date(String(b.recorded_at || "")).getTime();
-                    return (Number.isFinite(bTs) ? bTs : 0) - (Number.isFinite(aTs) ? aTs : 0);
-                  })
-              : [];
-            setSelectedTaskEvents(filtered);
-            setSelectedTaskEventsWarning(null);
-          } else {
-            setSelectedTaskEvents([]);
-            setSelectedTaskEventsWarning(`HTTP ${eventsResult.value.status}`);
-          }
-        } else {
-          setSelectedTaskEvents([]);
-          setSelectedTaskEventsWarning(String(eventsResult.reason || "runtime events unavailable"));
-        }
-      }
-
-      setStatus("ok");
-    } catch (e) {
-      setStatus("error");
-      setError(String(e));
+    let events: RuntimeEvent[] = [];
+    let eventsWarning: string | null = null;
+    if (eventsResult.status === "rejected") {
+      eventsWarning = String(eventsResult.reason || "runtime events unavailable");
+    } else if (!eventsResult.value.ok) {
+      eventsWarning = `HTTP ${eventsResult.value.status}`;
+    } else {
+      const payload = (await eventsResult.value.json()) as RuntimeEvent[] | { items?: RuntimeEvent[] };
+      const recordedAt = (event: RuntimeEvent) => Date.parse(String(event.recorded_at || "")) || 0;
+      events = (Array.isArray(payload) ? payload : payload.items ?? [])
+        .filter((event) => String(asRecord(event.metadata).task_id || "").trim() === taskIdFilter)
+        .sort((a, b) => recordedAt(b) - recordedAt(a));
     }
-  }, [offset, pageSize, statusFilter, taskIdFilter, typeFilter]);
 
-  useLiveRefresh(loadRows);
+    // The few ideas this one card touches, by name. Without it their ids are shown.
+    const taskIdeaId = task && taskIdea(task)?.ideaId;
+    const ideaIds = new Set(
+      [taskIdeaId, ...events.flatMap((event) => [event.idea_id, event.origin_idea_id])]
+        .map((id) => String(id || "").trim())
+        .filter(Boolean),
+    );
+    const names = await Promise.all(
+      [...ideaIds].map(async (id) => {
+        const response = await fetchWithTimeout(`/api/ideas/${encodeURIComponent(id)}`, { signal }).catch(() => null);
+        const idea = response?.ok ? ((await response.json()) as { name?: string }) : null;
+        return [id, String(idea?.name || "").trim()] as const;
+      }),
+    );
+    const ideaNames = Object.fromEntries(names.filter(([, name]) => name));
+    return {
+      rows: task ? [{ ...task, idea_name: (taskIdeaId && ideaNames[taskIdeaId]) || null }] : [],
+      total: task ? 1 : 0,
+      offset: 0,
+      card: { id: taskIdFilter, task, log, events, eventsWarning, ideaNames },
+      incomplete: logFailed || eventsWarning !== null,
+    };
+  }, [taskIdFilter]);
 
-  // Auto-refresh every 10 seconds for live task visibility
-  const loadRowsRef = useRef(loadRows);
-  loadRowsRef.current = loadRows;
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      void loadRowsRef.current();
-    }, 10_000);
-    return () => window.clearInterval(timer);
+  const loadRows = useCallback(async (signal: AbortSignal) => {
+    setStatus((prev) => (prev === "ok" ? "ok" : "loading"));
+    // What arrived is shown even when the rest failed; a load that throws is tried again.
+    const [rows, countsRead] = await Promise.allSettled([
+      (taskIdFilter ? readCard : readList)(signal),
+      loadCounts(signal),
+    ]);
+    if (signal.aborted) return;
+    if (rows.status === "rejected") {
+      setStatus("error");
+      setError(String(rows.reason));
+      throw rows.reason;
+    }
+    shownRef.current = rows.value;
+    setShown(rows.value);
+    setStatus("ok");
+    setError(null);
+    if (countsRead.status === "rejected") throw countsRead.reason;
+    if (rows.value.incomplete) throw new Error("a part of the card is missing");
+    return rows.value.mark;
+  }, [loadCounts, readCard, readList, taskIdFilter]);
+
+  // A running task writes its log and evidence without a change to the task itself.
+  const freshFor = useCallback(() => {
+    const running = IN_PROGRESS.includes(shownRef.current.card?.task?.status ?? "");
+    return running ? RUNNING_CARD_FRESH_FOR_MS : undefined;
   }, []);
 
-  const filteredRows = useMemo(() => {
-    return rows.filter((row) => {
-      if (taskIdFilter && row.id !== taskIdFilter) return false;
-      return true;
-    });
-  }, [rows, taskIdFilter]);
+  const loadActivity = useCallback(async (signal: AbortSignal) => {
+    const [active, recent] = await Promise.all(
+      ["/api/agent/tasks/active", "/api/agent/tasks/activity?limit=30"].map(async (path) => {
+        const response = await fetchWithTimeout(path, { signal });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const payload = (await response.json()) as ActivityEvent[] | { items?: ActivityEvent[] };
+        return Array.isArray(payload) ? payload : payload.items ?? [];
+      }),
+    );
+    if (signal.aborted) return;
+    setActiveTasks(active);
+    setRecentActivity(recent);
+  }, []);
 
-  const pageStart = totalTasks > 0 ? offset + 1 : 0;
-  const pageEnd = totalTasks > 0 ? offset + filteredRows.length : 0;
+  const reload = useLive("tasks", loadRows, freshFor);
+  useLive("activity", loadActivity);
+
+  // Between a card and the list, or two cards, nothing of the one left is shown as the other.
+  const fits = (shown.card?.id ?? "") === taskIdFilter;
+  const view = status === "ok" && !fits ? "loading" : status;
+  const { rows, total: totalTasks, offset: shownOffset, card } = fits ? shown : NOTHING;
+  const selectedTask = card?.task ?? null;
+  const selectedTaskEvents = card?.events ?? NO_EVENTS;
+  const ideaNamesById = card?.ideaNames ?? NO_NAMES;
+  const pageStart = rows.length > 0 ? shownOffset + 1 : 0;
+  const pageEnd = shownOffset + rows.length;
   const hasPrevious = page > 1;
   const hasNext = pageEnd < totalTasks;
-  const previousHref = `/tasks?page=${Math.max(1, page - 1)}&page_size=${pageSize}${statusFilter ? `&status=${encodeURIComponent(statusFilter)}` : ""}${typeFilter ? `&task_type=${encodeURIComponent(typeFilter)}` : ""}`;
-  const nextHref = `/tasks?page=${page + 1}&page_size=${pageSize}${statusFilter ? `&status=${encodeURIComponent(statusFilter)}` : ""}${typeFilter ? `&task_type=${encodeURIComponent(typeFilter)}` : ""}`;
+  const pageHref = (to: number) => {
+    const params = new URLSearchParams({ page: String(to), page_size: String(pageSize) });
+    if (statusFilter) params.set("status", statusFilter);
+    if (typeFilter) params.set("task_type", typeFilter);
+    return `/tasks?${params.toString()}`;
+  };
 
   const selectedContext = useMemo(() => asRecord(selectedTask?.context), [selectedTask]);
   const evidenceIdeas = useMemo(() => {
@@ -291,29 +316,14 @@ function TasksPageContent() {
     };
   }, [evidenceEvents]);
 
-  const readyCount = useMemo(
-    () => filteredRows.filter((row) => ["pending", "queued"].includes(row.status)).length,
-    [filteredRows],
-  );
-  const activeCount = useMemo(
-    () => Math.max(
-      activeTasks.length,
-      filteredRows.filter((row) => ["running", "claimed", "in_progress"].includes(row.status)).length,
-    ),
-    [filteredRows, activeTasks],
-  );
-  const blockedCount = useMemo(
-    () => filteredRows.filter((row) => row.status === "failed" || row.status === "needs_decision").length,
-    [filteredRows],
-  );
-  const finishedCount = useMemo(
-    () => filteredRows.filter((row) => row.status === "completed").length,
-    [filteredRows],
-  );
+  const readyCount = countOf(counts, READY);
+  const activeCount = countOf(counts, IN_PROGRESS);
+  const blockedCount = countOf(counts, NEEDS_ATTENTION);
+  const finishedCount = countOf(counts, ["completed"]);
   const selectedSummary = taskIdFilter
     ? selectedTask
       ? describeTaskStatus(selectedTask.status)
-      : status === "loading"
+      : view === "loading"
         ? "Loading selected work card…"
         : "The selected work card is unavailable right now."
     : "Open a work card to see details and keep it up to date.";
@@ -349,7 +359,7 @@ function TasksPageContent() {
         <section className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3 lg:grid-cols-5">
           <div className="rounded-2xl border border-border/30 bg-gradient-to-b from-card/60 to-card/30 p-5 space-y-1">
             <p className="text-muted-foreground">{t("tasks.statCards")}</p>
-            <p className="text-2xl font-light text-primary">{filteredRows.length}</p>
+            <p className="text-2xl font-light text-primary">{rows.length}</p>
           </div>
           <div className="rounded-2xl border border-border/30 bg-gradient-to-b from-card/60 to-card/30 p-5 space-y-1">
             <p className="text-muted-foreground">{t("tasks.statReady")}</p>
@@ -394,13 +404,13 @@ function TasksPageContent() {
                       <span className="text-sm font-medium text-foreground line-clamp-1">
                         {(() => {
                           const ideaId = String(task.data?.idea_id || "");
-                          const ideaName = ideaId ? (ideaNamesById[ideaId] || ideaId.replace(/-/g, " ")) : "";
+                          const ideaName = String(task.data?.idea_name || "") || ideaId.replace(/-/g, " ");
                           const taskType = String(task.data?.task_type || task.event_type || "working");
                           return ideaName ? `${taskType}: ${ideaName}` : taskType;
                         })()}
                       </span>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        {task.node_name || "node"} · {task.provider || "agent"} · {elapsed(task.timestamp)}
+                        {task.node_name || "node"} · {task.provider || "agent"} · <Elapsed since={task.timestamp} />
                       </p>
                     </div>
                   </div>
@@ -414,8 +424,8 @@ function TasksPageContent() {
           <section className="rounded-2xl border border-border/30 bg-gradient-to-b from-card/60 to-card/30 p-5 space-y-3">
             <h2 className="text-lg font-medium">{t("tasks.recentActivity")}</h2>
             <div className="space-y-1.5 max-h-48 overflow-y-auto">
-              {recentActivity.slice().reverse().map((event, i) => (
-                <div key={event.timestamp + i} className="flex items-center gap-2 text-xs text-muted-foreground">
+              {recentActivity.map((event) => (
+                <div key={event.id} className="flex items-center gap-2 text-xs text-muted-foreground">
                   <span className={`inline-flex h-1.5 w-1.5 rounded-full shrink-0 ${
                     event.event_type === "completed" ? "bg-green-400" :
                     event.event_type === "failed" || event.event_type === "timeout" ? "bg-red-400" :
@@ -428,7 +438,7 @@ function TasksPageContent() {
                   >
                     {(() => {
                       const ideaId = String(event.data?.idea_id || "");
-                      const ideaName = ideaId ? (ideaNamesById[ideaId] || ideaId.replace(/-/g, " ")) : "";
+                      const ideaName = String(event.data?.idea_name || "") || ideaId.replace(/-/g, " ");
                       const taskType = String(event.data?.task_type || "");
                       return ideaName
                         ? <span>{taskType ? `${taskType}: ` : ""}{ideaName}</span>
@@ -459,14 +469,13 @@ function TasksPageContent() {
           </section>
         ) : null}
 
-        {status === "loading" && <p className="text-muted-foreground">{t("tasks.loadingCards")}</p>}
+        {view === "loading" && <p className="text-muted-foreground">{t("tasks.loadingCards")}</p>}
         {status === "error" && <p className="text-destructive">Error: {error}</p>}
 
-        {status === "ok" && (
+        {view === "ok" && (
           <>
             <TasksListSection
-              filteredRows={filteredRows}
-              ideaNamesById={ideaNamesById}
+              filteredRows={rows}
               pageStart={pageStart}
               pageEnd={pageEnd}
               totalTasks={totalTasks}
@@ -476,21 +485,21 @@ function TasksPageContent() {
               taskIdFilter={taskIdFilter}
               hasPrevious={hasPrevious}
               hasNext={hasNext}
-              previousHref={previousHref}
-              nextHref={nextHref}
+              previousHref={pageHref(Math.max(1, page - 1))}
+              nextHref={pageHref(page + 1)}
             />
 
             {taskIdFilter ? (
               <EvidenceTrail
                 taskIdFilter={taskIdFilter}
                 selectedTask={selectedTask}
-                selectedTaskLog={selectedTaskLog}
-                selectedTaskEventsWarning={selectedTaskEventsWarning}
+                selectedTaskLog={card?.log ?? ""}
+                selectedTaskEventsWarning={card?.eventsWarning ?? null}
                 selectedContext={selectedContext}
                 evidenceIdeas={evidenceIdeas}
                 evidenceEvents={evidenceEvents}
                 acceptanceProof={acceptanceProof}
-                onTaskUpdated={loadRows}
+                onTaskUpdated={reload}
               />
             ) : null}
           </>

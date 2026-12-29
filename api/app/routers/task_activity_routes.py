@@ -13,6 +13,7 @@ from app.services.task_activity_service import (
     get_activity_page,
     get_task_stream,
     log_activity,
+    with_idea_names,
 )
 
 logger = logging.getLogger(__name__)
@@ -37,7 +38,7 @@ async def recent_activity(
 ) -> dict:
     """Recent activity across all tasks."""
     items, total = get_activity_page(limit=limit, offset=offset, task_id=task_id, node_id=node_id)
-    return {"items": items, "total": total, "limit": limit, "offset": offset}
+    return {"items": with_idea_names(items), "total": total, "limit": limit, "offset": offset}
 
 
 @router.get("/tasks/active", summary="Currently executing tasks across all nodes")

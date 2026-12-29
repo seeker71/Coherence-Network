@@ -6,7 +6,10 @@ export type AgentTask = {
   model?: string;
   output?: string | null;
   current_step?: string | null;
+  /** Only in a whole task; a row of the list names its idea itself. */
   context?: Record<string, unknown> | null;
+  idea_id?: string | null;
+  idea_name?: string | null;
   claimed_by?: string | null;
   created_at?: string;
   updated_at?: string;
@@ -25,8 +28,9 @@ export type RuntimeEvent = {
 
 export type TaskListResponse = {
   tasks?: AgentTask[];
-  items?: AgentTask[];
   total?: number;
+  /** The live mark of tasks these rows stand for. */
+  mark?: string | null;
 };
 
 export type TaskLogResponse = {

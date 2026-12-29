@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getApiBase } from "@/lib/api";
 import { buildFlowSearchParams } from "@/lib/egress";
 import { fetchJsonOrNull } from "@/lib/fetch";
+import { countOf, IN_PROGRESS, READY, type TaskCounts } from "@/lib/tasks";
 import type { IdeaQuestion } from "@/lib/types";
 import {
   formatConfidence,
@@ -12,8 +13,6 @@ import {
 } from "@/lib/humanize";
 
 const DEMO_IDEA_ID = "community-project-funder-match";
-
-const ACTIVE_STATUSES = new Set(["pending", "queued", "in_progress", "running", "claimed"]);
 
 const STEPS = [
   {
@@ -76,32 +75,12 @@ type FlowResponse = {
   items?: FlowItem[];
 };
 
-type AgentTask = {
-  id: string;
-  status: string;
-};
-
-type TaskListPayload =
-  | AgentTask[]
-  | {
-      tasks?: AgentTask[];
-      items?: AgentTask[];
-    };
-
 export const metadata: Metadata = {
   title: "Guided Demo | Coherence Network",
   description: "Walk one real-world idea through the MVP in plain language.",
 };
 
 export const dynamic = "force-dynamic";
-
-function extractTasks(payload: TaskListPayload | null): AgentTask[] {
-  if (!payload) return [];
-  if (Array.isArray(payload)) return payload;
-  if (Array.isArray(payload.tasks)) return payload.tasks;
-  if (Array.isArray(payload.items)) return payload.items;
-  return [];
-}
 
 function storyStage(flow: FlowItem | null): string {
   if (!flow) return "Ready for a first plan";
@@ -135,7 +114,7 @@ export default async function DemoMvpPage() {
   const ideas = [...(ideasData?.ideas ?? [])];
   const demoIdea = ideas.find((idea) => idea.id === DEMO_IDEA_ID) ?? ideas[0] ?? null;
 
-  const [flowData, demoFlowData, taskData] = await Promise.all([
+  const [flowData, demoFlowData, taskCounts] = await Promise.all([
     fetchJsonOrNull<FlowResponse>(
       `${apiBase}/api/inventory/flow?${buildFlowSearchParams({ includeItems: false }).toString()}`,
       { cache: "no-store" },
@@ -148,11 +127,9 @@ export default async function DemoMvpPage() {
           5000,
         )
       : Promise.resolve(null),
-    fetchJsonOrNull<TaskListPayload>(`${apiBase}/api/agent/tasks?limit=100`, { cache: "no-store" }, 5000),
+    fetchJsonOrNull<TaskCounts>(`${apiBase}/api/agent/tasks/count`, { cache: "no-store" }, 5000),
   ]);
 
-  const tasks = extractTasks(taskData);
-  const movingTaskCount = tasks.filter((task) => ACTIVE_STATUSES.has(task.status)).length;
   const flowSummary = flowData?.summary;
   const visibleStories = flowSummary ? Math.min(flowSummary.with_spec ?? 0, flowSummary.with_process ?? 0) : 0;
   const demoFlow = demoIdea
@@ -296,7 +273,7 @@ export default async function DemoMvpPage() {
             </div>
             <div className="rounded-xl border border-border/20 bg-background/40 p-3">
               <p className="text-muted-foreground">Work cards moving now</p>
-              <p className="mt-1 text-xl font-semibold">{formatCount(movingTaskCount)}</p>
+              <p className="mt-1 text-xl font-semibold">{countOf(taskCounts, [...READY, ...IN_PROGRESS])}</p>
             </div>
             <div className="rounded-xl border border-border/20 bg-background/40 p-3">
               <p className="text-muted-foreground">Stories with plan and work visible</p>

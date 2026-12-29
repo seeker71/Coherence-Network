@@ -196,6 +196,35 @@ def task_to_item(task: dict) -> dict:
     }
 
 
+ROW_DIRECTION_CHARS = 280
+
+
+def task_idea_id(task: dict) -> str:
+    ctx = task.get("context")
+    return str(ctx.get("idea_id") or "").strip() if isinstance(ctx, dict) else ""
+
+
+def task_to_row(task: dict, idea_names: dict[str, str]) -> dict:
+    """Convert stored task to a row of a list view."""
+    ctx = task.get("context") if isinstance(task.get("context"), dict) else {}
+    idea_id = task_idea_id(task)
+    words = " ".join(str(task["direction"]).split())
+    if len(words) > ROW_DIRECTION_CHARS:
+        words = words[: ROW_DIRECTION_CHARS - 1].rstrip() + "…"
+    return {
+        "id": task["id"],
+        "direction": words,
+        "task_type": task["task_type"],
+        "status": task["status"],
+        "idea_id": idea_id or None,
+        "idea_name": str(ctx.get("idea_name") or "").strip() or idea_names.get(idea_id),
+        "current_step": task.get("current_step"),
+        "claimed_by": task.get("claimed_by"),
+        "created_at": task["created_at"],
+        "updated_at": task.get("updated_at"),
+    }
+
+
 def task_to_attention_item(task: dict) -> dict:
     """Like task_to_item but includes output (spec 003: GET /attention)."""
     out = task_to_item(task)

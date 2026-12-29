@@ -175,6 +175,7 @@ def test_api_server_reads_internal_proxy_trust_from_file_backed_config(monkeypat
         "port": 8000,
         "ws": "websockets-sansio",
         "proxy_headers": True,
+        "timeout_graceful_shutdown": 3,
         "forwarded_allow_ips": ["127.0.0.1", "172.16.0.0/12"],
     }
     assert 'CMD ["python", "-m", "app.server"]' in dockerfile
