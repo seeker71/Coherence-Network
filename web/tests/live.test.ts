@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { keepLoaded, LIVE_SETTING_EVENT, LIVE_SETTING_KEY, LiveMarks } from "@/lib/live";
 
+const BEAT_MS = 20_000;
+
 class Stream {
   static CLOSED = 2;
   static all: Stream[] = [];
@@ -13,6 +15,13 @@ class Stream {
   onerror: (() => void) | null = null;
   constructor(readonly url: string) {
     Stream.all.push(this);
+    setInterval(() => this.beats && this.readyState !== 2 && this.named.here?.(), BEAT_MS);
+  }
+  /** The server says that it is there while there is nothing new. */
+  beats = true;
+  private named: Record<string, () => void> = {};
+  addEventListener(name: string, listener: () => void) {
+    this.named[name] = listener;
   }
   close() {
     this.readyState = 2;
@@ -159,6 +168,79 @@ describe("what a page shows stays current", () => {
   });
 });
 
+describe("a page that lost its marks", () => {
+  it("asks for them where the stream fell silent, and keeps a stream that is only quiet", async () => {
+    new LiveMarks().listen(() => {});
+    const [stream] = Stream.all;
+    stream.say({ tasks: "1" });
+    await vi.advanceTimersByTimeAsync(200_000);
+    expect(asked).not.toHaveBeenCalled();
+    stream.beats = false;
+    await vi.advanceTimersByTimeAsync(50_000);
+    expect(asked).toHaveBeenCalledTimes(1);
+    expect(Stream.open).toHaveLength(0);
+  });
+
+  it("does not wait forever for a server that takes the question and never answers", async () => {
+    asked.mockImplementation(
+      (_, { signal }) => new Promise((_, no) => signal.addEventListener("abort", () => no(signal.reason))),
+    );
+    const live = new LiveMarks();
+    live.listen(() => {});
+    Stream.all[0].refuse();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(live.lost()).toBe(true);
+    expect(asked.mock.calls.length).toBeGreaterThan(1);
+  });
+
+  it("knows it after a moment, not while a stream that ended comes back, and forgets it with the next marks", async () => {
+    const live = new LiveMarks();
+    live.listen(() => {});
+    const [stream] = Stream.all;
+    stream.say({ tasks: "1" });
+    stream.onerror?.();
+    await vi.advanceTimersByTimeAsync(5_000);
+    stream.say({ tasks: "1" });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(live.lost()).toBe(false);
+
+    stream.onerror?.();
+    await vi.advanceTimersByTimeAsync(5_000);
+    stream.onerror?.();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(live.lost()).toBe(true);
+    stream.say({ tasks: "1" });
+    expect(live.lost()).toBe(false);
+  });
+
+  it("knows it where the stream is refused and the marks fail, and not while it is hidden", async () => {
+    asked.mockImplementation(async () => new Response("", { status: 502 }));
+    const live = new LiveMarks();
+    live.listen(() => {});
+    Stream.all[0].refuse();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(live.lost()).toBe(true);
+    see(false);
+    expect(live.lost()).toBe(false);
+  });
+
+  it("loads soon after they are back, however often it failed", async () => {
+    let down = true;
+    const load = vi.fn(async () => {
+      if (down) throw new Error("down");
+    });
+    keepLoaded(new LiveMarks(), "tasks", load);
+    Stream.all[0].say({ tasks: "1" });
+    Stream.all[0].onerror?.();
+    await vi.advanceTimersByTimeAsync(200_000);
+    const before = load.mock.calls.length;
+    down = false;
+    Stream.all[0].say({ tasks: "1" });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(load.mock.calls.length).toBeGreaterThan(before);
+  });
+});
+
 describe("one stream for a page, and none that nobody looks at", () => {
   it("shares one stream and closes it with the last listener", () => {
     const live = new LiveMarks();
@@ -210,13 +292,13 @@ describe("where no stream gets through", () => {
     expect(Stream.all).toHaveLength(2);
   });
 
-  it("stays current by loading each minute with an API that knows no marks, and asks it ever less often", async () => {
+  it("stays current by loading each minute with an API that knows no marks, and asks it no more than twice a minute", async () => {
     asked.mockImplementation(async () => new Response("", { status: 404 }));
     const load = vi.fn(async () => undefined);
     keepLoaded(new LiveMarks(), "tasks", load);
     Stream.all[0].refuse();
     await vi.advanceTimersByTimeAsync(240_000);
     expect(load).toHaveBeenCalledTimes(5);
-    expect(asked.mock.calls.length).toBeLessThanOrEqual(5);
+    expect(asked.mock.calls.length).toBeLessThanOrEqual(10);
   });
 });

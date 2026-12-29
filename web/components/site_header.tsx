@@ -105,11 +105,12 @@ export default async function SiteHeader() {
           </div>
 
           {/* Locale switcher — always reachable, always visible.
-              Size tuned so four letters + container fit at 390px. */}
+              Size tuned so four letters + container fit at 390px;
+              beside longer words it scrolls instead of widening the page. */}
           <LocaleSwitcherCompact
             ariaLabel={t("locale.switcherLabel")}
             size="xs"
-            className="shrink-0"
+            className="min-w-0 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&>*]:shrink-0 sm:shrink-0"
           />
 
           {/* Mode switcher — expert / simple (desktop only) */}

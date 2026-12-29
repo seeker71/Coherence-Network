@@ -6,6 +6,7 @@ from datetime import datetime, timezone, timedelta
 from typing import Literal, Optional
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query
+from fastapi.responses import Response
 
 from app.config_loader import get_bool
 from app.models.agent import (
@@ -34,6 +35,7 @@ from app.routers.agent_helpers import (
 from app.routers.agent_telegram_format import format_task_alert, is_runner_task_update
 from app.services.app_mode import running_under_test
 from app.services import agent_service, idea_service, live_marks_service
+from app.services.shared_read import shared_json
 
 logger = logging.getLogger(__name__)
 
@@ -114,13 +116,15 @@ async def list_tasks(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
     workspace_id: Optional[str] = Query(None, description="Filter by the workspace of each task's linked idea (via context.idea_id). Tasks with no idea_id fall back to the default workspace."),
+    order: Literal["created", "changed"] = Query("created", description="changed: only tasks that changed since they were created, the last one first"),
     view: Literal["full", "row"] = Query("full", description="row: what a list shows, without the context, and the live mark it stands for"),
 ) -> AgentTaskList | AgentTaskRows:
     """List tasks with optional filters. Pagination: limit, offset."""
     # Read before the tasks: a change in between makes the reader load once more, never miss it.
     mark = (await live_marks_service.marks(["tasks"])).get("tasks") if view == "row" else None
     items, total, runtime_fallback_backfill = agent_service.list_tasks(
-        status=status, task_type=task_type, limit=limit, offset=offset, workspace_id=workspace_id
+        status=status, task_type=task_type, limit=limit, offset=offset, workspace_id=workspace_id,
+        last_changed_first=order == "changed",
     )
     if view == "row":
         names = idea_service.idea_names({task_idea_id(t) for t in items})
@@ -209,13 +213,21 @@ async def get_attention_tasks(limit: int = Query(20, ge=1, le=100)) -> dict:
     }
 
 
-@router.get("/tasks/count", summary="Lightweight task counts for dashboards (total, by_status)")
+@router.get("/tasks/count", response_model=dict, summary="Lightweight task counts for dashboards (total, by_status)")
 async def get_task_count(
     task_type: Optional[TaskType] = Query(None),
     workspace_id: Optional[str] = Query(None, description="As in the list of tasks"),
-) -> dict:
+    changed_within_hours: Optional[int] = Query(
+        None, ge=1, le=8760, description="Also how many tasks of each status changed within this time, and when the last one did"
+    ),
+) -> Response:
     """Lightweight task counts for dashboards (total, by_status)."""
-    return agent_service.get_task_count(task_type=task_type, workspace_id=workspace_id)
+
+    def read() -> dict:
+        since = datetime.now(timezone.utc) - timedelta(hours=changed_within_hours) if changed_within_hours else None
+        return agent_service.get_task_count(task_type=task_type, workspace_id=workspace_id, changed_since=since)
+
+    return await shared_json("tasks", ("task count", task_type, workspace_id, changed_within_hours), read)
 
 
 @router.get("/skills", summary="Return all procedural skills ingested via the Hermes Learning Loop")

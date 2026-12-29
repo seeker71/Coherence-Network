@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
-import { LIVE_SETTING_EVENT, LIVE_SETTING_KEY } from "@/lib/live";
+import { LIVE_SETTING_EVENT, LIVE_SETTING_KEY, useLiveInUse } from "@/lib/live";
 import { LIVE_REFRESH_EVENT } from "@/lib/live_refresh";
 import { readPublicWebConfig } from "@/lib/public-config";
 import { useT } from "@/components/MessagesProvider";
@@ -27,6 +27,7 @@ export default function LiveUpdatesController() {
   const router = useRouter();
   const pathname = usePathname();
   const t = useT();
+  const liveInUse = useLiveInUse();
   const [enabled, setEnabled] = useState(true);
   const [lastRefreshAt, setLastRefreshAt] = useState<string>("never");
   const webVersionRef = useRef<string>("");
@@ -153,7 +154,7 @@ export default function LiveUpdatesController() {
   }, [enabled, isEligiblePath, pollMs, router, routerRefreshEveryTicks, skipRouterRefresh]);
 
   const statusLabel = enabled
-    ? (isEligiblePath ? t("autoRefresh.statusOn") : t("autoRefresh.statusAvailable"))
+    ? (isEligiblePath || liveInUse ? t("autoRefresh.statusOn") : t("autoRefresh.statusAvailable"))
     : t("autoRefresh.statusOff");
 
   return (

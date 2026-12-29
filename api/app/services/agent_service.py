@@ -46,6 +46,7 @@ from app.services.agent_service_list import (
     get_attention_tasks,
     get_review_summary,
     get_task_count,
+    task_idea_ids,
     list_tasks,
     list_tasks_for_idea,
 )

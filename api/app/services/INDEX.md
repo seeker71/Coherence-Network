@@ -205,6 +205,7 @@
 | [service_contract.py](service_contract.py) | Service contract abstractions — Living Codex-inspired modular architecture. |
 | [service_registry.py](service_registry.py) | Central service registry — discovers, validates, and introspects services. |
 | [settlement_service.py](settlement_service.py) | Settlement service — daily batch aggregation for story-protocol-integration R8. |
+| [shared_read.py](shared_read.py) | One read for everyone who asks the same at the same time. |
 | [slot_selection_service.py](slot_selection_service.py) | Generic multi-slot selection via Thompson Sampling. |
 | [smart_reap_service.py](smart_reap_service.py) | Compatibility shim for the canonical smart reaper service. |
 | [smart_reaper_service.py](smart_reaper_service.py) | Smart Reap Service — Spec 169. |

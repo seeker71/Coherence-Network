@@ -14,7 +14,7 @@ from typing import Any
 
 import anyio
 from fastapi import APIRouter, HTTPException, Query
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
@@ -62,6 +62,7 @@ from app.services import federation_service
 from app.services import federation_substrate_service
 from app.services import federation_value_flow_service
 from app.services.federation_value_flow_service import SignatureRejection
+from app.services.shared_read import shared_json
 from app.services import openclaw_node_bridge_service
 from app.services import native_federation_graph_service
 from app.services import unified_db as _udb
@@ -150,10 +151,10 @@ async def heartbeat_node(
     return result
 
 
-@router.get("/federation/nodes", summary="List all registered federation nodes")
-async def list_nodes():
+@router.get("/federation/nodes", response_model=list[dict], summary="List all registered federation nodes")
+async def list_nodes() -> Response:
     """List all registered federation nodes."""
-    return federation_service.list_nodes()
+    return await shared_json("nodes", "federation nodes", federation_service.list_nodes)
 
 
 @router.get("/federation/nodes/count", summary="Count registered federation nodes (lightweight)")

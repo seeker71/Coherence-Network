@@ -1,0 +1,174 @@
+{
+  "date": "2026-12-29",
+  "thread_branch": "claude/live-pipeline",
+  "commit_scope": "The pipeline page keeps each of its parts current by live marks and shows only what is so; readers who ask the same at once share one answer.",
+  "files_owned": [
+    "api/app/routers/agent_tasks_routes.py",
+    "api/app/routers/federation.py",
+    "api/app/routers/live.py",
+    "api/app/routers/provider_stats.py",
+    "api/app/routers/task_activity_routes.py",
+    "api/app/services/INDEX.md",
+    "api/app/services/agent_service.py",
+    "api/app/services/agent_service_list.py",
+    "api/app/services/agent_task_store_service.py",
+    "api/app/services/anonymous_meeting_trace_service.py",
+    "api/app/services/federation_service.py",
+    "api/app/services/live_marks_service.py",
+    "api/app/services/shared_read.py",
+    "api/app/services/slot_selection_service.py",
+    "api/app/services/task_activity_service.py",
+    "api/tests/INDEX.md",
+    "api/tests/core_suite.txt",
+    "api/tests/test_anonymous_meeting_traces.py",
+    "api/tests/test_live_marks.py",
+    "api/tests/test_pipeline_live.py",
+    "api/tests/test_shared_read.py",
+    "docs/system_audit/commit_evidence_2026-12-29_live_pipeline.json",
+    "specs/agent-orchestration-api.md",
+    "web/app/pipeline/ActivitySection.tsx",
+    "web/app/pipeline/NodesSection.tsx",
+    "web/app/pipeline/ProvidersSection.tsx",
+    "web/app/pipeline/RunningSection.tsx",
+    "web/app/pipeline/data.ts",
+    "web/app/pipeline/page.tsx",
+    "web/app/pipeline/parts.tsx",
+    "web/app/tasks/page.tsx",
+    "web/components/LiveLost.tsx",
+    "web/components/live_updates_controller.tsx",
+    "web/components/site_header.tsx",
+    "web/lib/ago.ts",
+    "web/lib/fetch.ts",
+    "web/lib/live.ts",
+    "web/lib/tasks.ts",
+    "web/messages/de.json",
+    "web/messages/en.json",
+    "web/messages/es.json",
+    "web/messages/fr.json",
+    "web/messages/id.json",
+    "web/messages/pt-br.json",
+    "web/tests/integration/page-data-source.test.ts",
+    "web/tests/live.test.ts",
+    "web/tests/pipeline-page.test.tsx"
+  ],
+  "change_files": [
+    "api/app/routers/agent_tasks_routes.py",
+    "api/app/routers/federation.py",
+    "api/app/routers/live.py",
+    "api/app/routers/provider_stats.py",
+    "api/app/routers/task_activity_routes.py",
+    "api/app/services/INDEX.md",
+    "api/app/services/agent_service.py",
+    "api/app/services/agent_service_list.py",
+    "api/app/services/agent_task_store_service.py",
+    "api/app/services/anonymous_meeting_trace_service.py",
+    "api/app/services/federation_service.py",
+    "api/app/services/live_marks_service.py",
+    "api/app/services/shared_read.py",
+    "api/app/services/slot_selection_service.py",
+    "api/app/services/task_activity_service.py",
+    "api/tests/INDEX.md",
+    "api/tests/core_suite.txt",
+    "api/tests/test_anonymous_meeting_traces.py",
+    "api/tests/test_live_marks.py",
+    "api/tests/test_pipeline_live.py",
+    "api/tests/test_shared_read.py",
+    "docs/system_audit/commit_evidence_2026-12-29_live_pipeline.json",
+    "specs/agent-orchestration-api.md",
+    "web/app/pipeline/ActivitySection.tsx",
+    "web/app/pipeline/NodesSection.tsx",
+    "web/app/pipeline/ProvidersSection.tsx",
+    "web/app/pipeline/RunningSection.tsx",
+    "web/app/pipeline/data.ts",
+    "web/app/pipeline/page.tsx",
+    "web/app/pipeline/parts.tsx",
+    "web/app/tasks/page.tsx",
+    "web/components/LiveLost.tsx",
+    "web/components/live_updates_controller.tsx",
+    "web/components/site_header.tsx",
+    "web/lib/ago.ts",
+    "web/lib/fetch.ts",
+    "web/lib/live.ts",
+    "web/lib/tasks.ts",
+    "web/messages/de.json",
+    "web/messages/en.json",
+    "web/messages/es.json",
+    "web/messages/fr.json",
+    "web/messages/id.json",
+    "web/messages/pt-br.json",
+    "web/tests/integration/page-data-source.test.ts",
+    "web/tests/live.test.ts",
+    "web/tests/pipeline-page.test.tsx"
+  ],
+  "change_intent": "runtime_fix",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "live-pipeline-20261229"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "Production build against a local API with 16,776 tasks: opening /pipeline loads each part once (21 KB of JSON) and an unchanged page asks nothing; a running task shows within 1 s, a stopped API is told after 10 s and the page recovers by itself. 60 people opening within 6 s while 5 workers report: 95 of 100 frequent answers within 18 ms, counts within 305 ms, no errors; all in the same instant: counts take 3 s. Tests that need the compiled kernel fail in this checkout with and without the change.",
+    "commands": [
+      "cd api && pytest -q tests/test_pipeline_live.py tests/test_shared_read.py tests/test_live_marks.py",
+      "cd web && npm test",
+      "cd web && npx tsc --noEmit",
+      "cd web && npm run build",
+      "python3 scripts/validate_commit_evidence.py --file docs/system_audit/commit_evidence_2026-12-29_live_pipeline.json"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The full suite runs on Linux with the kernel."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "Deployment follows the merged commit."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "api/tests/test_pipeline_live.py",
+    "api/tests/test_shared_read.py",
+    "web/tests/live.test.ts",
+    "web/tests/pipeline-page.test.tsx"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "/pipeline shows only nodes heard from lately as online, says when parts are old, and follows changes without a timer.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/live/marks?topics=nodes",
+      "https://coherencycoin.com/pipeline"
+    ],
+    "test_flows": [
+      "Open /pipeline and compare nodes and counts with the API",
+      "Watch the requests of an unchanged page"
+    ]
+  }
+}

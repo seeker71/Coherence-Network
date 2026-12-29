@@ -23,6 +23,8 @@ tests/test_flow_pipeline.py
 tests/test_flow_presence.py
 tests/test_ideas_snapshot.py
 tests/test_live_marks.py
+tests/test_pipeline_live.py
+tests/test_shared_read.py
 tests/test_presence_invitation.py
 tests/test_flow_projects.py
 tests/test_flow_proposals.py

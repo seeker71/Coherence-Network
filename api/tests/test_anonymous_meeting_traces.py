@@ -101,3 +101,22 @@ async def test_anonymous_meeting_trace_remembers_source_surfaces_and_duration() 
             first_body["session"]["session_id"],
             returning_body["session"]["session_id"],
         }
+
+
+def test_the_first_two_traces_of_a_session_arriving_together_are_both_kept(monkeypatch):
+    from app.services import anonymous_meeting_trace_service as traces
+
+    monkeypatch.setattr(traces, "_anonymous_trace_nodes", lambda s, source_point_id=None: [])
+    keys = {"visitor_key": "together-visitor", "session_key": "together-session", "duration_ms": 1000}
+    once, late = traces._record_trace, []
+
+    def overtaken(body):
+        if not late:
+            late.append(True)
+            once({**keys, "surface": "/tasks"})
+            raise traces.IntegrityError("insert", {}, Exception("duplicate key"))
+        return once(body)
+
+    monkeypatch.setattr(traces, "_record_trace", overtaken)
+    kept = traces.record_anonymous_meeting_trace({**keys, "surface": "/ideas"})
+    assert kept["session"]["surface_sequence"] == ["/tasks", "/ideas"]

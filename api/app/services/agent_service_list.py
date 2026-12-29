@@ -1,5 +1,7 @@
 """Agent task list and counts: list_tasks, get_attention_tasks, get_task_count, get_review_summary."""
 
+from collections.abc import Collection
+from datetime import datetime
 from typing import Any, List, Optional, Tuple
 
 from app.config_loader import get_bool, get_int, get_str
@@ -127,8 +129,10 @@ def list_tasks(
     limit: int = 20,
     offset: int = 0,
     workspace_id: Optional[str] = None,
+    last_changed_first: bool = False,
 ) -> tuple[list[dict[str, Any]], int, int]:
-    """List tasks with optional filters. Sorted by created_at descending.
+    """List tasks with optional filters. Sorted by created_at descending,
+    or with last_changed_first those that changed since they were created, by when.
     Returns (items, total, runtime_fallback_backfill_count).
 
     When workspace_id is provided, results are post-filtered by the
@@ -149,6 +153,7 @@ def list_tasks(
             include_output=False,
             include_command=False,
             workspace_id=workspace_id,
+            last_changed_first=last_changed_first,
         )
         items: list[dict[str, Any]] = []
         for raw in rows:
@@ -158,7 +163,7 @@ def list_tasks(
             _store[task["id"]] = task
             items.append(task)
         runtime_backfill = 0
-        if total == 0 and status is None and task_type is None and offset == 0:
+        if total == 0 and status is None and task_type is None and offset == 0 and not last_changed_first:
             events = _runtime_fallback_events_for_tasks(0)
             seen: set[str] = {str(t.get("id") or "") for t in items if isinstance(t, dict)}
             for event in events:
@@ -192,8 +197,10 @@ def list_tasks(
     if workspace_id:
         lookup = _build_idea_workspace_lookup()
         items = [t for t in items if _task_matches_workspace(t, workspace_id, lookup)]
+    if last_changed_first:
+        items = [t for t in items if t.get("updated_at")]
     total = len(items)
-    items.sort(key=lambda t: t["created_at"], reverse=True)
+    items.sort(key=lambda t: t["updated_at" if last_changed_first else "created_at"], reverse=True)
     items = items[offset : offset + limit]
     return items, total, runtime_backfill
 
@@ -220,22 +227,48 @@ def get_attention_tasks(limit: int = 20) -> Tuple[List[dict], int]:
     return items[:limit], total
 
 
-def get_task_count(task_type: Optional[TaskType] = None, workspace_id: Optional[str] = None) -> dict[str, Any]:
+def get_task_count(
+    task_type: Optional[TaskType] = None,
+    workspace_id: Optional[str] = None,
+    changed_since: Optional[datetime] = None,
+) -> dict[str, Any]:
     """Lightweight task counts for dashboards, of the same tasks list_tasks answers for these filters."""
     if agent_task_store_service.enabled():
         return agent_task_store_service.load_status_counts(
-            task_type=task_type.value if task_type else None, workspace_id=workspace_id
+            task_type=task_type.value if task_type else None,
+            workspace_id=workspace_id,
+            changed_since=changed_since,
         )
     _ensure_store_loaded(include_output=False)
-    items = [t for t in _store.values() if task_type is None or t["task_type"] == task_type]
+    items = [t for t in list(_store.values()) if task_type is None or t["task_type"] == task_type]
     if workspace_id:
         lookup = _build_idea_workspace_lookup()
         items = [t for t in items if _task_matches_workspace(t, workspace_id, lookup)]
-    by_status: dict[str, int] = {}
+    times: dict[str, list[Optional[datetime]]] = {}
     for t in items:
         s = t["status"].value if hasattr(t["status"], "value") else str(t["status"])
-        by_status[s] = by_status.get(s, 0) + 1
-    return {"total": len(items), "by_status": by_status}
+        times.setdefault(s, []).append(t.get("updated_at"))
+    answer: dict[str, Any] = {"total": len(items), "by_status": {s: len(at) for s, at in times.items()}}
+    if changed_since is not None:
+        changed = {s: [one for one in at if one] for s, at in times.items()}
+        lately = {s: sum(one >= changed_since for one in at) for s, at in changed.items()}
+        answer["changed"] = {s: n for s, n in lately.items() if n}
+        answer["last_changed"] = {s: max(at).isoformat() for s, at in changed.items() if at}
+    return answer
+
+
+def task_idea_ids(task_ids: Collection[str]) -> dict[str, str]:
+    """Which idea these tasks are for, by task. Unknown tasks and those without an idea are left out."""
+    if agent_task_store_service.enabled():
+        contexts = agent_task_store_service.load_contexts(task_ids)
+    else:
+        contexts = {task_id: _store[task_id].get("context") for task_id in task_ids if task_id in _store}
+    ideas = {
+        task_id: str(context.get("idea_id") or "").strip()
+        for task_id, context in contexts.items()
+        if isinstance(context, dict)
+    }
+    return {task_id: idea_id for task_id, idea_id in ideas.items() if idea_id}
 
 
 def get_review_summary() -> dict[str, Any]:

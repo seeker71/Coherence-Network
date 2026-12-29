@@ -19,7 +19,7 @@ from uuid import uuid4
 logger = logging.getLogger(__name__)
 
 from sqlalchemy import Boolean, DateTime, Float, Integer, String, Text, Index, func, inspect, text
-from sqlalchemy.orm import Mapped, Session, mapped_column
+from sqlalchemy.orm import Mapped, Session, load_only, mapped_column
 from sqlalchemy.types import JSON
 
 from app.config_loader import get_int
@@ -42,7 +42,7 @@ from app.models.governance import (
     ChangeRequestCreate,
     ChangeRequestType,
 )
-from app.services import governance_service
+from app.services import governance_service, task_activity_service
 from app.services import unified_db as _udb
 from app.services.unified_db import Base
 
@@ -704,6 +704,58 @@ def heartbeat_node(
         )
 
 
+# A node that let this many of its own heartbeats pass is not there any more.
+_MISSED_HEARTBEATS = 3
+_SHORTEST_HEARTBEAT_MS = 60_000
+
+
+def _last_seen(rec: FederationNodeRecord, heard: dict[str, str]) -> datetime | None:
+    """When the node last spoke: for itself, or through a worker reporting on a task.
+
+    A runner sends its own heartbeat between batches only, so a busy one is heard through its tasks.
+    """
+    times = []
+    for said in (rec.last_seen_at, heard.get(rec.node_id)):
+        try:
+            at = datetime.fromisoformat(said.replace("Z", "+00:00"))
+        except (AttributeError, ValueError):
+            continue
+        times.append(at if at.tzinfo else at.replace(tzinfo=timezone.utc))
+    return max(times, default=None)
+
+
+def node_status(rec: FederationNodeRecord, heard: dict[str, str], now: datetime | None = None) -> str:
+    """What the node last said of itself, or "offline" once it has been silent for too long.
+
+    Nobody writes down that a node went away, so the stored word alone would call it online forever.
+    `heard` is task_activity_service.last_heard().
+    """
+    seen = _last_seen(rec, heard)
+    if seen is None:
+        return "offline"
+    interval = max(int(rec.heartbeat_interval_ms or 0), _SHORTEST_HEARTBEAT_MS)
+    silent = (now or datetime.now(tz=timezone.utc)) - seen
+    return "offline" if silent > timedelta(milliseconds=interval * _MISSED_HEARTBEATS) else rec.status
+
+
+def nodes_mark() -> str:
+    """Different whenever a node came, went, spoke or fell silent (live_marks_service)."""
+    _ensure_schema()
+    now = datetime.now(tz=timezone.utc)
+    heard = task_activity_service.last_heard()
+    with _session() as s:
+        recs = s.query(FederationNodeRecord).options(
+            load_only(
+                FederationNodeRecord.node_id,
+                FederationNodeRecord.last_seen_at,
+                FederationNodeRecord.status,
+                FederationNodeRecord.heartbeat_interval_ms,
+            )
+        ).all()
+        present = sum(node_status(r, heard, now) != "offline" for r in recs)
+        return f"{len(recs)}@{max((r.last_seen_at for r in recs), default='')}+{present}"
+
+
 def get_known_node_ids() -> set[str]:
     """Return the set of registered federation node IDs."""
     _ensure_schema()
@@ -713,8 +765,10 @@ def get_known_node_ids() -> set[str]:
 
 def _build_node_streaks() -> dict[str, dict]:
     """Build per-node task streaks from recent activity events."""
-    from app.services.task_activity_service import get_activity
-    events = get_activity(limit=500)
+    # Oldest first, so that the last ones of each list below are the latest.
+    events = task_activity_service.get_activity(limit=500)[::-1]
+    if not events:
+        return {}
 
     from collections import defaultdict
     streaks: dict[str, dict] = defaultdict(lambda: {
@@ -824,10 +878,12 @@ def list_nodes() -> list[dict]:
     """Return all registered federation nodes with git_sha and streak data."""
     _ensure_schema()
     streaks = _build_node_streaks()
+    heard = task_activity_service.last_heard()
     with _session() as s:
         recs = s.query(FederationNodeRecord).all()
         nodes = []
         for r in recs:
+            seen = _last_seen(r, heard)
             try:
                 caps = json.loads(r.capabilities_json) if r.capabilities_json else {}
             except Exception:
@@ -845,8 +901,8 @@ def list_nodes() -> list[dict]:
                 "providers": json.loads(r.providers_json) if r.providers_json else [],
                 "capabilities": caps,
                 "registered_at": r.registered_at,
-                "last_seen_at": r.last_seen_at,
-                "status": r.status,
+                "last_seen_at": seen.isoformat() if seen else r.last_seen_at,
+                "status": node_status(r, heard),
                 "is_autonomous": r.is_autonomous,
                 "heartbeat_interval_ms": r.heartbeat_interval_ms,
                 "git_sha": caps.get("git_sha"),
@@ -1073,6 +1129,7 @@ def get_aggregated_node_stats(window_days: int | None = None) -> dict:
 
     _ensure_schema()
     cutoff = (datetime.now(tz=timezone.utc) - timedelta(days=window_days)).isoformat().replace("+00:00", "Z")
+    heard = task_activity_service.last_heard()
 
     with _session() as s:
         # Fetch nodes
@@ -1082,7 +1139,7 @@ def get_aggregated_node_stats(window_days: int | None = None) -> dict:
             nodes[nr.node_id] = {
                 "hostname": nr.hostname,
                 "os_type": nr.os_type,
-                "status": nr.status,
+                "status": node_status(nr, heard),
                 "last_seen_at": nr.last_seen_at,
             }
 
@@ -1139,7 +1196,7 @@ def get_aggregated_node_stats(window_days: int | None = None) -> dict:
                 nodes[node_id] = {
                     "hostname": node_rec.hostname,
                     "os_type": node_rec.os_type,
-                    "status": node_rec.status,
+                    "status": node_status(node_rec, heard),
                     "last_seen_at": node_rec.last_seen_at,
                 }
             else:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Collection
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Any
@@ -373,6 +374,7 @@ def load_tasks_page(
     include_output: bool = False,
     include_command: bool = False,
     workspace_id: str | None = None,
+    last_changed_first: bool = False,
 ) -> tuple[list[dict[str, Any]], int]:
     if not enabled():
         return [], 0
@@ -383,12 +385,14 @@ def load_tasks_page(
         base_query = _matching(
             session.query(AgentTaskRecord), status=status, task_type=task_type, workspace_id=workspace_id
         )
+        if last_changed_first:
+            base_query = base_query.filter(AgentTaskRecord.updated_at.is_not(None))
         total = int(base_query.count() or 0)
         query = base_query.options(
             load_only(*_minimal_columns(include_output=include_output, include_command=include_command))
         )
         rows = (
-            query.order_by(AgentTaskRecord.created_at.desc())
+            query.order_by((AgentTaskRecord.updated_at if last_changed_first else AgentTaskRecord.created_at).desc())
             .offset(bounded_offset)
             .limit(bounded_limit)
             .all()
@@ -431,28 +435,52 @@ def load_attention_tasks(limit: int = 20) -> tuple[list[dict[str, Any]], int]:
     ], total
 
 
-def load_status_counts(*, task_type: str | None = None, workspace_id: str | None = None) -> dict[str, Any]:
+def load_status_counts(
+    *, task_type: str | None = None, workspace_id: str | None = None, changed_since: datetime | None = None
+) -> dict[str, Any]:
+    """How many tasks have each status; with changed_since also how many of them changed since, and when the last did."""
     if not enabled():
         return {"total": 0, "by_status": {}}
     ensure_schema()
     with _session() as session:
-        grouped = (
-            _matching(
-                session.query(AgentTaskRecord.status, func.count(AgentTaskRecord.id)),
-                task_type=task_type,
-                workspace_id=workspace_id,
+
+        def tasks(*columns: Any) -> Any:
+            return _matching(session.query(*columns), task_type=task_type, workspace_id=workspace_id)
+
+        # count(*) and each question below are answered from an index; asked in one, they read every row.
+        def by_status(query: Any) -> dict[str, int]:
+            return {str(status or "").strip() or "unknown": n for status, n in query.group_by(AgentTaskRecord.status)}
+
+        counts = by_status(tasks(AgentTaskRecord.status, func.count()))
+        answer: dict[str, Any] = {"total": sum(counts.values()), "by_status": counts}
+        if changed_since is not None:
+            answer["changed"] = by_status(
+                tasks(AgentTaskRecord.status, func.count()).filter(AgentTaskRecord.updated_at >= changed_since)
             )
-            .group_by(AgentTaskRecord.status)
-            .all()
-        )
-    by_status: dict[str, int] = {}
-    total = 0
-    for status, count in grouped:
-        key = str(status or "").strip() or "unknown"
-        value = int(count or 0)
-        by_status[key] = value
-        total += value
-    return {"total": total, "by_status": by_status}
+            answer["last_changed"] = {
+                status: _serialize_dt(at)
+                for status in counts
+                if (at := tasks(func.max(AgentTaskRecord.updated_at)).filter(AgentTaskRecord.status == status).scalar())
+            }
+    return answer
+
+
+def load_contexts(task_ids: Collection[str]) -> dict[str, Any]:
+    """The contexts of these tasks, by id."""
+    if not enabled() or not task_ids:
+        return {}
+    ensure_schema()
+    with _session() as session:
+        rows = session.query(AgentTaskRecord.id, AgentTaskRecord.context_json).filter(AgentTaskRecord.id.in_(task_ids))
+        return {task_id: _context(raw) for task_id, raw in rows}
+
+
+def _context(raw: str | None) -> dict[str, Any]:
+    try:
+        context = json.loads(raw or "{}")
+    except ValueError:
+        return {}
+    return context if isinstance(context, dict) else {}
 
 
 def upsert_task(payload: dict[str, Any]) -> None:
