@@ -42,7 +42,7 @@
 | Index | Files | Purpose |
 |---|---|---|
 | [api/app/routers/INDEX.md](api/app/routers/INDEX.md) | 90 | Python bridge/API routers — current endpoint carrier and upstream tail while Form-native routes are promoted |
-| [api/app/services/INDEX.md](api/app/services/INDEX.md) | 230 | API services — business logic and graph operations |
+| [api/app/services/INDEX.md](api/app/services/INDEX.md) | 228 | API services — business logic and graph operations |
 | [api/app/models/INDEX.md](api/app/models/INDEX.md) | 49 | API models — Pydantic + ORM shapes |
 | [api/tests/INDEX.md](api/tests/INDEX.md) | 194 | API tests — flow-centric |
 | [web/lib/INDEX.md](web/lib/INDEX.md) | 45 | Web library — shared client/server helpers |

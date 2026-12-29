@@ -1,4 +1,4 @@
-"""Flow-centric tests for view tracking, wallet integration, and discovery rewards.
+"""Flow-centric tests for view tracking, and wallet integration.
 
 These tests verify the full flow:
   1. Connect wallet → verify ownership
@@ -204,47 +204,3 @@ class TestViewTracking:
         ids = [c["concept_id"] for c in trail["concepts"]]
         assert ids[0] == a  # highest count ranks first
         assert b in ids
-
-
-# ---------------------------------------------------------------------------
-# Discovery rewards
-# ---------------------------------------------------------------------------
-
-class TestDiscoveryRewards:
-    """Discovery reward flow — referrer earns from bringing attention."""
-
-    def test_earnings_endpoint_empty(self):
-        cid = _contributor_id()
-        res = client.get(f"/api/views/earnings/{cid}")
-        assert res.status_code == 200
-        data = res.json()
-        assert data["total_referrals"] == 0
-        assert data["estimated_view_rewards_cc"] == 0
-
-    def test_referral_accumulates_earnings(self):
-        """Referrals show up in earnings query."""
-        from app.services import read_tracking_service
-
-        referrer = _contributor_id()
-        asset_id = _asset_id()
-
-        for _ in range(3):
-            viewer = _contributor_id()
-            read_tracking_service.record_view(
-                asset_id=asset_id,
-                contributor_id=viewer,
-                referrer_contributor_id=referrer,
-            )
-
-        res = client.get(f"/api/views/earnings/{referrer}")
-        assert res.status_code == 200
-        data = res.json()
-        assert data["total_referrals"] == 3
-        assert data["unique_viewers_referred"] == 3
-        assert data["unique_assets_shared"] == 1
-        assert data["estimated_view_rewards_cc"] > 0
-
-
-# ---------------------------------------------------------------------------
-# Reward policies
-# ---------------------------------------------------------------------------

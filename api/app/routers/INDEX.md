@@ -94,7 +94,7 @@
 | [utils.py](utils.py) | _no top-of-file purpose_ |
 | [value_lineage.py](value_lineage.py) | API routes for value lineage and payout attribution. |
 | [verification.py](verification.py) | Verification router — public endpoints for auditing CC flows. |
-| [views.py](views.py) | Views router — per-contributor view tracking, analytics, discovery rewards. |
+| [views.py](views.py) | Views router — per-contributor view tracking and analytics. |
 | [vision.py](vision.py) | Vision content routes backed by graph records. |
 | [workspace_projects.py](workspace_projects.py) | Workspace Project routes — group ideas within a workspace. |
 | [workspaces.py](workspaces.py) | Workspace CRUD routes — the tenant primitive. |

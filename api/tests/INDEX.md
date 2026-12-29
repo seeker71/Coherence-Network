@@ -55,7 +55,7 @@
 | [test_deployment_observer_oidc.py](test_deployment_observer_oidc.py) | _no top-of-file purpose_ |
 | [test_developer_quick_start.py](test_developer_quick_start.py) | Acceptance tests for spec: developer-quick-start (idea: developer-experience). |
 | [test_edge_cases_regression.py](test_edge_cases_regression.py) | Edge-case and regression tests that catch tricky bugs flow tests miss. |
-| [test_entity_view_attribution.py](test_entity_view_attribution.py) | Entity-view attribution and attention credit tests. |
+| [test_entity_view_attribution.py](test_entity_view_attribution.py) | Entity-view attribution: writing a view is a contribution, looking at one is not. |
 | [test_evidence_flow.py](test_evidence_flow.py) | Flow tests for /api/evidence — story-protocol-integration R9. |
 | [test_external_presence.py](test_external_presence.py) | Acceptance tests for spec: external-presence-bots-and-news (idea: external-presence). |
 | [test_failed_task_diagnostics.py](test_failed_task_diagnostics.py) | Tests for failed_task_diagnostics_service (spec: failed-task-diagnostics-contract). |
@@ -197,7 +197,7 @@
 | [test_value_lineage.py](test_value_lineage.py) | Tests for the value lineage and payout attribution API. |
 | [test_verification.py](test_verification.py) | Flow-centric tests for the public verification framework. |
 | [test_view_recipe_library_choice.py](test_view_recipe_library_choice.py) | _no top-of-file purpose_ |
-| [test_views_tracking.py](test_views_tracking.py) | Flow-centric tests for view tracking, wallet integration, and discovery rewards. |
+| [test_views_tracking.py](test_views_tracking.py) | Flow-centric tests for view tracking, and wallet integration. |
 | [test_vision_content.py](test_vision_content.py) | _no top-of-file purpose_ |
 | [test_visit_retention.py](test_visit_retention.py) | What visits leave behind goes after a few days; what belongs to a contributor stays. |
 | [test_wellness_chain_duplicates.py](test_wellness_chain_duplicates.py) | Regression test: the chain organ tolerates duplicate ``test:`` keys. |

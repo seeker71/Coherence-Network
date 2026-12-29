@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 230
+**Total files**: 228
 
 | File | Purpose |
 |---|---|
@@ -87,7 +87,6 @@
 | [deployment_observer_service.py](deployment_observer_service.py) | One-time external deployment challenges and byte-bound observations. |
 | [dialogue_service.py](dialogue_service.py) | Persistent public dialogue cells attended by one native CPU worker. |
 | [dif_feedback_service.py](dif_feedback_service.py) | DIF feedback instrumentation — tracks verification results for accuracy analysis. |
-| [discovery_reward_service.py](discovery_reward_service.py) | Discovery reward service — CC flows to contributors who bring attention. |
 | [effectiveness_service.py](effectiveness_service.py) | Pipeline effectiveness: throughput, issue resolution, goal proximity. Composes metrics + monitor data. |
 | [entity_view_attribution_service.py](entity_view_attribution_service.py) | Attribution bridge for editable entity views. |
 | [evidence_service.py](evidence_service.py) | Evidence service — submission, verification, and retrieval for asset implementation evidence. |
@@ -194,7 +193,6 @@
 | [render_attribution_service.py](render_attribution_service.py) | Render attribution service. |
 | [repo_credential_service.py](repo_credential_service.py) | Repo Credential Service — per-contributor, per-repo credential tracking. |
 | [resonance_service.py](resonance_service.py) | Resonance service — stitches presence nodes to vision concepts. |
-| [reward_policy_service.py](reward_policy_service.py) | Reward policy service — community-configurable reward formulas. |
 | [right_sizing_service.py](right_sizing_service.py) | Right-sizing service: automatic idea granularity management (spec 158). |
 | [route_registry_service.py](route_registry_service.py) | Canonical route registry service. |
 | [runner_orphan_recovery_service.py](runner_orphan_recovery_service.py) | Recover orphaned running tasks when a runner heartbeats as idle. |
