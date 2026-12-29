@@ -17,7 +17,7 @@ from app.services.agent_service_store import (
     _store,
 )
 from app.services.agent_service_task_derive import is_active_status
-from app.services.agent_service_crud import create_task, _claim_running_task
+from app.services.agent_service_crud import create_task
 
 
 def active_tasks_by_fingerprint() -> dict[str, dict[str, Any]]:
@@ -72,56 +72,3 @@ def _newest_active_task(name: str, value: str) -> dict[str, Any] | None:
 
 def find_active_task_by_fingerprint(task_fingerprint: str) -> dict[str, Any] | None:
     return _newest_active_task("task_fingerprint", task_fingerprint)
-
-
-def find_active_task_by_session_key(session_key: str) -> dict[str, Any] | None:
-    return _newest_active_task("session_key", session_key)
-
-
-def _stored_active_task(session_key: str) -> dict[str, Any] | None:
-    """The newest active task of the session as the database holds it now, without reading the whole store."""
-    for raw in agent_task_store_service.load_active_tasks({status.value for status in ACTIVE_TASK_STATUSES}):
-        if str(raw["context"].get("session_key") or "").strip() == session_key:
-            return _load_task_from_db(raw["id"], include_output=True)
-    return None
-
-
-def upsert_active_task(
-    *,
-    session_key: str,
-    direction: str,
-    task_type: TaskType,
-    worker_id: str | None = None,
-    context: dict[str, Any] | None = None,
-) -> tuple[dict[str, Any], bool]:
-    """Ensure a running task exists for a unique session key. Returns (task, created)."""
-    normalized_key = (session_key or "").strip()
-    if not normalized_key:
-        raise ValueError("session_key is required")
-
-    if _persistence_enabled() and agent_task_store_service.enabled():
-        existing = _stored_active_task(normalized_key)
-    else:
-        existing = find_active_task_by_session_key(normalized_key)
-    if existing is not None:
-        _claim_running_task(existing, worker_id)
-        existing["updated_at"] = _now()
-        if agent_task_store_service.enabled():
-            agent_task_store_service.upsert_task(_serialize_task(existing))
-        else:
-            _save_store_to_disk()
-        return existing, False
-
-    payload_context = dict(context or {})
-    payload_context["session_key"] = normalized_key
-    payload_context.setdefault("source", "external_active_session")
-    created = create_task(
-        AgentTaskCreate(direction=direction, task_type=task_type, context=payload_context)
-    )
-    _claim_running_task(created, worker_id)
-    created["updated_at"] = _now()
-    if agent_task_store_service.enabled():
-        agent_task_store_service.upsert_task(_serialize_task(created))
-    else:
-        _save_store_to_disk()
-    return created, True

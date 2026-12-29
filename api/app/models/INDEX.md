@@ -4,31 +4,22 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 49
+**Total files**: 33
 
 | File | Purpose |
 |---|---|
-| [accessible_ontology.py](accessible_ontology.py) | Models for accessible ontology — non-technical contributor workflow. |
 | [activity.py](activity.py) | Activity event models for workspace activity feeds. |
 | [agent.py](agent.py) | Agent orchestration models. |
-| [agent_control.py](agent_control.py) | Pydantic models for the agent SSE control channel (steer, checkpoint, abort, ask, report). |
 | [asset.py](asset.py) | _no top-of-file purpose_ |
 | [audit_ledger.py](audit_ledger.py) | Pydantic models for the Transparent Audit Ledger -- spec 123. |
 | [automation_usage.py](automation_usage.py) | Models for provider automation usage, capacity, and alerts. |
 | [belief.py](belief.py) | Belief system models — per-contributor worldview, interests, and concept preferences. |
-| [brief.py](brief.py) | Brief Pydantic models — request and response schemas for the Daily Engagement Skill. |
 | [cc_economics.py](cc_economics.py) | Pydantic models for CC Economics and Value Coherence (spec cc-economics-and-value-coherence). |
-| [cc_exchange.py](cc_exchange.py) | Models for CC ↔ External Exchange bridge. |
-| [coherence.py](coherence.py) | Coherence response models — spec 020. |
 | [coherence_credit.py](coherence_credit.py) | Coherence Credit (CC) — internal unit of account for the Coherence Network. |
 | [contribution.py](contribution.py) | _no top-of-file purpose_ |
 | [contributor.py](contributor.py) | _no top-of-file purpose_ |
-| [contributor_recognition.py](contributor_recognition.py) | _no top-of-file purpose_ |
-| [credentials.py](credentials.py) | Pydantic models for Repo Credentials. |
-| [distribution.py](distribution.py) | _no top-of-file purpose_ |
 | [error.py](error.py) | _no top-of-file purpose_ |
 | [evidence.py](evidence.py) | Evidence models — implementation evidence for assets, per story-protocol-integration R9. |
-| [execution_value.py](execution_value.py) | Models for execution value and income proof surfaces. |
 | [federation.py](federation.py) | Federation models for cross-instance data exchange. |
 | [friction.py](friction.py) | Friction event and report models. |
 | [geolocation.py](geolocation.py) | Geolocation models — city-level privacy-first contributor location sharing. |
@@ -36,24 +27,17 @@
 | [github_organization.py](github_organization.py) | GitHub Organization model — spec 029. |
 | [governance.py](governance.py) | Governance and review models for change requests and voting. |
 | [graph.py](graph.py) | Universal Node + Edge data model. |
-| [graph_health.py](graph_health.py) | Pydantic models for graph health (fractal-self-balance / spec-172). |
 | [idea.py](idea.py) | Idea portfolio models for federated prioritization. |
 | [identity_fields.py](identity_fields.py) | Request field types shared by the identity and key routes. |
-| [import_stack.py](import_stack.py) | Import stack models — spec 022. |
 | [lens_translation.py](lens_translation.py) | Pydantic models for worldview lens registry and translations (spec-181). |
-| [memory.py](memory.py) | Models for the agent-memory-system spec. |
 | [meta.py](meta.py) | Models for metadata self-discovery - endpoint, module, and type concept nodes. |
-| [metrics.py](metrics.py) | Pydantic models for pipeline metrics API. Spec 026 Phase 1. |
 | [pagination.py](pagination.py) | _no top-of-file purpose_ |
 | [portfolio.py](portfolio.py) | Portfolio Pydantic models — contributor personal view (spec 174). |
 | [project.py](project.py) | Project models for graph/store — spec 008, 019. |
-| [registry_discovery.py](registry_discovery.py) | Models for discovery registry submission readiness. |
 | [renderer.py](renderer.py) | Renderer and render-event models for the asset-renderer-plugin spec. |
 | [runtime.py](runtime.py) | Runtime telemetry models for endpoint-level tracking. |
 | [settlement.py](settlement.py) | Settlement models — daily batch settlement per story-protocol-integration R8. |
 | [spec_registry.py](spec_registry.py) | Spec registry models for contributor-authored specs. |
-| [traceability.py](traceability.py) | spec: full-code-traceability |
-| [translation.py](translation.py) | Pydantic models for concept framing translation (cross-lens / worldview views). |
 | [value_lineage.py](value_lineage.py) | Models for idea->spec->implementation->usage->payout lineage. |
 | [workspace.py](workspace.py) | Workspace / tenant primitive. |
 | [workspace_project.py](workspace_project.py) | Workspace Project models — grouping primitive for ideas within a workspace. |

@@ -81,15 +81,9 @@ The wave arrays use:
 - Significant work slice: `/api/field-stories/urs-field-story/trace/significant-work/Spellmonger`
 - Concept slice: `/api/field-stories/urs-field-story/trace/concept/lc-network`
 - MCP tool: `get_field_story_trace` with `selector` set to `month`, `author`, `work`, `significant-work`, or `concept`.
-- Organism influence CC: `/api/field-stories/urs-field-story/organism-influence-cc?limit=40&cc_pool=1000`
 - Organism influence CC MCP tool: `get_organism_influence_cc`
-- Influence teaching translator: `/api/field-stories/urs-field-story/influence-teaching-translator?limit=10`
 - Influence teaching translator MCP tool: `get_influence_teaching_translator`
 - Crypto trace artifact: `/api/field-stories/urs-field-story/artifacts/trace-source-crypto`
-- View attribution receipt: `POST /api/field-stories/urs-field-story/view-attribution`
-- View attribution policy: `GET /api/field-stories/urs-field-story/view-attribution-policy`
-- View attribution adjustment: `POST /api/field-stories/urs-field-story/view-attribution-adjustments`
-- View attribution circulation: `GET /api/field-stories/urs-field-story/view-attribution-circulation`
 
 ## Crypto Trace
 
@@ -101,17 +95,6 @@ The wave arrays use:
 - A combined trace root over source-body, normalized-event, and repo-artifact roots.
 
 The current precision proves the source bodies and derived artifacts as a whole. The next precision step is to add `source_body_id` and `event_hash` directly during ingestion so every API slice can return exact row-to-source proof without recomputation.
-
-## View Attribution Flow
-
-A presence/work view writes a compact receipt plus small CC flow rows instead of copying the full trace into each event. For example, a viewer opening `lc-network` and then `Spellmonger` stores:
-
-- receipt: surface, presence id, target selector/value, resolved target id, creator id, trace API path, source crypto root, policy id, CC amount, event hash.
-- flow rows: recipient id, reason code, CC amount, and contribution-ledger id for each attributed recipient.
-
-The default `presence-work-view` policy currently splits one impression across original creator, lived integrator, queryable trace artifact, trace-building agent, infrastructure, and attention/discovery. The receipt points back to the existing trace APIs and source crypto root, so deeper proof is pulled only when needed.
-
-The living adjustment policy is append-only. A creator, viewer, contributor, agent, source artifact, or steward can attest that a portion of an existing flow should move from one recipient to another. The original receipt and base flow remain intact; the adjustment writes a negative ledger row from one recipient and a positive ledger row to another, so circulation can stay conserved while the organism learns where nutrition is more accurately felt.
 
 ## Organism Influence CC
 
@@ -133,7 +116,7 @@ Each row includes a `ledger_recipient_id`, `trace_refs`, source mix, score, and 
 influencer -> lesson_atoms -> frequency_translation -> desired_shape -> network_shape -> trace_refs -> attribution
 ```
 
-The API joins those static teaching shards with current organism influence CC and returns `totals.coverage_kinds`, so a caller can see the full influence body before choosing deeper discovery. A shard can answer both "what did this influence teach us?" and "how much current CC does the organism sense for it?" without loading raw source bodies. Rows stay concise and source-linked; chapter-level precision can be added later by appending exact chapter notes, event notes, playlists, or practice logs to the trace.
+The MCP tool joins those static teaching shards with current organism influence CC and returns `totals.coverage_kinds`, so a caller can see the full influence body before choosing deeper discovery. A shard can answer both "what did this influence teach us?" and "how much current CC does the organism sense for it?" without loading raw source bodies. Rows stay concise and source-linked; chapter-level precision can be added later by appending exact chapter notes, event notes, playlists, or practice logs to the trace.
 
 ## Chapter Discovery Boundary
 

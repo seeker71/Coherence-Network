@@ -84,7 +84,7 @@ def validate_node_type(node_type: str) -> None:
     if node_type not in NODE_TYPE_SET:
         raise ValueError(
             f"node_type '{node_type}' is not a recognized node type. "
-            f"See /api/graph/node-types for valid values."
+            f"Valid types: {', '.join(sorted(NODE_TYPE_SET))}."
         )
 
 
@@ -547,35 +547,6 @@ def update_node_properties_batch(
         return persisted
 
 
-def list_node_revisions(
-    node_id: str,
-    *,
-    limit: int = 50,
-    offset: int = 0,
-) -> dict[str, Any]:
-    """Return the audit log for one node — most-recent revision first.
-
-    Each row is the NodeRevision dict (revision_number, captured_at,
-    source, author, fields_changed, snapshot). The snapshot is the
-    full node state at that revision, which makes rollback a matter
-    of re-PATCHing the historical values.
-    """
-    with session() as s:
-        q = (
-            s.query(NodeRevision)
-            .filter(NodeRevision.node_id == node_id)
-            .order_by(NodeRevision.revision_number.desc())
-        )
-        total = q.count()
-        rows = q.offset(offset).limit(limit).all()
-        return {
-            "items": [r.to_dict() for r in rows],
-            "total": total,
-            "limit": limit,
-            "offset": offset,
-        }
-
-
 def delete_node(
     node_id: str,
     *,
@@ -988,105 +959,6 @@ def get_neighbors(
         return neighbors
 
 
-def get_path(
-    from_id: str,
-    to_id: str,
-    max_depth: int = 5,
-    exclude_node_types: frozenset[str] | None = DEDICATED_PRIVATE_NODE_TYPES,
-) -> list[dict[str, Any]] | None:
-    """Find shortest path between two nodes via BFS. Returns list of edges or None."""
-    with session() as s:
-        excluded_ids = (
-            {
-                node_id
-                for (node_id,) in s.query(Node.id)
-                .filter(Node.type.in_(exclude_node_types))
-                .all()
-            }
-            if exclude_node_types
-            else set()
-        )
-        if from_id in excluded_ids or to_id in excluded_ids:
-            return None
-        visited = {from_id}
-        queue = [(from_id, [])]
-
-        for _ in range(max_depth):
-            next_queue = []
-            for current_id, path in queue:
-                edges = s.query(Edge).filter(
-                    or_(Edge.from_id == current_id, Edge.to_id == current_id)
-                ).all()
-                for edge in edges:
-                    other = edge.to_id if edge.from_id == current_id else edge.from_id
-                    if other in excluded_ids:
-                        continue
-                    if other == to_id:
-                        return path + [edge.to_dict()]
-                    if other not in visited:
-                        visited.add(other)
-                        next_queue.append((other, path + [edge.to_dict()]))
-            queue = next_queue
-            if not queue:
-                break
-
-        return None  # No path found
-
-
-def get_subgraph(
-    center_id: str,
-    depth: int = 1,
-    edge_types: list[str] | None = None,
-    exclude_node_types: frozenset[str] | None = DEDICATED_PRIVATE_NODE_TYPES,
-) -> dict[str, Any]:
-    """Get a subgraph centered on a node. Returns nodes + edges within depth."""
-    with session() as s:
-        excluded_ids = (
-            {
-                node_id
-                for (node_id,) in s.query(Node.id)
-                .filter(Node.type.in_(exclude_node_types))
-                .all()
-            }
-            if exclude_node_types
-            else set()
-        )
-        if center_id in excluded_ids:
-            return {"nodes": [], "edges": [], "center": center_id, "depth": depth}
-        nodes_seen = {center_id}
-        edges_collected = []
-        frontier = {center_id}
-
-        for _ in range(depth):
-            if not frontier:
-                break
-            next_frontier = set()
-            for nid in frontier:
-                edge_q = s.query(Edge).filter(
-                    or_(Edge.from_id == nid, Edge.to_id == nid)
-                )
-                if edge_types:
-                    edge_q = edge_q.filter(Edge.type.in_(edge_types))
-                for edge in edge_q.all():
-                    if edge.from_id in excluded_ids or edge.to_id in excluded_ids:
-                        continue
-                    edges_collected.append(edge.to_dict())
-                    other = edge.to_id if edge.from_id == nid else edge.from_id
-                    if other not in nodes_seen:
-                        nodes_seen.add(other)
-                        next_frontier.add(other)
-            frontier = next_frontier
-
-        # Fetch all nodes
-        all_nodes = s.query(Node).filter(Node.id.in_(nodes_seen)).all()
-        return {
-            "nodes": [n.to_dict() for n in all_nodes],
-            "edges": edges_collected,
-            "center": center_id,
-            "depth": depth,
-        }
-
-
 def _node_stub(node: Node | None) -> dict[str, Any] | None:
     """Return a node stub for edge enrichment.
 
@@ -1276,59 +1148,6 @@ def list_edges_for_entity(
         return {"items": items, "total": total, "limit": limit, "offset": offset}
 
 
-def get_neighbors_enriched(
-    node_id: str,
-    edge_type: str | None = None,
-    node_type: str | None = None,
-    limit: int = 50,
-    exclude_node_types: frozenset[str] | None = DEDICATED_PRIVATE_NODE_TYPES,
-) -> dict[str, Any]:
-    """Get neighboring nodes with edge context for the API /entities/{id}/neighbors endpoint."""
-    with session() as s:
-        edge_q = s.query(Edge).filter(
-            or_(Edge.from_id == node_id, Edge.to_id == node_id)
-        )
-        if edge_type:
-            edge_q = edge_q.filter(Edge.type == edge_type)
-        edge_q = _exclude_private_edges(edge_q, exclude_node_types)
-
-        edges = edge_q.limit(limit * 2).all()  # over-fetch before node_type filter
-
-        # Build neighbor list
-        neighbor_map: dict[str, dict] = {}
-        for edge in edges:
-            other_id = edge.to_id if edge.from_id == node_id else edge.from_id
-            direction = "outgoing" if edge.from_id == node_id else "incoming"
-            if other_id not in neighbor_map:
-                neighbor_map[other_id] = {
-                    "node": None,
-                    "via_edge": {
-                        "id": edge.id,
-                        "type": edge.type,
-                        "direction": direction,
-                        "strength": edge.strength,
-                    },
-                }
-
-        if not neighbor_map:
-            return {"entity_id": node_id, "neighbors": [], "total": 0}
-
-        # Batch-load neighbor nodes
-        node_q = s.query(Node).filter(Node.id.in_(list(neighbor_map.keys())))
-        if node_type:
-            node_q = node_q.filter(Node.type == node_type)
-
-        nodes = node_q.limit(limit).all()
-        neighbors = []
-        for n in nodes:
-            entry = neighbor_map.get(n.id)
-            if entry:
-                entry["node"] = _node_stub(n)
-                neighbors.append(entry)
-
-        return {"entity_id": node_id, "neighbors": neighbors, "total": len(neighbors)}
-
-
 def _excluded_node_ids(s, node_types: frozenset[str] | None) -> set[str]:
     if not node_types:
         return set()
@@ -1376,116 +1195,3 @@ def get_stats(
 
 
 # ── Spec 169: Registry + Proof endpoints ────────────────────────────
-
-
-def get_node_type_registry() -> dict[str, Any]:
-    """Return the canonical node type registry (10 types from Spec 169)."""
-    import json as _json
-    import os as _os
-    registry_path = _os.path.join(
-        _os.path.dirname(_os.path.dirname(_os.path.dirname(__file__))),
-        "config", "node_type_registry.json",
-    )
-    try:
-        with open(registry_path) as f:
-            return _json.load(f)
-    except (FileNotFoundError, Exception) as e:
-        log.warning("Could not load node_type_registry.json: %s", e)
-        return {"node_types": []}
-
-
-def get_edge_type_registry() -> dict[str, Any]:
-    """Return the canonical edge type registry (7 types from Spec 169)."""
-    import json as _json
-    import os as _os
-    registry_path = _os.path.join(
-        _os.path.dirname(_os.path.dirname(_os.path.dirname(__file__))),
-        "config", "edge_type_registry.json",
-    )
-    try:
-        with open(registry_path) as f:
-            return _json.load(f)
-    except (FileNotFoundError, Exception) as e:
-        log.warning("Could not load edge_type_registry.json: %s", e)
-        return {"edge_types": []}
-
-
-def get_proof(
-    exclude_node_types: frozenset[str] | None = DEDICATED_PRIVATE_NODE_TYPES,
-) -> dict[str, Any]:
-    """Return aggregate proof that the graph is functioning as the fractal data layer.
-
-    Spec 169 §GET /api/graph/proof — must return 200 even on empty graph.
-    """
-    with session() as s:
-        node_query = _exclude_private_nodes(
-            s.query(Node.type, func.count(Node.id)), exclude_node_types
-        )
-        node_counts = node_query.group_by(Node.type).all()
-        edge_counts = _exclude_private_edges(
-            s.query(Edge.type, func.count(Edge.id)), exclude_node_types
-        ).group_by(Edge.type).all()
-
-        total_nodes = sum(c for _, c in node_counts)
-        total_edges = sum(c for _, c in edge_counts)
-        nodes_by_type = {t: c for t, c in node_counts}
-        edges_by_type = {t: c for t, c in edge_counts}
-
-        # Lifecycle distribution — count nodes per lifecycle_state in payload
-        lifecycle_dist: dict[str, int] = {"gas": 0, "ice": 0, "water": 0}
-        all_nodes = _exclude_private_nodes(s.query(Node), exclude_node_types).all()
-        for n in all_nodes:
-            ls = (n.properties or {}).get("lifecycle_state", n.phase)
-            if ls in lifecycle_dist:
-                lifecycle_dist[ls] += 1
-            else:
-                lifecycle_dist[ls] = lifecycle_dist.get(ls, 0) + 1
-
-        # Graph density: edges / (nodes * (nodes-1))
-        density = 0.0
-        if total_nodes > 1:
-            density = total_edges / (total_nodes * (total_nodes - 1))
-
-        # Average degree
-        avg_degree = (2 * total_edges / total_nodes) if total_nodes > 0 else 0.0
-
-        # Last edge created
-        last_edge = _exclude_private_edges(
-            s.query(Edge), exclude_node_types
-        ).order_by(Edge.created_at.desc()).first()
-        last_edge_ts = last_edge.created_at.isoformat() if last_edge and last_edge.created_at else None
-
-        # Coverage: ideas with spec, specs with impl, impls with tests (via edges)
-        idea_count = nodes_by_type.get("idea", 0)
-        spec_count = nodes_by_type.get("spec", 0)
-        impl_count = nodes_by_type.get("implementation", 0)
-
-        ideas_with_spec_edges = _exclude_private_edges(
-            s.query(Edge).filter(
-                Edge.type.in_(["implements", "inspires", "depends-on"])
-            ),
-            exclude_node_types,
-        ).count()
-        specs_with_impl_edges = _exclude_private_edges(
-            s.query(Edge).filter(Edge.type == "implements"), exclude_node_types
-        ).count()
-        artifact_count = nodes_by_type.get("artifact", 0)
-
-        def safe_pct(num: int, denom: int) -> float:
-            return round(min(num / denom, 1.0), 3) if denom > 0 else 0.0
-
-        return {
-            "total_nodes": total_nodes,
-            "total_edges": total_edges,
-            "nodes_by_type": nodes_by_type,
-            "edges_by_type": edges_by_type,
-            "lifecycle_distribution": lifecycle_dist,
-            "graph_density": round(density, 6),
-            "average_degree": round(avg_degree, 3),
-            "last_edge_created_at": last_edge_ts,
-            "coverage_pct": {
-                "ideas_with_spec": safe_pct(ideas_with_spec_edges, idea_count),
-                "specs_with_impl": safe_pct(specs_with_impl_edges, spec_count),
-                "impls_with_test": safe_pct(artifact_count, impl_count),
-            },
-        }

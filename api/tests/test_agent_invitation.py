@@ -7,7 +7,6 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.main import app
-from app.routers import agent_status_routes
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -237,8 +236,7 @@ def test_cli_agent_invitation_command_is_wired() -> None:
     assert "START PACKET" in source
     assert "PRACTICE BREATHS" in source
     assert "RETURN TRACE" in source
-    assert 'case "invite"' in source
-    assert 'case "come-in"' in source
+    assert "return showAgentInvitation();" in source
 
 
 def test_web_come_in_links_tool_based_agent_entry() -> None:
@@ -411,50 +409,6 @@ def test_no_separate_plain_text_agent_side_door() -> None:
     assert "/come-in/agent.txt" not in home
     assert "/come-in/agent.txt" not in come_in
     assert '"surface": "plain_text"' not in service
-
-
-@pytest.mark.asyncio
-async def test_status_report_includes_public_invitation_companion() -> None:
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        response = await client.get("/api/agent/status-report")
-
-    assert response.status_code == 200
-    body = response.json()
-    public_invitation = body["public_invitation"]
-
-    assert public_invitation["id"] == "agent-public-status-invitation"
-    assert public_invitation["state"] == body["overall"]["status"]
-    assert public_invitation["truth"]
-    assert "highest_good_frame" in public_invitation
-    assert "neutral_reflection_prompt" in public_invitation
-    assert "What do you notice?" in public_invitation["neutral_reflection_prompt"]
-    assert "What do you want to understand next?" in public_invitation["neutral_reflection_prompt"]
-    assert public_invitation["doors"]["web_invitation"] == "https://www.coherencycoin.com/come-in"
-    assert public_invitation["doors"]["contribute"] == "https://www.coherencycoin.com/contribute"
-    assert {ask["mode"] for ask in public_invitation["current_asks"]} >= {
-        "reflect",
-        "repair",
-        "contribute",
-    }
-
-
-@pytest.mark.asyncio
-async def test_status_report_fails_open_with_public_invitation(monkeypatch: pytest.MonkeyPatch) -> None:
-    def raise_status_error(_path: str) -> dict:
-        raise RuntimeError("simulated status read failure")
-
-    monkeypatch.setattr(agent_status_routes, "read_json_dict", raise_status_error)
-
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        response = await client.get("/api/agent/status-report")
-
-    assert response.status_code == 200
-    body = response.json()
-    assert body["source"] == "status_report_exception_fallback"
-    assert body["fallback_reason"] == "status_report_exception"
-    assert body["overall"]["status"] == "needs_attention"
-    assert body["error"]["type"] == "RuntimeError"
-    assert body["public_invitation"]["id"] == "agent-public-status-invitation"
 
 
 def test_mcp_agent_invitation_tool_is_wired() -> None:

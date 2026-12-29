@@ -101,7 +101,6 @@ _ENV_CONFIG_MAP: dict[str, str] = {
     "AGENT_CONTINUOUS_AUTOFILL": "agent_executor.continuous_autofill",
     "AGENT_CONTINUOUS_AUTOFILL_AUTORUN": "agent_executor.continuous_autofill_autorun",
     "AGENT_DISABLE_CODEX_EXECUTOR": "agent_executor.disable_codex_executor",
-    "AGENT_LIFECYCLE_SUBSCRIBERS": "agent_lifecycle.subscribers",
     "AGENT_TASK_OUTPUT_MAX_CHARS": "agent_tasks.task_output_max_chars",
     "AGENT_TASK_RETRY_MAX": "agent_tasks.retry_max",
     "AGENT_TASKS_DATABASE_URL": "agent_tasks.database_url",
@@ -325,9 +324,6 @@ def _reset_service_caches_between_tests(tmp_path: Path, request: pytest.FixtureR
     config_loader._CONFIG.setdefault("runtime", {})["events_path"] = str(tmp_path / "runtime_events.json")
     config_loader._CONFIG.setdefault("runtime", {})["idea_map_path"] = str(tmp_path / "runtime_idea_map.json")
     config_loader._CONFIG.setdefault("news", {})["sources_path"] = str(tmp_path / "news_sources.json")
-    config_loader._CONFIG.setdefault("agent_lifecycle", {})["telemetry_enabled"] = True
-    config_loader._CONFIG.setdefault("agent_lifecycle", {})["jsonl_enabled"] = True
-    config_loader._CONFIG.setdefault("agent_lifecycle", {})["subscribers"] = "runtime"
 
     cs_module._CACHE = dict(cs_module.get_config())
     cs_module._CACHE.update(
@@ -341,9 +337,6 @@ def _reset_service_caches_between_tests(tmp_path: Path, request: pytest.FixtureR
             "runtime_events_path": str(tmp_path / "runtime_events.json"),
             "runtime_idea_map_path": str(tmp_path / "runtime_idea_map.json"),
             "news_sources_path": str(tmp_path / "news_sources.json"),
-            "agent_lifecycle_telemetry_enabled": True,
-            "agent_lifecycle_jsonl_enabled": True,
-            "agent_lifecycle_subscribers": "runtime",
         }
     )
 

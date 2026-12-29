@@ -62,7 +62,7 @@
 
 ### Turning Research Into Action
 
-- Add findings to `docs/` (e.g. AGENT-FRAMEWORKS-RESEARCH.md)
+- Add findings to `docs/`
 - Propose specs for changes: new routing, new prompts, new tools
 - Run small experiments before broad rollout
 
@@ -173,7 +173,6 @@
 
 ## 6. See Also
 
-- [PIPELINE-EFFICIENCY-PLAN.md](PIPELINE-EFFICIENCY-PLAN.md) — Measurement and improvement
 - [form/NORTH_STAR.md](../form/NORTH_STAR.md) — Who we are and where we go
 - [shared/agent-start-packet.md](shared/agent-start-packet.md) — Current floor
 

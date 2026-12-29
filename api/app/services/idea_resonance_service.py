@@ -73,19 +73,6 @@ class ResonancePair:
     discovered_at: str  # ISO 8601
 
 
-@dataclass
-class ResonanceProof:
-    """Evidence that structural resonance is working over time."""
-    total_pairs_discovered: int
-    cross_domain_pairs: int
-    strong_pairs: int
-    latest_discovery: Optional[str]
-    top_pairs: list[ResonancePair]
-    domain_bridge_count: dict[str, int]  # domain → number of cross-domain links
-    avg_coherence: float
-    proof_quality: str  # "none" | "weak" | "emerging" | "strong"
-
-
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
 def _infer_domains(tags: list[str], interfaces: list[str]) -> list[str]:
@@ -253,105 +240,9 @@ def find_resonant_ideas(
     return pairs[:limit]
 
 
-def get_cross_domain_pairs(
-    all_ideas: list[dict],
-    limit: int = 20,
-    min_coherence: float = 0.0,
-) -> list[ResonancePair]:
-    """Scan all idea pairs and return cross-domain resonances.
-
-    This is O(n²) but cached. For n=500 ideas with CRK at ~0.1ms/pair,
-    a full scan takes ~25s — only run on demand, never in hot paths.
-    Cache results per-pair indefinitely (TTL via _pair_cache).
-    """
-    cross_pairs: list[ResonancePair] = []
-    effective_min = max(min_coherence, CROSS_DOMAIN_MIN_COHERENCE)
-    n = len(all_ideas)
-
-    for i in range(n):
-        for j in range(i + 1, n):
-            pair = compute_pair_resonance(all_ideas[i], all_ideas[j])
-            if pair and pair.cross_domain and pair.coherence >= effective_min:
-                cross_pairs.append(pair)
-
-    cross_pairs.sort(key=lambda p: (p.strong, p.coherence), reverse=True)
-    return cross_pairs[:limit]
-
-
-def get_resonance_proof(all_ideas: list[dict]) -> ResonanceProof:
-    """Summarize evidence that structural resonance is working.
-
-    Scans the event log and cached pairs to build a proof object.
-    The proof quality grows as more cross-domain connections accumulate.
-    """
-    # Count events
-    total = len(_resonance_events)
-    cross_domain = sum(1 for e in _resonance_events if e.get("cross_domain"))
-    strong_events = [e for e in _resonance_events if e.get("coherence", 0) >= STRONG_COHERENCE]
-
-    latest: Optional[str] = None
-    if _resonance_events:
-        latest = _resonance_events[-1].get("discovered_at")
-
-    # Domain bridge counts
-    bridge_counts: dict[str, int] = {}
-    for event in _resonance_events:
-        if not event.get("cross_domain"):
-            continue
-        for d in event.get("domain_a", []) + event.get("domain_b", []):
-            bridge_counts[d] = bridge_counts.get(d, 0) + 1
-
-    # Top pairs from cache
-    cached_pairs = [p for p in _pair_cache.values() if p is not None and p.cross_domain]
-    cached_pairs.sort(key=lambda p: (p.strong, p.coherence), reverse=True)
-    top_pairs = cached_pairs[:5]
-
-    avg_coherence = 0.0
-    if _resonance_events:
-        avg_coherence = round(
-            sum(e.get("coherence", 0) for e in _resonance_events) / len(_resonance_events), 4
-        )
-
-    # Proof quality
-    if cross_domain == 0:
-        quality = "none"
-    elif cross_domain < 3:
-        quality = "weak"
-    elif cross_domain < 10:
-        quality = "emerging"
-    else:
-        quality = "strong"
-
-    return ResonanceProof(
-        total_pairs_discovered=total,
-        cross_domain_pairs=cross_domain,
-        strong_pairs=len(strong_events),
-        latest_discovery=latest,
-        top_pairs=top_pairs,
-        domain_bridge_count=bridge_counts,
-        avg_coherence=avg_coherence,
-        proof_quality=quality,
-    )
-
-
 def invalidate_idea_cache(idea_id: str) -> None:
     """Remove cached symbol and all pairs involving this idea."""
     _symbol_cache.pop(idea_id, None)
     to_remove = [k for k in _pair_cache if k[0] == idea_id or k[1] == idea_id]
     for k in to_remove:
         _pair_cache.pop(k, None)
-
-
-def get_event_log(limit: int = 50) -> list[dict]:
-    """Return the resonance event log (most recent first)."""
-    items, _total = get_event_log_page(limit=limit, offset=0)
-    return items
-
-
-def get_event_log_page(limit: int = 50, offset: int = 0) -> tuple[list[dict], int]:
-    """Page of the resonance event log plus the total event count."""
-    most_recent_first = list(reversed(_resonance_events))
-    total = len(most_recent_first)
-    start = max(0, int(offset))
-    end = start + max(1, int(limit))
-    return most_recent_first[start:end], total

@@ -6,8 +6,6 @@ work_type: feature
 pillar: network
 phase: 2
 specs:
-  - [identity-driven-onboarding-tofu](../specs/identity-driven-onboarding-tofu.md)
-  - [investment-ux-stake-cc-on-ideas](../specs/investment-ux-stake-cc-on-ideas.md)
 ---
 
 # Identity and Onboarding

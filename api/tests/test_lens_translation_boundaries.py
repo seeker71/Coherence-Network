@@ -37,8 +37,8 @@ def test_build_lens_public_dict_falls_back_to_belief_vector() -> None:
     assert payload["archetype_axes"]
 
 
-def test_both_lens_translations_read_concepts_from_the_graph(monkeypatch) -> None:
-    from app.services import concept_service, concept_translation_service, translate_service
+def test_lens_translations_read_concepts_from_the_graph(monkeypatch) -> None:
+    from app.services import concept_service, translate_service
 
     pages = [
         {"id": f"lc-{k}", "name": "Shared trust", "description": "evidence and measurement", "keywords": ["data"], "axes": ["scientific"]}
@@ -54,4 +54,3 @@ def test_both_lens_translations_read_concepts_from_the_graph(monkeypatch) -> Non
 
     assert len(concept_service.every_concept()) == 1500
     assert translate_service._find_bridging_concepts("trust in evidence", [], "scientific")
-    assert concept_translation_service._find_bridging_concepts({"trust", "evidence"}, "scientific")

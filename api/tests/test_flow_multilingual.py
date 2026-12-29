@@ -284,34 +284,6 @@ async def test_view_upsert_requires_translation_origin_metadata():
         assert r.status_code == 400
 
 
-@pytest.mark.asyncio
-async def test_history_preserves_superseded_views():
-    async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE) as c:
-        cid = await _create_concept(c)
-        await _post_view(
-            c, cid,
-            lang="en",
-            content_title="v1 title",
-            content_description="v1 desc",
-            content_markdown="v1 body",
-            author_type="original_human",
-        )
-        await _post_view(
-            c, cid,
-            lang="en",
-            content_title="v2 title",
-            content_description="v2 desc",
-            content_markdown="v2 body",
-            author_type="original_human",
-        )
-        r = await c.get(f"/api/concepts/{cid}/views/en/history")
-        views = r.json()["views"]
-        assert len(views) == 2
-        statuses = [v["status"] for v in views]
-        assert statuses[0] == "canonical"
-        assert statuses[1] == "superseded"
-
-
 # ---------------------------------------------------------------------------
 # On-demand attunement (stub backend)
 # ---------------------------------------------------------------------------
@@ -746,25 +718,6 @@ async def test_translate_snippet_memoizes_backend_calls(monkeypatch):
     finally:
         _tsvc.set_backend(prev)
         _tsvc._SNIPPET_CACHE.clear()
-
-
-@pytest.mark.asyncio
-async def test_resonance_cross_domain_substitutes_idea_names():
-    """/api/resonance/cross-domain renders idea names in the caller's locale."""
-    async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE) as c:
-        # The endpoint reads whatever pairs are cached — just verify it accepts
-        # lang and passes it through without error. We can't cheaply seed a
-        # structural pair here, so we assert the envelope and that the endpoint
-        # doesn't 500 on Accept-Language paths.
-        r = await c.get(
-            "/api/resonance/cross-domain?limit=1",
-            headers={"accept-language": "de"},
-        )
-        assert r.status_code == 200
-        body = r.json()
-        assert "pairs" in body
-        assert "min_coherence_used" in body
-    translator_service.set_backend(None)
 
 
 def test_canonical_views_batch_matches_per_idea():

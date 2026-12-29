@@ -110,10 +110,6 @@ def compute_evidence_bonus(evidence_id: UUID) -> Decimal:
     return Decimal(verification.cc_multiplier_applicable)
 
 
-def get_evidence(evidence_id: UUID) -> Optional[ImplementationEvidence]:
-    return _find(evidence_id)
-
-
 def get_verification(evidence_id: UUID) -> Optional[EvidenceVerification]:
     return _VERIFICATIONS.get(evidence_id)
 

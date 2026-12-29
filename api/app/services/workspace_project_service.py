@@ -114,20 +114,6 @@ def remove_idea_from_project(project_id: str, idea_id: str) -> bool:
     return False
 
 
-def list_projects_for_idea(idea_id: str) -> list[dict]:
-    """List all projects that contain the given idea."""
-    edges = graph_service.get_edges(idea_id, direction="incoming", edge_type=EDGE_TYPE)
-    projects = []
-    for edge in edges:
-        proj_id = edge.get("from_id")
-        if proj_id:
-            node = graph_service.get_node(proj_id)
-            if node and node.get("type") == NODE_TYPE:
-                idea_count = _count_ideas(proj_id)
-                projects.append(_node_to_project(node, idea_count=idea_count))
-    return projects
-
-
 # ── Internal helpers ────────────────────────────────────────────────
 
 

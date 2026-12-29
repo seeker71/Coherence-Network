@@ -74,7 +74,7 @@ def _hint_for_check(name: str) -> str:
         ("test", "cd api && pytest -q"),
         ("build web", "cd web && npm ci --allow-git=none && npm run build"),
         ("thread gates", "python3 scripts/worktree_pr_guard.py --mode local --base-ref origin/main"),
-        ("public deploy contract", "./scripts/verify_web_api_deploy.sh"),
+        ("hostinger auto deploy", "./scripts/verify_web_api_deploy.sh"),
         ("change contract", "python3 scripts/worktree_pr_guard.py --mode all --base-ref origin/main"),
     ]
     for key, command in mapping:

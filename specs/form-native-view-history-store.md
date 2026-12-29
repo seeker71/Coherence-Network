@@ -5,7 +5,6 @@ source:
   - file: api/app/services/translation_cache_service.py
     symbols: [list_history]
   - file: api/app/routers/concepts.py
-    symbols: [list_view_history]
   - file: api/app/services/form_kernel_bridge.py
     symbols: [serve_via_kernel]
   - file: form/form/form-kernel-ts/seedbank/python-adapter/examples/view_history_order.fk
@@ -64,7 +63,6 @@ exist.
 - `cd api && python -m pytest tests/test_flow_multilingual.py -q` passes, including `test_history_preserves_superseded_views`, deterministically across `PYTHONHASHSEED` 0–8 (the prior failing seed was 0).
 - `cd api && python -m pytest tests/ -q` shows no regression versus the current 400-passing baseline.
 - The ordering recipe crosses four-way (Go/Rust/TS/fkwu) with zero divergence in `view-history-order-band.fk`.
-- `GET /api/concepts/{id}/views/{lang}/history` returns the same JSON it returns today for a fixture with one canonical + one superseded view.
 
 ## Verification
 ```bash

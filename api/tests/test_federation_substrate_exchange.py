@@ -28,7 +28,6 @@ from app.services import unified_db as _udb
 from app.services.federation_service import FederatedSubstrateAttestationRecord
 from app.services.federation_substrate_service import (
     canonical_content_hash,
-    discover_local_canonical,
     exchange_with_peer,
     local_canonicals,
 )
@@ -118,51 +117,6 @@ async def test_canonical_carries_content_hash():
 
 
 # ---------------------------------------------------------------------------
-# 3. Discover endpoint: this instance carries the canonical → aligned shape.
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.asyncio
-async def test_discover_aligned():
-    """When two instances carry the same canonical, exchange marks it aligned."""
-    canonical_name = "R_Recovery"
-    role_slots = next(
-        list(slots) for name, slots, _tags in CANONICAL_SHAPES if name == canonical_name
-    )
-    peer_hash = canonical_content_hash(canonical_name, role_slots)
-
-    async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE) as c:
-        # Single-shape discover endpoint on this instance.
-        r = await c.get(f"/api/federation/substrate/canonicals/{canonical_name}/discover")
-        assert r.status_code == 200
-        body = r.json()
-        assert body["found"] is True
-        assert body["content_hash"] == peer_hash
-
-        # Exchange with a peer that carries the same canonical at the same hash.
-        r = await c.post(
-            "/api/federation/substrate/exchange",
-            json={
-                "peer_instance_id": "peer-aligned",
-                "canonicals": [
-                    {
-                        "canonical_name": canonical_name,
-                        "role_slots": role_slots,
-                        "modality_tags": [],
-                        "content_hash": peer_hash,
-                    }
-                ],
-            },
-        )
-        assert r.status_code == 200, r.text
-        result = r.json()
-        assert result["aligned"] == 1
-        assert result["diverged"] == 0
-        assert result["discovered"] == 0
-        assert result["attestations"][0]["alignment_status"] == "aligned"
-
-
-# ---------------------------------------------------------------------------
 # 4. Discover diverged: same name, different role_slots → different hash.
 # ---------------------------------------------------------------------------
 
@@ -199,54 +153,6 @@ async def test_discover_diverged():
         assert attestation["local_content_hash"] is not None
         assert attestation["peer_content_hash"] == divergent_hash
         assert attestation["local_content_hash"] != divergent_hash
-
-
-# ---------------------------------------------------------------------------
-# 5. Discover unknown: peer has a canonical we don't → discovered.
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.asyncio
-async def test_discover_unknown():
-    """A canonical this instance lacks is recorded as discovered (never imported)."""
-    unknown_name = "R_PeerExclusiveShape"
-    unknown_hash = canonical_content_hash(unknown_name, ["alpha", "beta"])
-
-    async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE) as c:
-        # discover endpoint reports not-found.
-        r = await c.get(f"/api/federation/substrate/canonicals/{unknown_name}/discover")
-        assert r.status_code == 200
-        body = r.json()
-        assert body["found"] is False
-        assert body["content_hash"] is None  # we don't even have the declaration
-
-        # Exchange marks it discovered.
-        r = await c.post(
-            "/api/federation/substrate/exchange",
-            json={
-                "peer_instance_id": "peer-unknown",
-                "canonicals": [
-                    {
-                        "canonical_name": unknown_name,
-                        "role_slots": ["alpha", "beta"],
-                        "modality_tags": ["R_TagA"],
-                        "content_hash": unknown_hash,
-                    }
-                ],
-            },
-        )
-        assert r.status_code == 200, r.text
-        result = r.json()
-        assert result["discovered"] == 1
-        attestation = result["attestations"][0]
-        assert attestation["alignment_status"] == "discovered"
-        assert attestation["local_content_hash"] is None
-        assert attestation["peer_content_hash"] == unknown_hash
-
-        # Sovereignty: the cell was NOT interned locally.
-        with _udb.session() as session:
-            cell = lookup_cell(session, DOMAIN_RECIPE_SHAPE, unknown_name)
-        assert cell is None, "exchange must not import peer canonicals"
 
 
 # ---------------------------------------------------------------------------

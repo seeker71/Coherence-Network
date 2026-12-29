@@ -524,19 +524,6 @@ def test_resolve_one_skips_no_scrape_hosts():
         _graph_service.delete_node(nid)
 
 
-@pytest.mark.asyncio
-async def test_resolve_endpoint_404_for_missing_node():
-    """POST /api/presences/{id}/resolve returns 404 when the node
-    doesn't exist — the worker never gets called for ghosts."""
-    async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE) as c:
-        r = await c.post(
-            "/api/presences/contributor:does-not-exist-resolve/resolve",
-            json={"force": False},
-        )
-        assert r.status_code == 404
-        assert "not found" in r.json()["detail"].lower()
-
-
 # ── Attunement scheduler — re-attune every presence so newly added ──────
 # concepts get woven into existing presences' resonance graphs. The
 # on-demand attune endpoint runs only at mint/claim; without this
@@ -1014,18 +1001,6 @@ def test_gathering_importer_skips_facebook_with_marker():
         assert report["events_imported"] == 0
     finally:
         _graph_service.delete_node(presence_id)
-
-
-@pytest.mark.asyncio
-async def test_gathering_import_endpoint_404_for_missing_node():
-    """POST /api/presences/{id}/gatherings/import returns 404 for an
-    unknown presence so the worker never gets called for ghosts."""
-    async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE) as c:
-        r = await c.post(
-            "/api/presences/contributor:does-not-exist-import/gatherings/import",
-        )
-        assert r.status_code == 404
-        assert "not found" in r.json()["detail"].lower()
 
 
 # ── Place node + at-place edge — where presences are rooted ──

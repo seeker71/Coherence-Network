@@ -19,12 +19,12 @@ import inspect
 import pkgutil
 from typing import Any, get_args, get_origin
 
+from fastapi import routing as fastapi_routing
 from pydantic import BaseModel
 
 from app.models.meta import (
     EndpointEdge,
     EndpointNode,
-    MetaCoverageResponse,
     MetaEndpointsResponse,
     MetaGraphEdge,
     MetaGraphNode,
@@ -105,12 +105,11 @@ def list_endpoints(app: Any) -> MetaEndpointsResponse:
     trace_index = _build_trace_index(registry)
     nodes: list[EndpointNode] = []
 
-    try:
-        routes = app.routes
-    except Exception:
-        routes = []
+    # FastAPI keeps an included router as one entry of app.routes since it resolves them late; its walker opens them.
+    walk = getattr(fastapi_routing, "iter_route_contexts", iter)
+    routes = walk(app.routes)
 
-    _SKIP = {"/", "/openapi.json", "/docs", "/redoc", "/api/admin/reset-database"}
+    _SKIP = {"/", "/openapi.json", "/docs", "/redoc"}
 
     for route in routes:
         methods = getattr(route, "methods", None)
@@ -302,60 +301,6 @@ def list_modules(app: Any) -> MetaModulesResponse:
         ))
 
     return MetaModulesResponse(total=len(nodes), modules=nodes)
-
-
-# ---------------------------------------------------------------------------
-# Single-entity lookups + coverage report
-# ---------------------------------------------------------------------------
-
-def get_endpoint_by_hash(app: Any, path_hash: str) -> EndpointNode | None:
-    """Return a single endpoint matching path_hash, or None if absent."""
-    ep_response = list_endpoints(app)
-    for ep in ep_response.endpoints:
-        if ep.path_hash == path_hash:
-            return ep
-    return None
-
-
-def get_module_by_name(app: Any, module_name: str) -> ModuleNode | None:
-    """Return a single module by dotted name (`app.routers.ideas`) or last
-    segment (`ideas`). Returns None on no match."""
-    mod_response = list_modules(app)
-    # Exact dotted match first
-    for mod in mod_response.modules:
-        if mod.id == module_name:
-            return mod
-    # Fall back to last-segment ("short") name
-    for mod in mod_response.modules:
-        if mod.name == module_name:
-            return mod
-    return None
-
-
-def get_coverage(app: Any) -> MetaCoverageResponse:
-    """Aggregate coverage summary across endpoints and modules."""
-    ep_response = list_endpoints(app)
-    mod_response = list_modules(app)
-
-    total_endpoints = ep_response.total
-    traced_endpoints = ep_response.traced
-    coverage_pct = ep_response.coverage_pct
-
-    modules_with_any_trace = sum(
-        1 for m in mod_response.modules if m.traced_endpoint_count > 0
-    )
-    untraced_paths = sorted({
-        ep.path for ep in ep_response.endpoints if not ep.has_trace
-    })
-
-    return MetaCoverageResponse(
-        total_endpoints=total_endpoints,
-        traced_endpoints=traced_endpoints,
-        coverage_pct=coverage_pct,
-        total_modules=mod_response.total,
-        modules_with_any_trace=modules_with_any_trace,
-        untraced_paths=untraced_paths,
-    )
 
 
 # ---------------------------------------------------------------------------

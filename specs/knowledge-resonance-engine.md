@@ -9,11 +9,9 @@ source:
   - file: api/app/services/belief_service.py
     symbols: [get_belief_profile, patch_belief_profile, compute_resonance]
   - file: api/app/services/idea_resonance_service.py
-    symbols: [get_cross_domain_pairs, find_resonant_ideas, compute_pair_resonance, get_resonance_proof]
-  - file: api/app/services/accessible_ontology_service.py
-    symbols: [create_concept, list_concepts, get_concept, patch_concept]
+    symbols: [find_resonant_ideas, compute_pair_resonance]
   - file: api/app/routers/resonance.py
-    symbols: [get_cross_domain_resonances, get_resonance_for_idea, get_resonance_proof]
+    symbols: [get_resonance_for_idea]
   - file: api/app/routers/beliefs.py
     symbols: [get_beliefs, patch_beliefs, get_resonance]
 requirements:
@@ -21,14 +19,10 @@ requirements:
   - Concept Resonance Kernel (CRK) -- harmonic spectral matching
   - Optimal Transport distance (OT-phi) for coherence scoring
   - Contributor belief profiles with 6 worldview axes
-  - Cross-domain resonance discovery between ideas from different domains
   - Accessible ontology -- non-technical contributors can suggest/endorse concepts
-  - Resonance proof endpoint showing network health
 done_when:
   - GET /api/concepts returns 184+ concepts
-  - GET /api/resonance/cross-domain returns pairs with coherence scores
   - POST /api/beliefs/{id}/resonance/{idea_id} returns breakdown
-  - GET /api/resonance/proof shows discovery health
   - All tests pass
   - 'file_exists("api/app/services/concept_service.py")'
   - 'symbol_in_file("api/app/services/concept_service.py", "list_concepts")'
@@ -45,19 +39,10 @@ done_when:
   - 'symbol_in_file("api/app/services/belief_service.py", "patch_belief_profile")'
   - 'symbol_in_file("api/app/services/belief_service.py", "compute_resonance")'
   - 'file_exists("api/app/services/idea_resonance_service.py")'
-  - 'symbol_in_file("api/app/services/idea_resonance_service.py", "get_cross_domain_pairs")'
   - 'symbol_in_file("api/app/services/idea_resonance_service.py", "find_resonant_ideas")'
   - 'symbol_in_file("api/app/services/idea_resonance_service.py", "compute_pair_resonance")'
-  - 'symbol_in_file("api/app/services/idea_resonance_service.py", "get_resonance_proof")'
-  - 'file_exists("api/app/services/accessible_ontology_service.py")'
-  - 'symbol_in_file("api/app/services/accessible_ontology_service.py", "create_concept")'
-  - 'symbol_in_file("api/app/services/accessible_ontology_service.py", "list_concepts")'
-  - 'symbol_in_file("api/app/services/accessible_ontology_service.py", "get_concept")'
-  - 'symbol_in_file("api/app/services/accessible_ontology_service.py", "patch_concept")'
   - 'file_exists("api/app/routers/resonance.py")'
-  - 'symbol_in_file("api/app/routers/resonance.py", "get_cross_domain_resonances")'
   - 'symbol_in_file("api/app/routers/resonance.py", "get_resonance_for_idea")'
-  - 'symbol_in_file("api/app/routers/resonance.py", "get_resonance_proof")'
   - 'file_exists("api/app/routers/beliefs.py")'
   - 'symbol_in_file("api/app/routers/beliefs.py", "get_beliefs")'
   - 'symbol_in_file("api/app/routers/beliefs.py", "patch_beliefs")'
@@ -67,7 +52,7 @@ test: "python3 -m pytest api/tests/test_knowledge_resonance.py -q"
 ---
 
 > **Parent idea**: [knowledge-and-resonance](../ideas/knowledge-and-resonance.md)
-> **Source**: [`api/app/services/concept_service.py`](../api/app/services/concept_service.py) | [`api/app/services/concept_resonance_kernel.py`](../api/app/services/concept_resonance_kernel.py) | [`api/app/services/belief_service.py`](../api/app/services/belief_service.py) | [`api/app/services/idea_resonance_service.py`](../api/app/services/idea_resonance_service.py) | [`api/app/services/accessible_ontology_service.py`](../api/app/services/accessible_ontology_service.py) | [`api/app/routers/resonance.py`](../api/app/routers/resonance.py) | [`api/app/routers/beliefs.py`](../api/app/routers/beliefs.py)
+> **Source**: [`api/app/services/concept_service.py`](../api/app/services/concept_service.py) | [`api/app/services/concept_resonance_kernel.py`](../api/app/services/concept_resonance_kernel.py) | [`api/app/services/belief_service.py`](../api/app/services/belief_service.py) | [`api/app/services/idea_resonance_service.py`](../api/app/services/idea_resonance_service.py) | [`api/app/routers/resonance.py`](../api/app/routers/resonance.py) | [`api/app/routers/beliefs.py`](../api/app/routers/beliefs.py)
 
 # Knowledge and Resonance Engine -- 184 Concepts, Harmonic Matching, Belief Translation
 
@@ -128,7 +113,6 @@ python3 -m pytest api/tests/test_knowledge_resonance.py -q
 - `api/app/services/concept_resonance_kernel.py`
 - `api/app/services/belief_service.py`
 - `api/app/services/idea_resonance_service.py`
-- `api/app/services/accessible_ontology_service.py`
 - `api/app/routers/resonance.py`
 - `api/app/routers/beliefs.py`
 

@@ -9,9 +9,7 @@ source:
   - file: api/app/services/idea_lifecycle_ops.py
     symbols: [answer_question()]
   - file: api/app/routers/inventory.py
-    symbols: [next_highest_roi_task()]
   - file: api/app/services/inventory_service.py
-    symbols: [next_highest_roi_task_from_answered_questions()]
   - file: api/app/models/idea.py
     symbols: [IdeaQuestion, IdeaQuestionCreate]
 requirements:
@@ -31,9 +29,7 @@ done_when:
   - 'file_exists("api/app/services/idea_lifecycle_ops.py")'
   - 'symbol_in_file("api/app/services/idea_lifecycle_ops.py", "answer_question")'
   - 'file_exists("api/app/routers/inventory.py")'
-  - 'symbol_in_file("api/app/routers/inventory.py", "next_highest_roi_task")'
   - 'file_exists("api/app/services/inventory_service.py")'
-  - 'symbol_in_file("api/app/services/inventory_service.py", "next_highest_roi_task_from_answered_questions")'
   - 'file_exists("api/app/models/idea.py")'
   - 'symbol_in_file("api/app/models/idea.py", "IdeaQuestion")'
   - 'symbol_in_file("api/app/models/idea.py", "IdeaQuestionCreate")'
@@ -109,7 +105,7 @@ Creates a task in the agent task store and returns task metadata.
 
 ## Downstream Consumers
 
-- **Spec 115** ([115-grounded-cost-value-measurement.md](grounded-cost-value-measurement.md)) — Reads `idea_service.get_idea()` to collect `actual_value` and `potential_value` for computing value realization percentage (`actual_value / potential_value`). This feeds into the grounded value formula as an economic signal. As specs 112-115 record real measurements, the ROI fields exposed by this spec become increasingly grounded rather than estimated.
+- **Spec 115** ([115-grounded-cost-value-measurement.md](retired/grounded-cost-value-measurement.md)) — Reads `idea_service.get_idea()` to collect `actual_value` and `potential_value` for computing value realization percentage (`actual_value / potential_value`). This feeds into the grounded value formula as an economic signal. As specs 112-115 record real measurements, the ROI fields exposed by this spec become increasingly grounded rather than estimated.
 
 ## Files
 

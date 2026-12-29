@@ -71,8 +71,6 @@ Step 10: Check CC balance  → GET /api/cc/supply
 | CC supply | GET | `/api/cc/supply` |
 | Stake CC | POST | `/api/cc/stake` |
 | Health | GET | `/api/health` |
-| Idea lifecycle | GET | `/api/ideas/{id}/lifecycle` |
-| Idea rollup | GET | `/api/ideas/{id}/rollup` |
 | Right-sizing | GET | `/api/ideas/right-sizing` |
 
 ## MCP Server (If Grok Supports MCP in the Future)

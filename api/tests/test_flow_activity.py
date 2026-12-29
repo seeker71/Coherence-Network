@@ -135,31 +135,6 @@ async def test_event_type_filter():
 
 
 # ---------------------------------------------------------------------------
-# Test 4: Summary counts events correctly
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.asyncio
-async def test_summary_counts():
-    async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE) as c:
-        ws = await _create_workspace(c)
-        ws_id = ws["id"]
-
-        await _record_event(ws_id, "idea_created", summary="Idea 1")
-        await _record_event(ws_id, "idea_created", summary="Idea 2")
-        await _record_event(ws_id, "task_completed", summary="Task 1")
-
-        r = await c.get(f"/api/workspaces/{ws_id}/activity/summary")
-        assert r.status_code == 200
-        body = r.json()
-        assert body["workspace_id"] == ws_id
-        assert body["period_days"] == 7
-        counts = body["event_counts"]
-        assert counts.get("idea_created", 0) == 2
-        assert counts.get("task_completed", 0) == 1
-
-
-# ---------------------------------------------------------------------------
 # Test 5: Pagination works
 # ---------------------------------------------------------------------------
 

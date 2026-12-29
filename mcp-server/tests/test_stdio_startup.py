@@ -72,7 +72,7 @@ async def test_packed_npm_launcher_mcp_session():
             assert "coherence_substrate_form" not in tools
             assert "coherence_capture" not in tools
             assert "coherence_create_idea" not in tools
-            assert len(tools) == 10
+            assert len(tools) == 9
             assert all(tool.annotations.readOnlyHint for tool in tools.values())
             response = await session.call_tool(
                 "coherence_transmute", {"raw": "This is dangerous; do not proceed."},

@@ -349,69 +349,6 @@ def profile_hash(entity_id: str) -> str:
     return hashlib.sha256(f"{resolved_entity_id}|{canonical}".encode()).hexdigest()
 
 
-def find_resonant(entity_id: str, candidates: list[str] | None = None, top_n: int = 10) -> list[dict[str, Any]]:
-    """Find the most resonant entities to a given one.
-
-    If candidates is None, searches all concepts in the living-collective domain.
-    """
-    views = get_profile(entity_id)
-    if not any(views.values()):
-        return []
-
-    if candidates is None:
-        try:
-            from app.services import concept_service
-            result = concept_service.list_concepts_by_domain("living-collective", limit=200)
-            candidates = [c["id"] for c in result.get("items", [])]
-        except Exception:
-            return []
-
-    results = []
-    for cid in candidates:
-        if cid == entity_id:
-            continue
-        score = resonance(entity_id, cid)
-        if score > 0:
-            results.append({"entity_id": cid, "resonance": round(score, 4)})
-    results.sort(key=lambda x: -x["resonance"])
-    return results[:top_n]
-
-
-def sign_profile(entity_id: str) -> dict[str, str]:
-    """Ed25519-sign the entity's profile hash.
-
-    Returns ``{entity_id, profile_hash, timestamp, signature, public_key, message, dimensions}``.
-    Anyone can verify: recompute the profile, hash it, check the signature
-    against the public key.
-    """
-    from datetime import datetime, timezone
-
-    resolved_entity_id = resolve_entity_id(entity_id)
-    views = get_profile(resolved_entity_id)
-    p_hash = profile_hash(resolved_entity_id)
-    timestamp = datetime.now(timezone.utc).isoformat()
-    message = f"{resolved_entity_id}|{p_hash}|{timestamp}"
-    total_dims = sum(len(v) for v in views.values())
-
-    try:
-        from app.services.verification_service import sign_message, get_public_key
-        signature = sign_message(message.encode("utf-8"))
-        pub_key = get_public_key()
-    except Exception:
-        signature = ""
-        pub_key = ""
-
-    return {
-        "entity_id": resolved_entity_id,
-        "profile_hash": p_hash,
-        "timestamp": timestamp,
-        "signature": signature,
-        "public_key": pub_key,
-        "message": message,
-        "dimensions": total_dims,
-    }
-
-
 def invalidate(entity_id: str | None = None) -> None:
     """Clear cached profiles. If entity_id given, clear only that entity."""
     global _idf_cache, _idf_cache_time

@@ -14,32 +14,6 @@ def _write_json(path: Path, payload: dict) -> None:
 
 
 @pytest.mark.asyncio
-async def test_model_routes_normalize_current_config_shape(tmp_path: Path, monkeypatch) -> None:
-    routing_path = tmp_path / "api" / "config" / "model_routing.json"
-    _write_json(
-        routing_path,
-        {
-            "task_type_tier": {"impl": "strong", "review": "fast"},
-            "tiers_by_executor": {
-                "codex": {"strong": "gpt-5.3-codex-spark", "fast": "gpt-5.3-codex-spark"},
-                "gemini": {"strong": "gemini-2.5-pro", "fast": "gemini-2.5-flash"},
-            },
-            "openrouter_models_by_task_type": {"impl": "openrouter/free"},
-            "fallback_chains": {"gemini": ["gemini-2.5-pro", "gemini-2.5-flash"]},
-        },
-    )
-    monkeypatch.setattr(models_router, "_ROUTING_PATH", routing_path)
-
-    listing = await models_router.list_models()
-    routing = await models_router.get_routing_config()
-
-    assert listing.total == 5
-    assert listing.executors["codex"][0].model_id == "gpt-5.3-codex-spark"
-    assert routing.executor_tiers["gemini"]["fast"] == ["gemini-2.5-flash"]
-    assert routing.openrouter_task_overrides == {"impl": "openrouter/free"}
-
-
-@pytest.mark.asyncio
 async def test_learning_dashboard_exposes_models_receipts_and_guidance(tmp_path: Path, monkeypatch) -> None:
     repo_root = tmp_path
     routing_path = repo_root / "api" / "config" / "model_routing.json"

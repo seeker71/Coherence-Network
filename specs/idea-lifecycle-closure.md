@@ -11,7 +11,6 @@ requirements:
   - Task history guard prevents duplicate tasks for same idea and phase
   - Review completion advances idea from reviewing to complete
   - Closed ideas (complete + validated) exit task-generation pool
-  - GET /api/ideas/{idea_id}/lifecycle returns closure state and blockers
   - Emit friction event when bridge skips a closed idea
 done_when:
   - determine_task_type uses correct IdeaStage enum values
@@ -33,8 +32,8 @@ test: "cd api && python -m pytest -q tests/test_idea_lifecycle_closure.py"
 
 ## Related Specs
 
-- [`grounded-idea-portfolio-metrics`](grounded-idea-portfolio-metrics.md) — sibling in the idea-engine cluster: closure judges *when* an idea is done; portfolio-metrics judges *what it earned* across cost, value, and confidence signals. Closure depends on metrics for the validation evidence.
-- [`grounded-cost-value-measurement`](grounded-cost-value-measurement.md) — sibling in the idea-engine cluster: feeds the per-task cost/value signals that portfolio-metrics aggregates and closure consults.
+- [`grounded-idea-portfolio-metrics`](retired/grounded-idea-portfolio-metrics.md) — sibling in the idea-engine cluster: closure judges *when* an idea is done; portfolio-metrics judges *what it earned* across cost, value, and confidence signals. Closure depends on metrics for the validation evidence.
+- [`grounded-cost-value-measurement`](retired/grounded-cost-value-measurement.md) — sibling in the idea-engine cluster: feeds the per-task cost/value signals that portfolio-metrics aggregates and closure consults.
 - [`split-review-deploy-verify-phases`](split-review-deploy-verify-phases.md) — sibling in the idea-engine cluster: the phase sequencer that drives ideas from reviewing → deployed → validated. Closure recognizes the terminal state this spec produces.
 
 Surfaced by the substrate-surprise organ on 2026-05-24.
@@ -59,7 +58,6 @@ task-generation pool permanently.
 
 ## Research Inputs
 
-- `2026-03-28` — `scripts/idea_to_task_bridge.py` — source of R1 bug; stage string literals
   do not match `IdeaStage` enum values; reviewed lines 97-119, 180-208
 - `2026-03-28` — `api/app/services/idea_service.py` lines 1360–1469 — `_STAGE_TO_MANIFESTATION`,
   `_TASK_TYPE_TARGET_STAGE`, `auto_advance_for_task`, `_sync_manifestation_status`
@@ -69,57 +67,9 @@ task-generation pool permanently.
   — confirms ideas can be validated without task history, so task history check is needed per-phase
 - Known incident: homepage readability idea received 6+ spec tasks (mentioned in task description)
 
-## API Contract
-
-### `GET /api/ideas/{idea_id}/lifecycle`
-
-**Request**
-- `idea_id`: string (path) — idea identifier
-
-**Response 200**
-```json
-{
-  "idea_id": "homepage-readability",
-  "stage": "complete",
-  "manifestation_status": "validated",
-  "is_closed": true,
-  "task_summary": {
-    "spec": {"count": 1, "latest_status": "done"},
-    "test": {"count": 1, "latest_status": "done"},
-    "impl": {"count": 1, "latest_status": "done"},
-    "review": {"count": 1, "latest_status": "done"}
-  },
-  "closure_blockers": []
-}
-```
-
-**Response 200 (open idea)**
-```json
-{
-  "idea_id": "some-open-idea",
-  "stage": "specced",
-  "manifestation_status": "partial",
-  "is_closed": false,
-  "task_summary": {
-    "spec": {"count": 1, "latest_status": "done"},
-    "test": {"count": 0, "latest_status": null},
-    "impl": {"count": 0, "latest_status": null},
-    "review": {"count": 0, "latest_status": null}
-  },
-  "closure_blockers": ["test phase not started", "impl phase not started", "review phase not started"]
-}
-```
-
-**Response 404**
-```json
-{ "detail": "Idea not found" }
-```
-
 ## Files to Create/Modify
 
-- `scripts/idea_to_task_bridge.py` — Fix stage string comparisons (R1); add task history guard (R2); add friction event on skip (R7)
 - `api/app/services/idea_service.py` — Fix `auto_advance_for_task("review")` to advance one more step to `complete` (R3)
-- `api/app/routers/ideas.py` — Add `GET /api/ideas/{idea_id}/lifecycle` endpoint (R6)
 - `api/tests/test_idea_lifecycle_closure.py` — New test file with 5 test cases (see Verification Scenarios)
 
 #### Scenario 2 — Task history guard prevents duplicate tasks (R2)
@@ -207,8 +157,7 @@ curl -s https://api.coherencycoin.com/api/ideas/nonexistent-xyz-99999/lifecycle
 - [ ] **R2**: Task history guard prevents duplicate tasks for same idea and phase
 - [ ] **R3**: Review completion advances idea from reviewing to complete
 - [ ] **R4**: Closed ideas (complete + validated) exit task-generation pool
-- [ ] **R5**: GET /api/ideas/{idea_id}/lifecycle returns closure state and blockers
-- [ ] **R6**: Emit friction event when bridge skips a closed idea
+- [ ] **R5**: Emit friction event when bridge skips a closed idea
 
 ## Verification
 

@@ -3,24 +3,18 @@ idea_id: data-infrastructure
 status: done
 source:
   - file: api/app/services/release_gate_service.py
-    symbols: [evaluate_pr_to_public_report()]
   - file: api/app/routers/gates.py
     symbols: [gate endpoints]
 requirements:
-  - "GET /api/gates/pr-to-public — Check if PR is ready for merge to production"
-  - "GET /api/gates/merged-contract — Verify merged change meets contract (CI, approvals, deploy)"
   - "GET /api/gates/main-head — Get current main branch status"
   - "Integrates with GitHub API for PR status, checks, approvals"
   - "Supports polling with timeout for async CI completion"
   - "Returns detailed reports with pass/fail reasons"
 done_when:
-  - "GET /api/gates/pr-to-public — Check if PR is ready for merge to production"
-  - "GET /api/gates/merged-contract — Verify merged change meets contract (CI, approvals, deploy)"
   - "GET /api/gates/main-head — Get current main branch status"
   - "Integrates with GitHub API for PR status, checks, approvals"
   - "Supports polling with timeout for async CI completion"
   - 'file_exists("api/app/services/release_gate_service.py")'
-  - 'symbol_in_file("api/app/services/release_gate_service.py", "evaluate_pr_to_public_report")'
   - 'file_exists("api/app/routers/gates.py")'
   - 'symbol_in_file("api/app/routers/gates.py", "gate")'
   - 'pytest_passes("api/tests/test_release_gate_service.py")'
@@ -41,8 +35,6 @@ Automated checks for deployment readiness. Validates that PRs meet quality gates
 
 ## Requirements
 
-- [x] GET /api/gates/pr-to-public — Check if PR is ready for merge to production
-- [x] GET /api/gates/merged-contract — Verify merged change meets contract (CI, approvals, deploy)
 - [x] GET /api/gates/main-head — Get current main branch status
 - [x] Integrates with GitHub API for PR status, checks, approvals
 - [x] Supports polling with timeout for async CI completion
@@ -61,8 +53,6 @@ goal: Automated checks for deployment readiness.
 files_allowed:
   - # TBD — determine from implementation
 done_when:
-  - GET /api/gates/pr-to-public — Check if PR is ready for merge to production
-  - GET /api/gates/merged-contract — Verify merged change meets contract (CI, approvals, deploy)
   - GET /api/gates/main-head — Get current main branch status
   - Integrates with GitHub API for PR status, checks, approvals
   - Supports polling with timeout for async CI completion

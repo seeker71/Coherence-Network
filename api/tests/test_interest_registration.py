@@ -175,16 +175,3 @@ class TestInterestStats:
         assert "location_regions" in data
 
 
-class TestRoles:
-    """Available roles endpoint."""
-
-    @pytest.mark.anyio
-    async def test_list_roles(self, client: AsyncClient):
-        """Should return 6 roles."""
-        res = await client.get("/api/interest/roles")
-        assert res.status_code == 200
-        roles = res.json()
-        assert len(roles) == 6
-        slugs = {r["slug"] for r in roles}
-        assert "living-structure-weaver" in slugs
-        assert "frequency-holder" in slugs

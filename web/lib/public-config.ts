@@ -31,7 +31,7 @@ export const PUBLIC_WEB_DEFAULTS: PublicWebConfig = {
     pollMs: 120000,
     routerRefreshEveryTicks: 8,
     global: false,
-    activeRoutePrefixes: ["/tasks", "/remote-ops", "/api-health", "/gates"],
+    activeRoutePrefixes: ["/tasks", "/api-health"],
     routerRefreshSkipPrefixes: ["/automation"],
   },
   runtimeBeacon: {

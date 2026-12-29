@@ -20,18 +20,6 @@ const PAGE_ASSERTIONS: PageAssertion[] = [
     dynamicHints: [/summary\?\.total_ideas/, /coherenceScore\.score/, /nodeCount/],
   },
   {
-    route: "/api-coverage",
-    file: "app/api-coverage/page.tsx",
-    apiHints: ["useApiCoverage", "probeSummary", "topTraceabilityGaps", "allEndpoints"],
-    dynamicHints: [/topTraceabilityGaps\.map/, /probes\.map/, /allEndpoints\.map/],
-  },
-  {
-    route: "/diagnostics",
-    file: "app/diagnostics/page.tsx",
-    apiHints: ["/api/agent/diagnostics/overview", "/api/runtime/endpoints/attention", "/api/health", "ConfigEditor", "OperationsWorkbench", "getApiBase()"],
-    dynamicHints: [/diagnostics\.config\.database\.url/, /diagnostics\.tasks\.log_previews\.map/, /diagnostics\.runtime\.recent_events\.map/],
-  },
-  {
     route: "/ideas",
     file: "app/ideas/page.tsx",
     apiHints: ["/api/ideas", "/api/ideas/progress", "getApiBase()"],
@@ -42,12 +30,6 @@ const PAGE_ASSERTIONS: PageAssertion[] = [
     file: "app/specs/page.tsx",
     apiHints: ["/api/inventory/system-lineage", "/api/spec-registry", "getApiBase()"],
     dynamicHints: [/filteredSpecs\.length/, /spec\.title/, /filteredRegistry\.length/],
-  },
-  {
-    route: "/usage",
-    file: "app/usage/page.tsx",
-    apiHints: ["/api/providers/stats", "getApiBase()", "loadRuntimeSlice"],
-    dynamicHints: [/providerStats\.summary/, /warnings\.length/, /runtimeSlice\.hasMore/],
   },
   {
     route: "/automation",
@@ -90,12 +72,6 @@ const PAGE_ASSERTIONS: PageAssertion[] = [
     file: "app/pipeline/data.ts",
     apiHints: ["/api/federation/nodes", "/api/agent/tasks/active", "/api/providers/stats"],
     dynamicHints: [/readNodes/, /readCounts/, /readActivity/],
-  },
-  {
-    route: "/friction",
-    file: "app/friction/page.tsx",
-    apiHints: ["/api/friction/report", "/api/friction/events", "/api/friction/entry-points", "getApiBase()"],
-    dynamicHints: [/entryPoints\.entry_points/, /report\.total_events/, /events\.map/],
   },
   {
     route: "/contributions",
@@ -203,9 +179,7 @@ describe("fallback messages carry data-placeholder attribute", () => {
       // the en bundle carries the visible text.
       { file: "app/page.tsx", textHint: 't("home.emptyActivity")' },
       { file: "messages/en.json", textHint: '"emptyActivity": "No recent activity yet. Be the first to share an idea."' },
-      { file: "app/diagnostics/page.tsx", textHint: "The diagnostics API is not reachable right now." },
       { file: "app/specs/page.tsx", textHint: "No specs are visible yet. Once lineage or registry data lands, this page will show the linked ideas, contributors, and implementation proof automatically." },
-      { file: "app/usage/page.tsx", textHint: "Provider stats are not available right now. Check back once the API is connected." },
       { file: "app/flow/page.tsx", textHint: "Run some tasks to see pipeline activity." },
       { file: "app/contribute/page.tsx", textHint: 'status === "loading"' },
     ];

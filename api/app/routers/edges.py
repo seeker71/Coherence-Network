@@ -319,23 +319,3 @@ async def get_entity_edges(
         limit=limit,
         offset=offset,
     )
-
-
-@router.get("/entities/{entity_id}/neighbors", summary="Return neighboring node objects reachable via 1 hop from entity_id")
-async def get_entity_neighbors(
-    entity_id: str,
-    type: str | None = None,
-    node_type: str | None = None,
-    limit: int = Query(default=50, ge=1, le=200),
-):
-    """Return neighboring node objects reachable via 1 hop from entity_id.
-
-    Returns 404 if entity does not exist.
-    """
-    entity = graph_service.get_node(entity_id)
-    if not entity:
-        raise HTTPException(status_code=404, detail=f"Entity '{entity_id}' not found")
-
-    return graph_service.get_neighbors_enriched(
-        node_id=entity_id, edge_type=type, node_type=node_type, limit=limit
-    )

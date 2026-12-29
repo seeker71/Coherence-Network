@@ -264,31 +264,6 @@ def append_external_tool_usage_event(payload: dict[str, Any], max_rows: int = 50
                     session.delete(row)
 
 
-def list_external_tool_usage_events(
-    limit: int = 1000,
-    *,
-    provider: str | None = None,
-    tool_name: str | None = None,
-) -> list[dict[str, Any]]:
-    ensure_schema()
-    with _session() as session:
-        query = session.query(ExternalToolUsageEventRecord)
-        if provider:
-            query = query.filter(ExternalToolUsageEventRecord.provider == provider)
-        if tool_name:
-            query = query.filter(ExternalToolUsageEventRecord.tool_name == tool_name)
-        rows = query.order_by(ExternalToolUsageEventRecord.id.desc()).limit(max(1, min(limit, 20000))).all()
-    out: list[dict[str, Any]] = []
-    for row in rows:
-        try:
-            payload = json.loads(row.payload_json)
-        except json.JSONDecodeError:
-            continue
-        if isinstance(payload, dict):
-            out.append(payload)
-    return out
-
-
 def import_friction_events_from_file(path: Path) -> dict[str, int]:
     ensure_schema()
     if not path.exists():

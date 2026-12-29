@@ -86,22 +86,6 @@ def api_patch(path: str, body: dict[str, Any]) -> Any:
         return {"error": str(exc)}
 
 
-def api_put(path: str, body: dict[str, Any]) -> Any:
-    url = f"{API_BASE}{path}"
-    try:
-        r = httpx.put(url, json=body, headers=_headers(), timeout=15.0)
-        r.raise_for_status()
-        return r.json()
-    except httpx.HTTPStatusError as exc:
-        try:
-            detail = exc.response.json().get("detail", exc.response.reason_phrase)
-        except Exception:
-            detail = exc.response.reason_phrase
-        return {"error": detail}
-    except Exception as exc:
-        return {"error": str(exc)}
-
-
 def decode_sse_events(lines: list[str]) -> list[dict[str, Any]]:
     """Decode SSE data lines into JSON objects, preserving raw payloads."""
     events: list[dict[str, Any]] = []
@@ -1112,38 +1096,6 @@ TOOLS: list[Tool] = [
             },
         },
     ),
-    # Treasury
-    Tool(
-        name="coherence_get_treasury_info",
-        description="Treasury wallet addresses, conversion rates, and total CC balance.",
-        inputSchema={"type": "object", "properties": {}},
-    ),
-    Tool(
-        name="coherence_record_deposit",
-        description="Record a crypto deposit and convert to CC for a contributor.",
-        inputSchema={
-            "type": "object",
-            "required": ["contributor_id", "asset", "amount", "tx_hash"],
-            "properties": {
-                "contributor_id": {"type": "string"},
-                "asset": {"type": "string", "description": "eth or btc"},
-                "amount": {"type": "number"},
-                "tx_hash": {"type": "string"},
-                "wallet_address": {"type": "string"},
-            },
-        },
-    ),
-    Tool(
-        name="coherence_get_deposit_history",
-        description="Get deposit history for a contributor.",
-        inputSchema={
-            "type": "object",
-            "required": ["contributor_id"],
-            "properties": {
-                "contributor_id": {"type": "string"},
-            },
-        },
-    ),
     # Governance
     Tool(
         name="coherence_list_change_requests",
@@ -1194,22 +1146,6 @@ TOOLS: list[Tool] = [
             },
         },
     ),
-    # DIF (Decentralized Identity Foundation)
-    Tool(
-        name="coherence_get_dif_stats",
-        description="DIF accuracy statistics — true/false positive rates, accuracy by language.",
-        inputSchema={"type": "object", "properties": {}},
-    ),
-    Tool(
-        name="coherence_get_recent_dif",
-        description="Recent DIF verification entries with scores and outcomes.",
-        inputSchema={
-            "type": "object",
-            "properties": {
-                "limit": {"type": "number", "default": 20},
-            },
-        },
-    ),
     # Peers (Contributor Discovery)
     Tool(
         name="coherence_get_resonant_peers",
@@ -1233,35 +1169,6 @@ TOOLS: list[Tool] = [
                 "contributor_id": {"type": "string"},
                 "radius_km": {"type": "number", "default": 100.0},
                 "limit": {"type": "number", "default": 20},
-            },
-        },
-    ),
-    # Blueprints (Project Templates)
-    Tool(
-        name="coherence_list_blueprints",
-        description="List available project roadmap blueprints (templates).",
-        inputSchema={"type": "object", "properties": {}},
-    ),
-    Tool(
-        name="coherence_apply_blueprint",
-        description="Seed a full roadmap of ideas and edges from a blueprint template.",
-        inputSchema={
-            "type": "object",
-            "required": ["blueprint_id"],
-            "properties": {
-                "blueprint_id": {"type": "string"},
-                "prefix": {"type": "string", "description": "Optional ID prefix for created ideas"},
-            },
-        },
-    ),
-    Tool(
-        name="coherence_read_file",
-        description="Read raw file content from the repository (specs, docs, etc.) via direct link.",
-        inputSchema={
-            "type": "object",
-            "required": ["path"],
-            "properties": {
-                "path": {"type": "string", "description": "Relative path from repo root (e.g. 'specs/smart-reap.md')"},
             },
         },
     ),
@@ -1369,20 +1276,6 @@ TOOLS: list[Tool] = [
             },
         },
     ),
-    # Pipeline Policies
-    Tool(
-        name="coherence_pipeline_policies",
-        description="View or update pipeline policies (phase_chain, max_retries, failure_patterns, provider_per_phase, etc). Use action='list' to see all, action='get' with key, action='set' with key+value.",
-        inputSchema={
-            "type": "object",
-            "properties": {
-                "action": {"type": "string", "enum": ["list", "get", "set"], "description": "Operation to perform"},
-                "key": {"type": "string", "description": "Policy key (for get/set)"},
-                "value": {"description": "Policy value to set (any JSON type, for set action)"},
-            },
-            "required": ["action"],
-        },
-    ),
     # Workspace Tasks
     Tool(
         name="coherence_workspace_tasks",
@@ -1398,8 +1291,6 @@ TOOLS: list[Tool] = [
             "required": ["workspace_id", "action"],
         },
     ),
-    # Team Membership
-    # Messaging
     # Activity
     Tool(
         name="coherence_get_workspace_activity",
@@ -1560,7 +1451,6 @@ COMPANION_TOOLS = {
     "coherence_showcase": "Explore completed work",
     "coherence_list_specs": "Explore public project plans",
     "coherence_get_spec": "Read a project plan",
-    "coherence_list_blueprints": "Explore project templates",
     "coherence_grounded_ask": "Ask public knowledge",
 }
 
@@ -2012,19 +1902,6 @@ def dispatch(name: str, args: dict[str, Any]) -> Any:
                 "top_n": args.get("top_n", 20),
                 "refresh": args.get("refresh", False),
             })
-        # Treasury
-        case "coherence_get_treasury_info":
-            return api_get("/api/treasury")
-        case "coherence_record_deposit":
-            return api_post("/api/treasury/deposit", {
-                "contributor_id": args["contributor_id"],
-                "asset": args["asset"],
-                "amount": args["amount"],
-                "tx_hash": args["tx_hash"],
-                "wallet_address": args.get("wallet_address"),
-            })
-        case "coherence_get_deposit_history":
-            return api_get(f"/api/treasury/deposits/{args['contributor_id']}")
         # Governance
         case "coherence_list_change_requests":
             return api_get("/api/governance/change-requests", {"limit": args.get("limit", 200)})
@@ -2043,11 +1920,6 @@ def dispatch(name: str, args: dict[str, Any]) -> Any:
                 "proposer_id": args["proposer_id"],
                 "idea_id": args.get("idea_id"),
             })
-        # DIF
-        case "coherence_get_dif_stats":
-            return api_get("/api/dif/stats")
-        case "coherence_get_recent_dif":
-            return api_get("/api/dif/recent", {"limit": args.get("limit", 20)})
         # Peers
         case "coherence_get_resonant_peers":
             return api_get("/api/peers/resonant", {"contributor_id": args["contributor_id"], "limit": args.get("limit", 20)})
@@ -2057,13 +1929,6 @@ def dispatch(name: str, args: dict[str, Any]) -> Any:
                 "radius_km": args.get("radius_km", 100.0),
                 "limit": args.get("limit", 20)
             })
-        # Blueprints
-        case "coherence_list_blueprints":
-            return api_get("/api/blueprints")
-        case "coherence_apply_blueprint":
-            return api_post(f"/api/blueprints/{args['blueprint_id']}/apply", {"prefix": args.get("prefix", "")})
-        case "coherence_read_file":
-            return api_get("/api/content/file", {"path": args["path"]})
         # Concepts
         case "coherence_list_concepts":
             if args.get("search"):
@@ -2178,7 +2043,6 @@ def dispatch(name: str, args: dict[str, Any]) -> Any:
                                        "cli": f"coh idea {entity_id}"}}
             elif entity_type == "spec":
                 spec = api_get(f"/api/spec-registry/{entity_id}")
-                spec_file = api_get("/api/content/file", {"path": f"specs/{entity_id}.md"})
                 idea_id = spec.get("idea_id") if isinstance(spec, dict) else None
                 parent_idea = api_get(f"/api/ideas/{idea_id}") if idea_id else None
                 nav: dict[str, Any] = {"spec_file": f"specs/{entity_id}.md",
@@ -2186,7 +2050,7 @@ def dispatch(name: str, args: dict[str, Any]) -> Any:
                                        "cli": f"coh spec {entity_id}"}
                 if idea_id:
                     nav["idea_file"] = f"ideas/{idea_id}.md"
-                return {"entity_type": "spec", "spec": spec, "spec_file_content": spec_file,
+                return {"entity_type": "spec", "spec": spec,
                         "parent_idea": parent_idea, "navigation": nav}
             elif entity_type == "task":
                 task = api_get(f"/api/agent/tasks/{entity_id}")
@@ -2200,23 +2064,6 @@ def dispatch(name: str, args: dict[str, Any]) -> Any:
                                        "cli": f"coh task {entity_id}"}}
             else:
                 return {"error": f"Unknown entity_type: {entity_type}. Use 'idea', 'spec', or 'task'."}
-        # Pipeline Policies
-        case "coherence_pipeline_policies":
-            action = (args.get("action") or "list").strip()
-            if action == "list":
-                return api_get("/api/pipeline/policies")
-            elif action == "get":
-                key = args.get("key", "")
-                return api_get(f"/api/pipeline/policies/{key}")
-            elif action == "set":
-                key = args.get("key", "")
-                value = args.get("value")
-                return api_put(f"/api/pipeline/policies/{key}", {
-                    "value": value,
-                    "updated_by": "mcp-agent",
-                })
-            else:
-                return {"error": f"Unknown action: {action}. Use 'list', 'get', or 'set'."}
         # Workspace Tasks
         case "coherence_workspace_tasks":
             ws_id = args["workspace_id"]
@@ -2284,7 +2131,7 @@ def dispatch(name: str, args: dict[str, Any]) -> Any:
         case "coherence_federation_nodes":
             return api_get("/api/federation/nodes")
         case "coherence_belief_profile":
-            return api_get(f"/api/beliefs/{args['contributor_id']}")
+            return api_get(f"/api/contributors/{args['contributor_id']}/beliefs")
         case "coherence_governance_requests":
             return api_get("/api/governance/change-requests", {"limit": args.get("limit", 20)})
         case "coherence_get_field_story":

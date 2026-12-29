@@ -7,14 +7,12 @@ source:
   - file: api/app/services/agent_service_pipeline_status.py
     symbols: [attention flags, status collection]
 requirements:
-  - "`GET /api/agent/pipeline-status` returns an `attention` object with boolean flags and a `flags` list (spec 002, 027)."
   - "Stuck: `attention.stuck` is true when there are pending tasks, no running task, and the longest pending wait time exceeds a thr"
   - "Repeated failures: `attention.repeated_failures` is true when the three most recently completed tasks (by completion order) are all failed."
   - "Low success rate: `attention.low_success_rate` is true when metrics over the rolling window (e.g. 7 days) have at least 10 tasks and succe"
   - "Heuristic thresholds (stuck minutes, consecutive failure count, success-rate window and minimum sample) are configurable"
   - "`check_pipeline.py --attention` prints attention flags in human-readable form (spec 027)."
 done_when:
-  - "`GET /api/agent/pipeline-status` returns an `attention` object with boolean flags and a `flags` list (spec 002, 027)."
   - "Stuck: `attention.stuck` is true when there are pending tasks, no running task, and the longest pending wait time exc..."
   - "Repeated failures: `attention.repeated_failures` is true when the three most recently completed tasks (by completion ..."
   - "Low success rate: `attention.low_success_rate` is true when metrics over the rolling window (e.g. 7 days) have at lea..."
@@ -25,7 +23,6 @@ done_when:
   - 'file_exists("api/app/services/agent_service_pipeline_status.py")'
   - 'symbol_in_file("api/app/services/agent_service_pipeline_status.py", "attention")'
   - 'symbol_in_file("api/app/services/agent_service_pipeline_status.py", "status")'
-  - 'pytest_passes("api/tests/test_agent_pipeline_status_diagnostics_api.py")'
 test: "python3 -m pytest api/tests/test_agent_pipeline_status_diagnostics_api.py -x -v"
 constraints:
   - "changes scoped to listed files only"
@@ -43,7 +40,6 @@ Surface pipeline health signals so operators and automation can detect stuck run
 
 ## Requirements
 
-- [x] `GET /api/agent/pipeline-status` returns an `attention` object with boolean flags and a `flags` list (spec 002, 027).
 - [x] **Stuck:** `attention.stuck` is true when there are pending tasks, no running task, and the longest pending wait time exceeds a threshold (default 10 minutes).
 - [x] **Repeated failures:** `attention.repeated_failures` is true when the three most recently completed tasks (by completion order) are all failed.
 - [x] **Low success rate:** `attention.low_success_rate` is true when metrics over the rolling window (e.g. 7 days) have at least 10 tasks and success rate &lt; 80%.
@@ -66,7 +62,6 @@ files_allowed:
   - api/scripts/check_pipeline.py
   - api/tests/test_agent.py
 done_when:
-  - `GET /api/agent/pipeline-status` returns an `attention` object with boolean flags and a `flags` list (spec 002, 027).
   - Stuck: `attention.stuck` is true when there are pending tasks, no running task, and the longest pending wait time exc...
   - Repeated failures: `attention.repeated_failures` is true when the three most recently completed tasks (by completion ...
   - Low success rate: `attention.low_success_rate` is true when metrics over the rolling window (e.g. 7 days) have at lea...
@@ -128,12 +123,10 @@ When metrics are unavailable (e.g. no metrics_service), `low_success_rate` remai
 
 - `api/app/services/agent_service.py` — `get_pipeline_status()`: compute attention from store + optional metrics; use configurable thresholds when added.
 - `api/app/routers/agent.py` — no change if response shape already includes `attention`.
-- `api/scripts/check_pipeline.py` — add `--attention` flag to print attention flags (when implemented).
 - `api/tests/test_agent.py` — tests: pipeline-status includes `attention` with all keys; optional tests for stuck true when pending > 10 min no running, repeated_failures when last 3 failed, low_success_rate when metrics indicate.
 
 ## Acceptance Tests
 
-- `GET /api/agent/pipeline-status` response includes `attention` with keys `stuck`, `repeated_failures`, `low_success_rate`, `flags` (existing tests in test_agent.py).
 - When there are pending tasks, no running task, and longest wait > 10 min: `attention.stuck` is true and `"stuck"` in `attention.flags`.
 - When the three most recently completed tasks are all failed: `attention.repeated_failures` is true and `"repeated_failures"` in `attention.flags`.
 - When metrics exist with total ≥ 10 and rate &lt; 0.8: `attention.low_success_rate` is true and `"low_success_rate"` in `attention.flags`.

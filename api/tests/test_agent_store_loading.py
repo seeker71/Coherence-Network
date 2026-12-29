@@ -6,7 +6,7 @@ import threading
 
 import pytest
 
-from app.services import agent_service_store as store, agent_task_store_service, automation_usage_service
+from app.services import agent_service_store as store, agent_task_store_service
 
 
 def _task(task_id: str) -> dict:
@@ -89,33 +89,3 @@ def test_a_reader_of_outputs_loads_them_once(slow_load) -> None:
     store._ensure_store_loaded(include_output=True)
     store._ensure_store_loaded()
     assert loads == [False, True]
-
-
-def test_the_daily_summary_has_a_kept_answer_for_a_timeout() -> None:
-    kept = automation_usage_service.daily_system_summary_cached_payload
-    assert kept(window_hours=24, top_n=3) is None
-    automation_usage_service._endpoint_cache_write(
-        "automation_usage_daily_summary", {"kept": 1}, params={"window_hours": 24, "top_n": 3}
-    )
-    assert kept(window_hours=24, top_n=3) == {"kept": 1}
-
-
-def test_a_session_finds_its_newest_active_task_without_a_whole_load(slow_load, monkeypatch: pytest.MonkeyPatch) -> None:
-    from app.models.agent import TaskType
-    from app.services import agent_service
-
-    _, loads, _, release = slow_load
-    release.set()
-
-    def row(task_id: str, day: int) -> dict:
-        created = f"2026-12-{day:02d}T00:00:00+00:00"
-        return {**_task(task_id), "status": "running", "context": {"session_key": "s"}, "created_at": created}
-
-    rows, saved = {"new": row("new", 2), "old": row("old", 1)}, []
-    monkeypatch.setattr("app.services.agent_service_active_task._persistence_enabled", lambda: True)
-    monkeypatch.setattr(agent_task_store_service, "load_active_tasks", lambda statuses: list(rows.values()))
-    monkeypatch.setattr(agent_task_store_service, "load_task", lambda task_id, **_: rows[task_id])
-    monkeypatch.setattr(agent_task_store_service, "upsert_task", saved.append)
-    task, created = agent_service.upsert_active_task(session_key="s", direction="d", task_type=TaskType.IMPL)
-    assert (task["id"], created, loads) == ("new", False, [])
-    assert [stored["id"] for stored in saved] == ["new"]

@@ -3,13 +3,11 @@ idea_id: pipeline-reliability
 status: done
 source:
   - file: api/app/services/agent_service_active_task.py
-    symbols: [find_active_task_by_fingerprint(), find_active_task_by_session_key()]
+    symbols: [find_active_task_by_fingerprint()]
 requirements:
   - "R1 — Create `check_idea_phase_history(idea_id, phase)` in new `api/app/services/task_dedup_service.py`."
-  - "R2 — In `local_runner.py:_seed_task_from_open_idea()`, after fetching `idea_tasks_payload`:"
   - "R3 — In `pipeline_advance_service.py:maybe_advance()`, before creating next-phase task:"
   - "R4 — In `pipeline_advance_service.py:_maybe_auto_retry()`, before creating retry task:"
-  - "R5 — In `idea_to_task_bridge.py`, replace `determine_task_type()` to use live task history"
   - "R6 — Extend `GET /api/ideas/{id}/tasks` response to include `phase_summary` dict keyed"
   - "R7 — When skip-ahead occurs (R3), propagate context from the completed task of the"
   - "R8 — For auto-advance and auto-retry tasks, set `context.task_fingerprint` to"
@@ -17,9 +15,7 @@ test: "cd api && python -m pytest -q tests/test_task_dedup_service.py"
 done_when:
   - 'file_exists("api/app/services/agent_service_active_task.py")'
   - 'symbol_in_file("api/app/services/agent_service_active_task.py", "find_active_task_by_fingerprint")'
-  - 'symbol_in_file("api/app/services/agent_service_active_task.py", "find_active_task_by_session_key")'
   - 'pytest_passes("api/tests/test_task_dedup_service.py")'
-
 ---
 
 > **Parent idea**: [pipeline-reliability](../ideas/pipeline-reliability.md)
@@ -57,10 +53,8 @@ idea+phase combination.
 
 | Entry Point | File | Dedup Today |
 |---|---|---|
-| Seeder | `api/scripts/local_runner.py` `_seed_task_from_open_idea()` | Checks active only, not completed |
 | Auto-advance | `api/app/services/pipeline_advance_service.py:maybe_advance()` | Checks pending/running only |
 | Auto-retry | `api/app/services/pipeline_advance_service.py:_maybe_auto_retry()` | Checks pending/running only |
-| Bridge | `scripts/idea_to_task_bridge.py:run_cycle()` | None — only global capacity |
 | Manual API | `POST /api/agent/tasks` | Fingerprint-only (optional) |
 
 ### Phase sequence (canonical)
@@ -79,13 +73,6 @@ idea+phase combination.
       `retry_budget_left` (max(0, MAX_RETRIES_PER_PHASE - failed_count)).
       Constants: `MAX_RETRIES_PER_PHASE = 2`, `MAX_TASKS_PER_PHASE = 3`.
 
-- [ ] R2 — In `local_runner.py:_seed_task_from_open_idea()`, after fetching `idea_tasks_payload`:
-      (a) Call `_phase_fully_completed()` — if True, skip with log `SEED: skipping <phase> for <idea_id> — already completed`.
-      (b) Count total tasks for phase; if >= MAX_TASKS_PER_PHASE, skip with log `SEED: capping <phase> for <idea_id> (<N> tasks exist, limit <MAX>)` and add to `_SEEDER_SKIP_CACHE`.
-      (c) Replace hardcoded `>= 10` stuck threshold with `>= MAX_TASKS_PER_PHASE`.
-      (d) Define `MAX_TASKS_PER_PHASE = 3` as module-level constant above `_seed_task_from_open_idea`.
-      (e) Completed-phase guard must execute before cap guard in code order.
-      (f) Ideas with zero tasks must still receive a task normally.
 
 - [ ] R3 — In `pipeline_advance_service.py:maybe_advance()`, before creating next-phase task:
       call `check_idea_phase_history(idea_id, next_phase)`. If `should_skip`, skip and check
@@ -96,10 +83,6 @@ idea+phase combination.
       call `check_idea_phase_history(idea_id, current_phase)`. If `should_skip`, do not retry.
       If `retry_budget_left <= 0`, escalate to `needs-decision`. If `active_count > 0`, skip.
 
-- [ ] R5 — In `idea_to_task_bridge.py`, replace `determine_task_type()` to use live task history
-      from `GET /api/ideas/{id}/tasks` instead of stale `idea.stage`. Walk the phase sequence
-      forward, skipping completed phases. If all phases complete, skip idea entirely. If chosen
-      phase has MAX_RETRIES_PER_PHASE+ failures with no completion, skip (needs human).
 
 - [ ] R6 — Extend `GET /api/ideas/{id}/tasks` response to include `phase_summary` dict keyed
       by phase name, each value containing `completed`, `failed`, `active`, `should_skip`,
@@ -116,11 +99,9 @@ idea+phase combination.
 ## Files to Create/Modify
 
 - `api/app/services/task_dedup_service.py` — **Create**: `check_idea_phase_history()`, `build_skip_context()`, `MAX_RETRIES_PER_PHASE`, `MAX_TASKS_PER_PHASE` constants
-- `api/scripts/local_runner.py` — Modify: add completed-phase guard + cap guard to `_seed_task_from_open_idea()` (R2)
 - `api/app/services/pipeline_advance_service.py` — Modify: gate `maybe_advance()` (R3) and `_maybe_auto_retry()` (R4) with dedup checks; add deterministic fingerprint (R8)
 - `api/app/services/agent_service_list.py` — Modify: add `phase_summary` to `list_tasks_for_idea()` (R6)
 - `api/app/models/idea.py` — Modify: add `PhaseSummary` model, update `IdeaTasksResponse` (R6)
-- `scripts/idea_to_task_bridge.py` — Modify: add dedup gate, fix `determine_task_type()` to use task history (R5)
 - `api/tests/test_task_dedup_service.py` — **Create**: unit tests for dedup gate and context propagation
 
 ## Data Model Changes

@@ -3,8 +3,7 @@
 
 Sister file to test_agent_pipeline.py (state-machine tests). This
 covers the GET /api/pipeline/pulse endpoint that wraps
-pipeline_pulse_service and the GET /api/agent/pipeline-status
-contract that tooling depends on.
+pipeline_pulse_service.
 """
 from __future__ import annotations
 
@@ -44,12 +43,4 @@ def test_pipeline_pulse_rejects_window_outside_bounds(client):
 def test_pipeline_pulse_accepts_task_limit(client):
     """task_limit is also bounded."""
     response = client.get("/api/pipeline/pulse", params={"task_limit": 100})
-    assert response.status_code == 200
-
-
-def test_pipeline_status_endpoint_returns_200(client):
-    """The /api/agent/pipeline-status contract — tested in
-    test_agent_pipeline_status_diagnostics_api.py for shape; here we
-    just confirm it's reachable from the pipeline-router perspective."""
-    response = client.get("/api/agent/pipeline-status")
     assert response.status_code == 200

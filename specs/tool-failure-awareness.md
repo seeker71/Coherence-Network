@@ -4,17 +4,12 @@ status: done
 source:
   - file: api/app/services/failure_taxonomy_service.py
     symbols: [failure pattern recognition]
-  - file: api/app/services/agent_execution_retry.py
-    symbols: [failure analysis]
 done_when:
   - "For every agent task command execution, record a runtime event:"
   - "When a command fails (non-zero exit OR timeout OR suspicious zero-output success), write a friction event via API:"
   - "Monitor should raise a `expensive_failed_task` issue when recent failed tasks exceed a cost threshold:"
   - 'file_exists("api/app/services/failure_taxonomy_service.py")'
   - 'symbol_in_file("api/app/services/failure_taxonomy_service.py", "failure")'
-  - 'file_exists("api/app/services/agent_execution_retry.py")'
-  - 'symbol_in_file("api/app/services/agent_execution_retry.py", "failure")'
-  - 'pytest_passes("api/tests/test_agent_runner_tool_failure_telemetry.py")'
 test: "python3 -m pytest api/tests/test_agent_runner_tool_failure_telemetry.py -x -v"
 constraints:
   - "changes scoped to listed files only"
@@ -91,9 +86,7 @@ constraints:
 
 ## Implementation (Allowed Files)
 - `specs/tool-failure-awareness.md`
-- `api/scripts/agent_runner.py`
 - `api/scripts/monitor_pipeline.py`
-- `api/tests/test_agent_runner_tool_failure_telemetry.py`
 - `docs/system_audit/commit_evidence_2026-02-15_tool-failure-awareness.json`
 
 ## Validation
@@ -134,5 +127,4 @@ python3 -m pytest api/tests/test_agent_runner_tool_failure_telemetry.py -x -v
 ## Files
 
 - `api/app/services/failure_taxonomy_service.py`
-- `api/app/services/agent_execution_retry.py`
 

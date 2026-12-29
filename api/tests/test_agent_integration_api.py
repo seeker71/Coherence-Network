@@ -81,11 +81,3 @@ def test_tasks_count_endpoint_returns_200(client):
     assert response.status_code == 200
     body = response.json()
     assert isinstance(body, dict)
-
-
-def test_tasks_attention_endpoint_returns_list_shape(client):
-    response = client.get("/api/agent/tasks/attention")
-    assert response.status_code == 200
-    body = response.json()
-    # Attention list contract: returns task list with output/decision context
-    assert isinstance(body, (list, dict))

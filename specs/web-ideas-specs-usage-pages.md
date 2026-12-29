@@ -6,8 +6,6 @@ source:
     symbols: [ideas overview page]
   - file: web/app/specs/page.tsx
     symbols: [specs browse page]
-  - file: web/app/usage/page.tsx
-    symbols: [usage analytics page]
 done_when:
   - "Home page must link to:"
   - "Client pages must default API base to production Railway when `NEXT_PUBLIC_API_URL` is unset."
@@ -18,8 +16,6 @@ done_when:
   - 'symbol_in_file("web/app/ideas/page.tsx", "ideas")'
   - 'file_exists("web/app/specs/page.tsx")'
   - 'symbol_in_file("web/app/specs/page.tsx", "specs")'
-  - 'file_exists("web/app/usage/page.tsx")'
-  - 'symbol_in_file("web/app/usage/page.tsx", "usage")'
 test: "cd api && python -m pytest tests/ -q"
 constraints:
   - "changes scoped to listed files only"
@@ -27,15 +23,14 @@ constraints:
 ---
 
 > **Parent idea**: [user-surfaces](../ideas/user-surfaces.md)
-> **Source**: [`web/app/ideas/page.tsx`](../web/app/ideas/page.tsx) | [`web/app/specs/page.tsx`](../web/app/specs/page.tsx) | [`web/app/usage/page.tsx`](../web/app/usage/page.tsx)
+> **Source**: [`web/app/ideas/page.tsx`](../web/app/ideas/page.tsx) | [`web/app/specs/page.tsx`](../web/app/specs/page.tsx)
 
-# Web Pages For Ideas, Specs, Usage (Human Parity)
+# Web Pages For Ideas and Specs (Human Parity)
 
 ## Purpose
 On `https://coherencycoin.com/`, provide human-browsable pages for:
 - ideas
 - specs
-- usage (runtime + friction)
 
 Also ensure web pages that fetch the API work in production even when `NEXT_PUBLIC_API_URL` is not configured.
 
@@ -45,7 +40,6 @@ Also ensure web pages that fetch the API work in production even when `NEXT_PUBL
    - `/portfolio`
    - `/ideas`
    - `/specs`
-   - `/usage`
 
 ### API Base Default
 2. Client pages must default API base to the public Hostinger API when the local config does not override it.
@@ -56,9 +50,6 @@ Also ensure web pages that fetch the API work in production even when `NEXT_PUBL
 3. `/ideas` lists ideas from `GET /api/ideas`.
 4. `/ideas/[idea_id]` shows idea details, open questions, and links to relevant APIs.
 5. `/specs` lists specs from `GET /api/inventory/system-lineage` (`specs.items`).
-6. `/usage` shows:
-   - runtime summary by idea from `GET /api/runtime/ideas/summary`
-   - friction report from `GET /api/friction/report`
 
 
 ## Research Inputs
@@ -98,18 +89,12 @@ constraints:
 - `web/app/assets/page.tsx`
 - `web/app/contributions/page.tsx`
 - `web/app/tasks/page.tsx`
-- `web/app/import/page.tsx`
-- `web/app/search/page.tsx`
-- `web/app/project/[ecosystem]/[name]/page.tsx`
-- `web/app/friction/page.tsx`
-- `web/app/gates/page.tsx`
 - `web/app/api-health/page.tsx`
 - `web/app/api/health-proxy/route.ts`
 - `web/app/api/runtime-beacon/route.ts`
 - `web/app/ideas/page.tsx`
 - `web/app/ideas/[idea_id]/page.tsx`
 - `web/app/specs/page.tsx`
-- `web/app/usage/page.tsx`
 - `docs/system_audit/commit_evidence_2026-02-15_web-ideas-specs-usage-pages.json`
 
 ## Validation
@@ -117,7 +102,6 @@ constraints:
 - `python3 scripts/validate_commit_evidence.py --file docs/system_audit/commit_evidence_2026-02-15_web-ideas-specs-usage-pages.json`
 - `curl -fsS https://coherencycoin.com/ideas`
 - `curl -fsS https://coherencycoin.com/specs`
-- `curl -fsS https://coherencycoin.com/usage`
 
 ## Failure and Retry Behavior
 
@@ -145,7 +129,6 @@ cd web && npm ci --cache ./tmp-npm-cache --no-fund --no-audit && npm run build
 python3 scripts/validate_commit_evidence.py --file docs/system_audit/commit_evidence_2026-02-15_web-ideas-specs-usage-pages.json
 curl -fsS https://coherencycoin.com/ideas
 curl -fsS https://coherencycoin.com/specs
-curl -fsS https://coherencycoin.com/usage
 ```
 
 ## Known Gaps and Follow-up Tasks

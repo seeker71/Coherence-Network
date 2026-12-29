@@ -97,13 +97,5 @@ class PayoutPreview(BaseModel):
     payouts: list[PayoutRow]
 
 
-class MinimumE2EFlowResponse(BaseModel):
-    lineage_id: str
-    usage_event_id: str
-    valuation: LineageValuation
-    payout_preview: PayoutPreview
-    checks: list[str]
-
-
 class LineageLinksResponse(BaseModel):
     links: list[LineageLink]

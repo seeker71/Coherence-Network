@@ -70,7 +70,7 @@ def _bootstrap_db_metrics_if_needed() -> None:
 
 
 def _empty_aggregates() -> dict[str, Any]:
-    """Return empty structure for GET /api/agent/metrics when no data or on error."""
+    """The empty shape, when there is no data or on error."""
     return {
         "success_rate": {"completed": 0, "failed": 0, "total": 0, "rate": 0.0},
         "execution_time": {"p50_seconds": 0, "p95_seconds": 0},
@@ -140,7 +140,7 @@ def _load_records() -> List[dict]:
 
 
 def get_aggregates(window_days: int | None = None) -> dict[str, Any]:
-    """Aggregate metrics for GET /api/agent/metrics. Rolling window (default 7d). Returns empty structure on error."""
+    """Aggregate task metrics. Rolling window (default 7d). Returns empty structure on error."""
     days = window_days if window_days is not None and 1 <= window_days <= 90 else WINDOW_DAYS
     try:
         records = _load_records()

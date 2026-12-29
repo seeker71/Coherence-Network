@@ -1,9 +1,8 @@
 """Friction entry-point and category rollups.
 
 Extracted from friction_service.py to keep modules under the modularity
-threshold (per drift detection #163). Public surface: friction_entry_points,
-friction_categories — both re-exported from friction_service for backward
-compat.
+threshold (per drift detection #163). friction_categories is re-exported
+from friction_service.
 """
 
 from __future__ import annotations
@@ -174,7 +173,7 @@ def friction_entry_points(window_days: int = 7, limit: int = 20) -> dict[str, An
             cost_of_delay=event.cost_of_delay,
             wasted_minutes=event.time_open_hours * 60.0 if event.time_open_hours else 0.0,
             recommended_action=event.unblock_condition,
-            evidence_links=["/api/friction/events?status=open", "/friction"],
+            evidence_links=["/api/friction/events?status=open"],
             source="friction_events",
         )
 
@@ -189,7 +188,7 @@ def friction_entry_points(window_days: int = 7, limit: int = 20) -> dict[str, An
             continue
         severity = str(row.get("severity") or "medium")
         action = str(row.get("suggested_action") or "Triage and resolve this pipeline issue.")
-        links: list[str] = ["/api/agent/monitor-issues", "/agent"]
+        links: list[str] = ["/agent"]
         if "http" in action:
             links.extend(
                 [chunk for chunk in action.split() if chunk.startswith("http://") or chunk.startswith("https://")]
@@ -229,7 +228,7 @@ def friction_entry_points(window_days: int = 7, limit: int = 20) -> dict[str, An
             cost_of_delay=round(failed_minutes, 4),
             wasted_minutes=round(failed_minutes, 4),
             recommended_action="Reduce repeated failures for this task type before running more CI-heavy iterations.",
-            evidence_links=["/api/agent/metrics", "/usage"],
+            evidence_links=["/pipeline"],
             source="metrics",
         )
 
@@ -247,8 +246,7 @@ def friction_entry_points(window_days: int = 7, limit: int = 20) -> dict[str, An
                 f"(current {round(failure_rate * 100.0, 1)}%)."
             )
             links = [
-                "/api/agent/monitor-issues",
-                "/api/friction/entry-points",
+                "/api/friction/categories",
                 *([str(item) for item in gha.get("official_records", []) if isinstance(item, str)]),
                 *([str(item) for item in gha.get("sample_failed_run_links", []) if isinstance(item, str)]),
             ]
@@ -312,7 +310,7 @@ def friction_entry_points(window_days: int = 7, limit: int = 20) -> dict[str, An
                 "recommended_action": (
                     "Enable monitor pipeline and runtime metrics collection so failures and high-cost tasks become visible as friction entry points."
                 ),
-                "evidence_links": ["/api/agent/monitor-issues", "/api/agent/metrics", "/api/friction/events"],
+                "evidence_links": ["/api/friction/events"],
                 "sources": ["friction_gap_detector"],
             }
         ]

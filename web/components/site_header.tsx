@@ -35,11 +35,10 @@ const PRIMARY_NAV: NavItemKey[] = [
 // Secondary surfaces — kept in "More" because a new visitor doesn't
 // need them on the first surface. These are the practical doorways a
 // curious arrival might actually want: field kit, playground, garden,
-// treasury, search, blog, and the API for builders.
+// blog, and the API for builders.
 const SECONDARY_NAV: NavItemKey[] = [
   { href: "/vision/recipes", labelKey: "nav.recipes" },
   { href: "/invest", labelKey: "nav.invest" },
-  { href: "/search", labelKey: "nav.search" },
   { href: "/blog", labelKey: "nav.blog" },
 ];
 

@@ -17,8 +17,6 @@ Three flows cover the surface:
 
 from __future__ import annotations
 
-import json
-import os
 
 import pytest
 
@@ -204,84 +202,3 @@ def test_hygiene_scoring_and_catchall(monkeypatch: pytest.MonkeyPatch):
     ))
     assert passes["status"] == TaskStatus.PENDING
     assert passes.get("decision_prompt") is None
-
-
-def test_credential_routing(tmp_path):
-    """Token lookup by repo URL + worker-loop repo filter. Token
-    lookup is case-insensitive, protocol-agnostic, trailing-slash
-    forgiving; returns None on no match, empty URL, or missing
-    keystore. Worker-loop filter: --repo flag restricts to matching
-    repos, auto-filter (no flag) skips tasks without tokens, no
-    workspace URL always passes."""
-
-    def write_keys(tokens: dict) -> str:
-        ks_dir = os.path.join(str(tmp_path), ".coherence-network")
-        os.makedirs(ks_dir, exist_ok=True)
-        ks_path = os.path.join(ks_dir, "keys.json")
-        with open(ks_path, "w") as f:
-            json.dump({"repo_tokens": tokens}, f)
-        return ks_path
-
-    def get_token(repo_url: str, ks_path: str) -> str | None:
-        """Mirror of _get_repo_token in local_runner.py."""
-        if not repo_url:
-            return None
-        if os.path.exists(ks_path):
-            try:
-                with open(ks_path, encoding="utf-8") as f:
-                    ks = json.load(f)
-                normalized = repo_url.lower().replace("https://", "").replace("http://", "").rstrip("/")
-                for rurl, token in ks.get("repo_tokens", {}).items():
-                    nrurl = rurl.lower().replace("https://", "").replace("http://", "").rstrip("/")
-                    if nrurl == normalized:
-                        return token
-            except Exception:
-                pass
-        return None
-
-    def should_skip(task_url: str, repo_filter: str, has_token: bool) -> bool:
-        """Mirror of worker-loop credential gate."""
-        if repo_filter:
-            norm_filter = repo_filter.lower().replace("https://", "").replace("http://", "").rstrip("/")
-            norm_task = task_url.lower().replace("https://", "").replace("http://", "").rstrip("/")
-            if norm_task and norm_task != norm_filter:
-                return True
-        elif task_url and not has_token:
-            return True
-        return False
-
-    # Token lookup — every normalization case.
-    ks = write_keys({"https://github.com/user/repo": "ghp_token123"})
-    assert get_token("https://github.com/user/repo", ks) == "ghp_token123"
-    assert get_token("github.com/user/repo", ks) == "ghp_token123"  # protocol stripped
-
-    ks_case = write_keys({"https://GitHub.com/User/Repo": "ghp_case"})
-    assert get_token("https://github.com/user/repo", ks_case) == "ghp_case"
-
-    ks_slash = write_keys({"https://github.com/user/repo/": "ghp_slash"})
-    assert get_token("https://github.com/user/repo", ks_slash) == "ghp_slash"
-
-    ks_other = write_keys({"https://github.com/user/other-repo": "ghp_other"})
-    assert get_token("https://github.com/user/repo", ks_other) is None
-
-    assert get_token("", ks_other) is None
-    assert get_token("https://github.com/user/repo",
-                     os.path.join(str(tmp_path), "nope", "keys.json")) is None
-
-    # Worker-loop repo filter — every branch of the gate.
-    # --repo flag matching URL passes.
-    assert not should_skip("https://github.com/user/repo",
-                           "https://github.com/user/repo", True)
-    # --repo flag mismatch → skipped.
-    assert should_skip("https://github.com/user/other",
-                       "https://github.com/user/repo", True)
-    # Normalization applies to filter comparison.
-    assert not should_skip("github.com/User/Repo/",
-                           "https://GitHub.com/user/repo", True)
-    # Auto-filter (no --repo), no token → skipped.
-    assert should_skip("https://github.com/user/repo", "", False)
-    # Auto-filter with token → passes.
-    assert not should_skip("https://github.com/user/repo", "", True)
-    # Empty task URL always passes (nothing to mismatch).
-    assert not should_skip("", "", False)
-    assert not should_skip("", "https://github.com/user/repo", False)

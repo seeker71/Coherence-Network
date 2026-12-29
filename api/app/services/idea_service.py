@@ -103,22 +103,6 @@ def is_idea_external(idea_id: str) -> bool:
     return False
 
 
-def get_workspace_git_url(idea_id: str) -> str | None:
-    """Return the workspace_git_url for an idea if set, None otherwise."""
-    idea = get_idea(idea_id)
-    if idea is None:
-        return None
-    if hasattr(idea, "workspace_git_url"):
-        return idea.workspace_git_url
-    if hasattr(idea, "idea") and hasattr(idea.idea, "workspace_git_url"):
-        return idea.idea.workspace_git_url
-    return None
-
-
-
-
-
-
 def _resolve_idea_raw(id_or_slug: str, ideas: list) -> "Idea | None":
     """Resolve UUID, current slug, or historical slug to an Idea object."""
     # 1. Exact id match (UUID or legacy slug)

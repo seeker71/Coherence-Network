@@ -4,10 +4,11 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 42
+**Total files**: 43
 
 | File | Purpose |
 |---|---|
+| [ago.ts](ago.ts) | _no top-of-file purpose_ |
 | [api.ts](api.ts) | _no top-of-file purpose_ |
 | [app-config.ts](app-config.ts) | _no top-of-file purpose_ |
 | [asset-types.ts](asset-types.ts) | Pure helpers for asset types — kept out of any component file so |
@@ -19,7 +20,6 @@
 | [contributor-sign-in.ts](contributor-sign-in.ts) | _no top-of-file purpose_ |
 | [edge-spectrum.ts](edge-spectrum.ts) | Spectrum colors for the seven canonical edge-type families. |
 | [egress.ts](egress.ts) | _no top-of-file purpose_ |
-| [entry-paths.ts](entry-paths.ts) | _no top-of-file purpose_ |
 | [error-text.ts](error-text.ts) | What an API refusal says, for a person to read. `detail` is a sentence, or, |
 | [fetch.ts](fetch.ts) | _no top-of-file purpose_ |
 | [hati-grocery-balance.ts](hati-grocery-balance.ts) | Token-silent resilience policy for the private Hati grocery Sheet balance. |
@@ -30,6 +30,7 @@
 | [i18n.ts](i18n.ts) | Locale-text-as-data helpers. |
 | [identity.ts](identity.ts) | Soft-identity helpers shared across client surfaces. |
 | [lineage-works.ts](lineage-works.ts) | lineage-works — chronological order of the load-bearing works in |
+| [live.ts](live.ts) | _no top-of-file purpose_ |
 | [live_refresh.ts](live_refresh.ts) | _no top-of-file purpose_ |
 | [living-signal.ts](living-signal.ts) | _no top-of-file purpose_ |
 | [locale-fetch.ts](locale-fetch.ts) | Server-side helper for locale-aware API fetches. |
@@ -43,10 +44,10 @@
 | [renderer-sdk.ts](renderer-sdk.ts) | Renderer SDK — the public interface for building compatible asset renderers. |
 | [request-locale.ts](request-locale.ts) | _no top-of-file purpose_ |
 | [stewardship-documents.ts](stewardship-documents.ts) | Bounded reader and link rewriter for the repository's public stewardship corpus. |
+| [tasks.ts](tasks.ts) | _no top-of-file purpose_ |
 | [use-paged-list.ts](use-paged-list.ts) | Reusable hook for surfaces that read a paginated list endpoint |
 | [utils.ts](utils.ts) | _no top-of-file purpose_ |
 | [vision-utils.ts](vision-utils.ts) | Shared utilities for Living Collective vision pages. |
 | [visitor.ts](visitor.ts) | visitor — every visitor is a provisional contributor, from their |
-| [wallet-config.ts](wallet-config.ts) | _no top-of-file purpose_ |
 | [workspace-server.ts](workspace-server.ts) | Workspace scope — server-only helpers. |
 | [workspace.ts](workspace.ts) | Workspace scope — tenant identity for the web UI. |

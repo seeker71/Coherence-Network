@@ -93,11 +93,8 @@ export default function ApiHealthPage() {
         <Link href="/" className="text-muted-foreground hover:text-foreground">
           ← Coherence Network
         </Link>
-        <Link href="/gates" className="text-muted-foreground hover:text-foreground">
-          Gates
-        </Link>
-        <Link href="/usage" className="text-muted-foreground hover:text-foreground">
-          Usage
+        <Link href="/pipeline" className="text-muted-foreground hover:text-foreground">
+          Pipeline
         </Link>
       </div>
       <h1 className="text-2xl font-bold mb-4">API Health</h1>

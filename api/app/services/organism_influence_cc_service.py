@@ -111,7 +111,6 @@ def compute_organism_influence_cc(
         },
         "top_influencers": top_rows,
         "dynamic_access": {
-            "api": f"/api/field-stories/{slug}/organism-influence-cc",
             "mcp_tool": "get_organism_influence_cc",
             "cli": f"python3 scripts/organism_influence_cc.py --slug {slug}",
             "ledger_read": "/api/contributions/ledger/{ledger_recipient_id}",

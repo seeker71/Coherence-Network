@@ -5,7 +5,7 @@ import logging
 from datetime import datetime, timezone, timedelta
 from typing import Literal, Optional
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import Response
 
 from app.config_loader import get_bool
@@ -17,7 +17,6 @@ from app.models.agent import (
     AgentTaskRow,
     AgentTaskRows,
     AgentTaskUpdate,
-    AgentTaskUpsertActive,
     TaskStatus,
     TaskType,
 )
@@ -25,14 +24,12 @@ from app.models.error import ErrorDetail
 from app.routers.agent_helpers import (
     target_state_context_patch,
     task_idea_id,
-    task_to_attention_item,
     task_to_full,
     task_to_item,
     task_to_row,
     task_status_value,
     task_update_has_fields,
 )
-from app.routers.agent_telegram_format import format_task_alert, is_runner_task_update
 from app.services.app_mode import running_under_test
 from app.services import agent_service, idea_service, live_marks_service
 from app.services.shared_read import shared_json
@@ -54,42 +51,15 @@ def _route_side_effects_enabled_in_tests() -> bool:
     responses={422: {"description": "Invalid task_type, empty direction, or validation error (detail: list of {loc, msg, type})"}},
     summary="Submit a task. Execution is handled by federation node runners, not server-side",
 )
-async def create_task(data: AgentTaskCreate, background_tasks: BackgroundTasks) -> AgentTask:
+async def create_task(data: AgentTaskCreate) -> AgentTask:
     """Submit a task. Execution is handled by federation node runners, not server-side.
 
     Tasks are created as pending and picked up by node runners via polling.
     The slot selector on each node determines the provider based on capabilities.
-    No server-side auto-execution — openrouter is not hardcoded as default.
+    No server-side execution.
     """
     task = agent_service.create_task(data)
     return AgentTask(**task_to_full(task))
-
-
-@router.post(
-    "/tasks/upsert-active",
-    responses={
-        409: {"description": "Task already claimed/running by another worker", "model": ErrorDetail},
-    },
-    summary="Ensure an external work session is represented as a running task",
-)
-async def upsert_active_task(data: AgentTaskUpsertActive) -> dict:
-    """Ensure an external work session is represented as a running task."""
-    try:
-        task, created = agent_service.upsert_active_task(
-            session_key=data.session_key,
-            direction=data.direction,
-            task_type=data.task_type,
-            worker_id=data.worker_id,
-            context=data.context if isinstance(data.context, dict) else None,
-        )
-    except agent_service.TaskClaimConflictError as exc:
-        claimed = exc.claimed_by or "another worker"
-        raise HTTPException(status_code=409, detail=f"Task already claimed by {claimed}") from exc
-
-    return {
-        "created": created,
-        "task": AgentTask(**task_to_full(task)).model_dump(mode="json"),
-    }
 
 
 @router.delete(
@@ -136,81 +106,6 @@ async def list_tasks(
         if runtime_fallback_backfill > 0
         else None,
     )
-
-
-@router.get("/reap-history", summary="Return per-idea reap summary for the last 30 days (Spec 169 R7)")
-async def get_reap_history(
-    idea_id: Optional[str] = Query(None),
-    needs_attention: Optional[bool] = Query(None),
-    limit: int = Query(50, ge=1, le=200),
-) -> dict:
-    """Return per-idea reap summary for the last 30 days (Spec 169 R7).
-
-    Aggregates timed_out tasks grouped by (idea_id, task_type).
-    Each item includes timeout_count, last_reaped_at, needs_human_attention,
-    last_error_class, and last_partial_output_pct.
-    """
-    from app.services.smart_reap_service import aggregate_reap_history
-
-    cutoff = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
-
-    # Fetch all timed_out tasks within 30 days (up to 500)
-    raw = agent_service.list_tasks(status="timed_out", limit=500, offset=0)
-    if isinstance(raw, tuple):
-        timed_out_tasks, *_ = raw
-    else:
-        timed_out_tasks = raw
-
-    # Filter to last 30 days
-    def _within_30_days(t: dict) -> bool:
-        updated = t.get("updated_at") or t.get("created_at") or ""
-        return str(updated) >= cutoff
-
-    timed_out_tasks = [t for t in timed_out_tasks if _within_30_days(t)]
-
-    items = aggregate_reap_history(
-        timed_out_tasks,
-        idea_id_filter=idea_id,
-        needs_attention_filter=needs_attention,
-        limit=limit,
-    )
-    return {"items": items, "total": len(items)}
-
-
-@router.get(
-    "/tasks/{task_id}/reap-diagnosis",
-    responses={404: {"description": "Task not reaped or not found", "model": ErrorDetail}},
-    summary="Return the reap_diagnosis sub-object for a reaped task (Spec 169 R9)",
-)
-async def get_reap_diagnosis(task_id: str) -> dict:
-    """Return the reap_diagnosis sub-object for a reaped task (Spec 169 R9).
-
-    Returns 404 if the task was never reaped or has no diagnosis.
-    """
-    task = agent_service.get_task(task_id)
-    if task is None:
-        raise HTTPException(
-            status_code=404,
-            detail=f"Task {task_id} has no reap diagnosis (never reaped or not found)",
-        )
-    ctx = task.get("context") or {}
-    diagnosis = ctx.get("reap_diagnosis")
-    if not diagnosis:
-        raise HTTPException(
-            status_code=404,
-            detail=f"Task {task_id} has no reap diagnosis (never reaped or not found)",
-        )
-    return {"task_id": task_id, **diagnosis}
-
-
-@router.get("/tasks/attention", summary="List tasks with status needs_decision or failed only (spec 003: includes output, decision…")
-async def get_attention_tasks(limit: int = Query(20, ge=1, le=100)) -> dict:
-    """List tasks with status needs_decision or failed only (spec 003: includes output, decision_prompt)."""
-    items, total = agent_service.get_attention_tasks(limit=limit)
-    return {
-        "tasks": [task_to_attention_item(t) for t in items],
-        "total": total,
-    }
 
 
 @router.get("/tasks/count", response_model=dict, summary="Lightweight task counts for dashboards (total, by_status)")
@@ -266,10 +161,8 @@ async def get_task(task_id: str) -> AgentTask:
 async def update_task(
     task_id: str,
     data: AgentTaskUpdate,
-    background_tasks: BackgroundTasks,
 ) -> AgentTask:
     """Update task. Supports status, output, progress_pct, current_step, decision_prompt, decision.
-    Sends Telegram alerts for needs_decision/failed status only.
     When decision present and task needs_decision, sets status→running.
     """
     if not task_update_has_fields(data):
@@ -350,23 +243,6 @@ async def update_task(
             raise HTTPException(status_code=409, detail=f"Task already claimed by {claimed}") from exc
     if task is None:
         raise HTTPException(status_code=404, detail="Task not found")
-    runner_update = is_runner_task_update(
-        worker_id=data.worker_id,
-        context_patch=context_patch if context_patch else data.context,
-    )
-    task_status_val = task_status_value(task)
-    entered_attention_state = (
-        task_status_val in {TaskStatus.NEEDS_DECISION.value, TaskStatus.FAILED.value}
-        and task_status_val != previous_status_value
-    )
-    if entered_attention_state:
-        from app.services import telegram_adapter
-
-        if telegram_adapter.is_configured():
-            msg = format_task_alert(task, runner_update=runner_update)
-            if data.output:
-                msg += f"\n\nOutput: {data.output[:200]}"
-            background_tasks.add_task(telegram_adapter.send_alert, msg)
     # Process escalation decisions (A/B/C/D from needs_decision tasks)
     if (data.decision
             and previous_status_value == TaskStatus.NEEDS_DECISION.value

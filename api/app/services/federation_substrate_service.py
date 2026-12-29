@@ -36,7 +36,6 @@ from sqlalchemy.orm import Session
 from app.models.federation import (
     ALIGNMENT_STATUSES,
     CanonicalAttestationOut,
-    CanonicalDiscoverResponse,
     CanonicalExchangeResponse,
     CanonicalShapeOut,
     CanonicalShapesListResponse,
@@ -134,43 +133,6 @@ def local_canonicals(
         instance_id=instance_id,
         canonicals=out,
         count=len(out),
-    )
-
-
-def discover_local_canonical(
-    session: Session, canonical_name: str
-) -> CanonicalDiscoverResponse:
-    """Single-shape lookup — does this instance carry `canonical_name`?
-
-    Returns `found=False` if either (a) the canonical isn't in
-    `CANONICAL_SHAPES` for this instance's build OR (b) it's declared but
-    not yet interned. The content_hash IS returned even when not interned
-    (it depends on the declaration, not the cell), so a peer can compare
-    structural intent even before either side completes interning.
-    """
-    for c_name, role_slots, _modality_tags in CANONICAL_SHAPES:
-        if c_name != canonical_name:
-            continue
-        chash = canonical_content_hash(canonical_name, list(role_slots))
-        cell = lookup_cell(session, DOMAIN_RECIPE_SHAPE, canonical_name)
-        if cell is None:
-            return CanonicalDiscoverResponse(
-                canonical_name=canonical_name,
-                found=False,
-                content_hash=chash,
-                blueprint=None,
-            )
-        return CanonicalDiscoverResponse(
-            canonical_name=canonical_name,
-            found=True,
-            content_hash=chash,
-            blueprint=_node_id_to_dict(cell.blueprint),
-        )
-    return CanonicalDiscoverResponse(
-        canonical_name=canonical_name,
-        found=False,
-        content_hash=None,
-        blueprint=None,
     )
 
 

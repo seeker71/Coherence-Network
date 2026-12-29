@@ -74,15 +74,13 @@ class TestCommandRegistration:
             assert cmd_path.exists(), f"Imported command file missing: {cmd_path}"
 
     def test_no_orphan_command_files(self) -> None:
-        """Every .mjs file in commands/ is referenced in coh.mjs imports (known legacy orphans excluded)."""
+        """Every .mjs file in commands/ is referenced in coh.mjs imports."""
         source = CLI_BIN.read_text(encoding="utf-8")
         import_pattern = re.compile(r'from\s+"\.\.\/lib\/commands\/([^"]+\.mjs)"')
         imported_files = set(import_pattern.findall(source))
 
         actual_files = {f.name for f in CLI_COMMANDS_DIR.glob("*.mjs")}
-        # Legacy command files that exist but are not wired into coh.mjs
-        known_orphans = {"federation.mjs", "inventory.mjs", "runtime.mjs"}
-        orphans = actual_files - imported_files - known_orphans
+        orphans = actual_files - imported_files
         assert not orphans, (
             f"Orphan command files not imported in coh.mjs: {sorted(orphans)}"
         )
@@ -175,18 +173,6 @@ class TestAPIContract:
             assert r.status_code == 200
             body = r.json()
             assert isinstance(body, list), f"Expected list, got {type(body).__name__}"
-
-    @pytest.mark.asyncio
-    async def test_pipeline_status_shape(self) -> None:
-        """GET /api/agent/pipeline-status returns expected keys."""
-        from httpx import ASGITransport, AsyncClient
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-            r = await client.get("/api/agent/pipeline-status")
-            assert r.status_code == 200
-            body = r.json()
-            for key in ("running", "pending", "recent_completed"):
-                assert key in body, f"Missing '{key}' key in pipeline-status response"
-
 
 # ---------------------------------------------------------------------------
 # Smoke Tests (subprocess against real CLI binary)

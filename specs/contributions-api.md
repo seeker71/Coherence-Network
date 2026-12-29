@@ -11,7 +11,6 @@ requirements:
   - "GET /api/contributions/{id} — Retrieve contribution by ID (404 if not found)"
   - "GET /api/assets/{asset_id}/contributions — List all contributions to an asset"
   - "GET /api/contributors/{contributor_id}/contributions — List all contributions by a contributor"
-  - "POST /api/contributions/github — Track contribution from GitHub webhook (auto-create contributor/asset)"
   - "Coherence score auto-calculated from metadata (has_tests, has_docs, complexity)"
   - "Contributions update asset.total_cost automatically"
   - "All endpoints return 404 when contributor or asset not found"
@@ -21,7 +20,6 @@ done_when:
   - "GET /api/contributions/{id} — Retrieve contribution by ID (404 if not found)"
   - "GET /api/assets/{asset_id}/contributions — List all contributions to an asset"
   - "GET /api/contributors/{contributor_id}/contributions — List all contributions by a contributor"
-  - "POST /api/contributions/github — Track contribution from GitHub webhook (auto-create contributor/asset)"
   - 'file_exists("api/app/routers/contributions.py")'
   - 'symbol_in_file("api/app/routers/contributions.py", "create_contribution")'
   - 'symbol_in_file("api/app/routers/contributions.py", "list_contributions")'
@@ -51,7 +49,6 @@ Track contributions (time, effort, code) from contributors to assets with automa
 - [x] GET /api/contributions/{id} — Retrieve contribution by ID (404 if not found)
 - [x] GET /api/assets/{asset_id}/contributions — List all contributions to an asset
 - [x] GET /api/contributors/{contributor_id}/contributions — List all contributions by a contributor
-- [x] POST /api/contributions/github — Track contribution from GitHub webhook (auto-create contributor/asset)
 - [x] Coherence score auto-calculated from metadata (has_tests, has_docs, complexity)
 - [x] Contributions update asset.total_cost automatically
 - [x] All endpoints return 404 when contributor or asset not found
@@ -78,7 +75,6 @@ done_when:
   - GET /api/contributions/{id} — Retrieve contribution by ID (404 if not found)
   - GET /api/assets/{asset_id}/contributions — List all contributions to an asset
   - GET /api/contributors/{contributor_id}/contributions — List all contributions by a contributor
-  - POST /api/contributions/github — Track contribution from GitHub webhook (auto-create contributor/asset)
 commands:
   - python3 -m pytest api/tests/test_contributions.py -x -v
 constraints:
@@ -198,87 +194,6 @@ or
   "detail": "Asset not found"
 }
 ```
-
-### `POST /api/contributions/github`
-
-**Purpose**: Track contribution from GitHub webhook (auto-creates contributor/asset if needed)
-
-**Request**
-```json
-{
-  "contributor_email": "alice@example.com",
-  "repository": "org/repo",
-  "commit_hash": "abc123def456",
-  "cost_amount": 100.00,
-  "metadata": {
-    "files_changed": 3,
-    "lines_added": 50,
-    "lines_deleted": 10
-  }
-}
-```
-
-- `contributor_email`: String (required) — Auto-creates contributor if not found
-- `repository`: String (required) — Auto-creates asset if not found
-- `commit_hash`: String (required) — Stored in metadata
-- `cost_amount`: Decimal (required) — Contribution value
-- `metadata`: Object (optional) — GitHub commit metadata
-
-**Response 201**
-```json
-{
-  "id": "770e8400-e29b-41d4-a716-446655440000",
-  "contributor_id": "550e8400-e29b-41d4-a716-446655440000",
-  "asset_id": "660e8400-e29b-41d4-a716-446655440000",
-  "cost_amount": 100.00,
-  "coherence_score": 0.8,
-  "metadata": {
-    "files_changed": 3,
-    "lines_added": 50,
-    "lines_deleted": 10,
-    "commit_hash": "abc123def456",
-    "repository": "org/repo",
-    "contributor_email": "alice@example.com"
-  },
-  "timestamp": "2026-02-15T12:00:00Z"
-}
-```
-
-**Coherence Calculation (GitHub)**:
-- Baseline: 0.5
-- +0.1 if `files_changed > 0`
-- +0.2 if `lines_added > 0 && lines_added < 100` (well-scoped)
-- +0.1 if `lines_added >= 100` (large changes)
-- Capped at 1.0
-
----
-
-### `POST /api/contributions/github/debug`
-
-**Purpose**: Debug version of GitHub webhook (returns errors instead of raising)
-
-**Request**: Same as `/api/contributions/github`
-
-**Response 200** (success)
-```json
-{
-  "success": true,
-  "contribution_id": "770e8400-e29b-41d4-a716-446655440000",
-  "contributor_id": "550e8400-e29b-41d4-a716-446655440000",
-  "asset_id": "660e8400-e29b-41d4-a716-446655440000"
-}
-```
-
-**Response 200** (error)
-```json
-{
-  "success": false,
-  "error": "Database connection failed",
-  "error_type": "ConnectionError",
-  "traceback": "..."
-}
-```
-
 
 ### Input Validation
 

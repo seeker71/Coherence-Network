@@ -9,10 +9,12 @@ first-order Form value ``(list "__dict__" "k" v ...)`` consumed by fkwu. There
 is no alternate inline/Preloader representation in the production path.
 
 The recipe reads each field via the ``_get`` native (the python-bmf SUBSCRIPT
-source realization), which reads Record fields. The route is
-``/api/utils/idea_marginal_from_record``; these tests cover bridge marshalling.
+source realization), which reads Record fields. The recipes read here live in
+``fixtures/form``; these tests cover bridge marshalling.
 """
 from __future__ import annotations
+
+from pathlib import Path
 
 import pytest
 
@@ -25,6 +27,8 @@ from app.services.form_kernel_bridge import (
     resolve_recipe_path,
     serve_via_kernel,
 )
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures" / "form"
 
 
 class TestRecipeResolution:
@@ -215,7 +219,7 @@ class TestListOfRecordReductionEndToEnd:
     def test_list_of_records_reduction_matches_python(self, specs, expected):
         """list[dict] -> list-of-records binding -> recipe folds fields -> list == python."""
         value, runtime = serve_via_kernel(
-            "endpoint_idea_grounding_summary_demo.fk",
+            FIXTURES / "idea_grounding_summary.fk",
             bindings={"specs": specs},
             parse=_coerce_int_list,
         )
@@ -240,7 +244,7 @@ class TestListOfRecordReductionEndToEnd:
             Spec(event_count=7, actual_value=2.25),
         ]
         value, runtime = serve_via_kernel(
-            "endpoint_idea_grounding_summary_demo.fk",
+            FIXTURES / "idea_grounding_summary.fk",
             bindings={"specs": models},
             parse=_coerce_int_list,
         )
@@ -266,7 +270,7 @@ class TestStructureAccessEndToEnd:
             "resistance_risk": 2.0,
         }
         value, runtime = serve_via_kernel(
-            "endpoint_idea_marginal_from_record_demo.fk",
+            FIXTURES / "idea_marginal_from_record.fk",
             bindings={"idea": idea},
             parse=float,
         )

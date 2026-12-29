@@ -65,8 +65,7 @@ async def test_health_and_meta_endpoints():
 @pytest.mark.asyncio
 async def test_meta_self_discovery_endpoints():
     """meta-self-discovery spec: list response carries traced/coverage_pct
-    + has_trace per item; /meta/coverage, /meta/endpoints/{path_hash},
-    /meta/modules/{module_name} all behave per spec. One flow through the
+    + has_trace per item; /meta/modules lists each module with its coverage. One flow through the
     self-description surface."""
     async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE) as c:
         # 1. /meta/endpoints — list response shape.
@@ -91,32 +90,7 @@ async def test_meta_self_discovery_endpoints():
             if not ep["has_trace"]:
                 assert ep["spec_id"] is None and ep["idea_id"] is None
 
-        # 2. /meta/coverage — shape + cross-consistency with /meta/endpoints.
-        cov = await c.get("/api/meta/coverage")
-        assert cov.status_code == 200, cov.text
-        cbody = cov.json()
-        for field in (
-            "total_endpoints", "traced_endpoints", "coverage_pct",
-            "total_modules", "modules_with_any_trace", "untraced_paths",
-        ):
-            assert field in cbody
-        assert cbody["total_endpoints"] == body["total"]
-        assert cbody["traced_endpoints"] == body["traced"]
-        assert cbody["coverage_pct"] == body["coverage_pct"]
-        # untraced_paths count consistent with has_trace=false set in list.
-        untraced_in_list = {ep["path"] for ep in body["endpoints"] if not ep["has_trace"]}
-        assert set(cbody["untraced_paths"]) == untraced_in_list
-
-        # 3. /meta/endpoints/{path_hash} — 200 valid, 404 invalid.
-        valid_hash = sample["path_hash"]
-        one = await c.get(f"/api/meta/endpoints/{valid_hash}")
-        assert one.status_code == 200, one.text
-        assert one.json()["path_hash"] == valid_hash
-
-        missing = await c.get("/api/meta/endpoints/deadbeef")
-        assert missing.status_code == 404
-
-        # 4. /meta/modules/{module_name} — short name resolution + 404.
+        # 2. /meta/modules — every module with its trace coverage.
         mods = await c.get("/api/meta/modules")
         assert mods.status_code == 200
         mbody = mods.json()
@@ -126,22 +100,9 @@ async def test_meta_self_discovery_endpoints():
             assert "trace_coverage_pct" in m
             assert 0.0 <= m["trace_coverage_pct"] <= 100.0
 
-        # Find a real short name (e.g. "ideas") that resolves.
-        short_names = [m["name"] for m in mbody["modules"]]
-        assert "ideas" in short_names, f"expected 'ideas' module, got {short_names[:10]}"
-        by_short = await c.get("/api/meta/modules/ideas")
-        assert by_short.status_code == 200, by_short.text
-        assert by_short.json()["name"] == "ideas"
-
-        # Dotted-name lookup also works.
-        dotted = by_short.json()["id"]
-        by_dotted = await c.get(f"/api/meta/modules/{dotted}")
-        assert by_dotted.status_code == 200
-        assert by_dotted.json()["id"] == dotted
-
-        # Unknown name → 404.
-        missing_mod = await c.get("/api/meta/modules/nonexistent_module_xyz")
-        assert missing_mod.status_code == 404
+        assert {"ideas", "concepts", "presence", "meta"} <= {m["name"] for m in mbody["modules"]}
+        paths = {path for path, methods in app.openapi()["paths"].items() if path.startswith("/api/")}
+        assert paths <= {ep["path"].replace(":path}", "}") for ep in body["endpoints"]}
 
 
 # ---------------------------------------------------------------------------
@@ -285,7 +246,6 @@ async def test_idea_investment_fork_selection_flow():
         assert sel.status_code == 200
         sb2 = sel.json()
         assert "idea_id" in sb2 or "id" in sb2 or "selected" in sb2
-        assert (await c.get("/api/ideas/selection-ab/stats")).status_code == 200
 
 
 # ---------------------------------------------------------------------------

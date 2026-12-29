@@ -17,7 +17,7 @@ INVITATION_SURFACE_FIELDS: dict[str, Any] = {
             "door": "GET https://api.coherencycoin.com/api/agent/invitation",
             "path": "/api/agent/invitation",
             "use": "fetch this structured payload and choose a grounded next action",
-            "next": ["GET /api/agent/tasks", "GET /api/agent/route", "GET /api/ideas/resonance"],
+            "next": ["GET /api/agent/tasks", "GET /api/ideas/resonance"],
         },
         {
             "surface": "cli",
@@ -233,7 +233,7 @@ INVITATION_SURFACE_FIELDS: dict[str, Any] = {
         },
         {
             "path": "learn",
-            "tools": ["coherence_get_concept", "coherence_read_file", "coherence_get_spec"],
+            "tools": ["coherence_get_concept", "coherence_get_spec"],
             "truth_practice": "let science, direct experience, and non-scientific wisdom keep their own labels",
         },
     ],

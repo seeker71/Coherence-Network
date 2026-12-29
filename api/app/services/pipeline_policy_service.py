@@ -8,7 +8,6 @@ Architecture:
   - DB table `pipeline_policies`: key-value store with JSON values
   - In-memory cache with TTL (60s) to avoid DB hit on every task
   - Code defaults as fallback when DB is empty or unavailable
-  - API endpoints for CRUD (see routers/pipeline_policies.py)
 
 AutoAgent-inspired: agents can update policies via the API,
 closing the loop between observed outcomes and pipeline behavior.
@@ -65,15 +64,6 @@ _failure_patterns_cache: list[dict[str, str]] | None = None
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
-
-
-def invalidate_cache() -> None:
-    global _cache_loaded_at, _failure_patterns_cache_source_id, _failure_patterns_cache
-    with _cache_lock:
-        _cache.clear()
-        _cache_loaded_at = 0.0
-        _failure_patterns_cache_source_id = None
-        _failure_patterns_cache = None
 
 
 def _refresh_cache_if_stale() -> dict[str, Any]:
@@ -311,127 +301,6 @@ def get_policy(key: str, default: Any = None) -> Any:
     if key in _CODE_DEFAULTS:
         return _CODE_DEFAULTS[key]
     return default
-
-
-def set_policy(key: str, value: Any, *, updated_by: str = "system", description: str | None = None) -> dict[str, Any]:
-    """Set a policy value. Creates or updates the DB record and invalidates cache."""
-    try:
-        from app.services import unified_db as _udb
-        _udb.ensure_schema()
-        now = _now()
-        value_str = json.dumps(value, default=str)
-        with _udb.session() as session:
-            row = session.get(PipelinePolicyRecord, key)
-            if row is None:
-                row = PipelinePolicyRecord(
-                    key=key,
-                    value_json=value_str,
-                    description=description,
-                    updated_by=updated_by,
-                    created_at=now,
-                    updated_at=now,
-                )
-                session.add(row)
-            else:
-                row.value_json = value_str
-                row.updated_by = updated_by
-                row.updated_at = now
-                if description is not None:
-                    row.description = description
-        invalidate_cache()
-        log.info("POLICY_SET key=%s by=%s", key, updated_by)
-        return {"key": key, "value": value, "updated_by": updated_by}
-    except Exception as e:
-        log.warning("POLICY_SET_FAILED key=%s: %s", key, e)
-        raise
-
-
-def delete_policy(key: str) -> bool:
-    """Delete a policy (reverts to code default). Returns True if deleted."""
-    try:
-        from app.services import unified_db as _udb
-        _udb.ensure_schema()
-        with _udb.session() as session:
-            row = session.get(PipelinePolicyRecord, key)
-            if row is None:
-                return False
-            session.delete(row)
-        invalidate_cache()
-        log.info("POLICY_DELETE key=%s", key)
-        return True
-    except Exception as e:
-        log.warning("POLICY_DELETE_FAILED key=%s: %s", key, e)
-        return False
-
-
-def list_policies() -> list[dict[str, Any]]:
-    """List all policies (DB + code defaults merged)."""
-    _refresh_cache_if_stale()
-    # Start with code defaults
-    merged: dict[str, dict[str, Any]] = {}
-    for key, value in _CODE_DEFAULTS.items():
-        merged[key] = {
-            "key": key,
-            "value": value,
-            "source": "code_default",
-            "updated_by": None,
-            "updated_at": None,
-        }
-    # Overlay DB values
-    try:
-        from app.services import unified_db as _udb
-        _udb.ensure_schema()
-        with _udb.session() as session:
-            rows = session.query(PipelinePolicyRecord).all()
-            for row in rows:
-                try:
-                    val = json.loads(row.value_json)
-                except Exception:
-                    val = row.value_json
-                merged[row.key] = {
-                    "key": row.key,
-                    "value": val,
-                    "source": "database",
-                    "description": row.description,
-                    "updated_by": row.updated_by,
-                    "updated_at": row.updated_at.isoformat() if row.updated_at else None,
-                }
-    except Exception:
-        pass
-    return sorted(merged.values(), key=lambda x: x["key"])
-
-
-def seed_defaults() -> int:
-    """Write code defaults to DB for any keys not already present.
-
-    Returns the number of policies seeded. Idempotent — safe to call
-    on every startup.
-    """
-    seeded = 0
-    try:
-        from app.services import unified_db as _udb
-        _udb.ensure_schema()
-        now = _now()
-        with _udb.session() as session:
-            for key, value in _CODE_DEFAULTS.items():
-                existing = session.get(PipelinePolicyRecord, key)
-                if existing is not None:
-                    continue
-                session.add(PipelinePolicyRecord(
-                    key=key,
-                    value_json=json.dumps(value, default=str),
-                    description="Auto-seeded from code default",
-                    updated_by="system:seed",
-                    created_at=now,
-                    updated_at=now,
-                ))
-                seeded += 1
-        if seeded:
-            invalidate_cache()
-            log.info("POLICY_SEED seeded %d defaults", seeded)
-    except Exception as e:
-        log.warning("POLICY_SEED_FAILED: %s", e)
-    return seeded
 
 
 # ============================================================================

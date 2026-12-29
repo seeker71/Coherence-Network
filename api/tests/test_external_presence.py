@@ -145,37 +145,3 @@ async def test_news_resonance_returns_structure():
         assert "news_count" in body
         assert "idea_count" in body
         assert isinstance(body["results"], list)
-
-
-# ---------------------------------------------------------------------------
-# 5. GET /api/news/sources/{source_id} returns a single source
-# ---------------------------------------------------------------------------
-
-@pytest.mark.asyncio
-async def test_get_single_news_source():
-    """Retrieving a source by ID returns the correct record."""
-    source_id = _uid("single")
-    async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE) as c:
-        # Create it
-        await c.post(
-            "/api/news/sources",
-            json={
-                "id": source_id,
-                "name": f"Single {source_id}",
-                "type": "rss",
-                "url": f"https://example.com/{source_id}.xml",
-            },
-            headers=AUTH,
-        )
-
-        r = await c.get(f"/api/news/sources/{source_id}")
-        assert r.status_code == 200, r.text
-        assert r.json()["id"] == source_id
-
-
-@pytest.mark.asyncio
-async def test_get_nonexistent_source_returns_404():
-    """Requesting a non-existent source returns 404."""
-    async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE) as c:
-        r = await c.get("/api/news/sources/does-not-exist-zzz")
-        assert r.status_code == 404

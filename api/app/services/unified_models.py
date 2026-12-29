@@ -59,11 +59,6 @@ from app.services.value_lineage_service import (  # noqa: F401
 # Contribution Ledger models
 # ---------------------------------------------------------------------------
 from app.services.contribution_ledger_service import ContributionLedgerRecord  # noqa: F401
-from app.services.field_view_attribution_service import (  # noqa: F401
-    FieldViewFlowAdjustmentRecord,
-    FieldViewFlowRecord,
-    FieldViewReceiptRecord,
-)
 
 # ---------------------------------------------------------------------------
 # Federation models
@@ -89,7 +84,6 @@ from app.adapters.postgres_models import (  # noqa: F401
 # Contributor Identity models
 # ---------------------------------------------------------------------------
 from app.services.contributor_identity_service import ContributorIdentityRecord  # noqa: F401
-from app.services.repo_credential_service import RepoCredentialRecord  # noqa: F401
 
 # Pipeline Policy models
 from app.services.pipeline_policy_service import PipelinePolicyRecord  # noqa: F401
@@ -106,17 +100,11 @@ from app.models.graph import Node, Edge  # noqa: F401
 # Read tracking + view event models
 from app.services.read_tracking_service import AssetReadDaily, AssetViewEvent  # noqa: F401
 
-# Wallet models
-from app.services.wallet_service import WalletRecord  # noqa: F401
-
 # Public verification hash-chain and snapshot models
 from app.services.verification_service import (  # noqa: F401
     DailyHashRecord,
     SnapshotRecord,
 )
-
-# Reward policy models
-from app.services.reward_policy_service import RewardPolicyRecord  # noqa: F401
 
 # Multilingual concept views + glossary
 from app.services.translation_cache_service import (  # noqa: F401

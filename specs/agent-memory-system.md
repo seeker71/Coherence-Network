@@ -8,8 +8,6 @@ source:
     symbols: [create_moment, recall, consolidate]
   - file: api/app/services/memory_service.py
     symbols: [write_moment, consolidate_at_rest, decay_untouched]
-  - file: api/app/models/memory.py
-    symbols: [MemoryMoment, ConsolidatedPrinciple, MemoryRecall]
   - file: docs/vision-kb/LOG.md
     symbols: [append-only distilled principles — the compost destination]
   - file: CLAUDE.md
@@ -150,7 +148,6 @@ MemoryRecall:
 
 - `api/app/routers/memory.py` — moment, recall, consolidate endpoints (new)
 - `api/app/services/memory_service.py` — write_moment, consolidate_at_rest, compose_retrieval, decay_untouched (new)
-- `api/app/models/memory.py` — Pydantic models (new)
 - `api/tests/test_agent_memory_loop.py` — flow tests covering the loop (new)
 - `api/app/routers/sensings.py` — ensure interop with new memory layer (existing, may need small patch)
 - `docs/vision-kb/LOG.md` — consolidation outputs append here (existing, append-only)

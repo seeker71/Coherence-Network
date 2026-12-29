@@ -204,22 +204,6 @@ async def test_count_nodes_matches_list_length():
 
 
 # ---------------------------------------------------------------------------
-# 4. GET /api/federation/strategies returns list
-# ---------------------------------------------------------------------------
-
-@pytest.mark.asyncio
-async def test_strategies_returns_list():
-    """Strategies endpoint returns a paginated list structure."""
-    async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE) as c:
-        r = await c.get("/api/federation/strategies")
-        assert r.status_code == 200, r.text
-        body = r.json()
-        assert "strategies" in body
-        assert isinstance(body["strategies"], list)
-        assert "total" in body
-
-
-# ---------------------------------------------------------------------------
 # 5. POST /api/federation/nodes/{id}/messages sends targeted message
 # ---------------------------------------------------------------------------
 

@@ -64,7 +64,6 @@ API_CONTRACTS: list[EndpointContract] = [
     EndpointContract("automation_readiness", "/api/automation/usage/readiness?force_refresh=true", lambda body: _has_keys(body, "providers", "all_required_ready", "blocking_issues"), "automation readiness"),
     EndpointContract("friction_report", "/api/friction/report?window_days=7", lambda body: _has_keys(body, "total_events", "open_events", "top_block_types"), "friction report"),
     EndpointContract("friction_events", "/api/friction/events?limit=20", lambda body: _is_list_payload(body, "items"), "friction events"),
-    EndpointContract("friction_entry_points", "/api/friction/entry-points?window_days=7&limit=25", lambda body: _has_keys(body, "entry_points", "total_entry_points", "open_entry_points"), "friction entry points"),
     EndpointContract("identity_providers", "/api/identity/providers", lambda body: _has_keys(body, "categories"), "identity providers"),
     EndpointContract("inventory_lineage", "/api/inventory/system-lineage?runtime_window_seconds=3600", lambda body: _has_keys(body, "generated_at", "specs", "ideas", "runtime"), "system lineage"),
     EndpointContract("runtime_endpoint_summary", "/api/runtime/endpoints/summary?seconds=3600", lambda body: _has_keys(body, "window_seconds", "endpoints"), "runtime endpoint summary"),
@@ -110,12 +109,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Validate local API response shapes and timing.")
     parser.add_argument("--api-base", default="http://127.0.0.1:18000", help="Base URL for the local API")
     parser.add_argument("--max-ms", type=float, default=1000.0, help="Maximum allowed runtime for curated endpoints")
-    parser.add_argument("--exercise-max-endpoints", type=int, default=15, help="Max GET endpoints for runtime exerciser")
-    parser.add_argument("--exercise-timeout-seconds", type=float, default=2.0, help="Timeout per exerciser request")
     args = parser.parse_args()
 
     failures: list[str] = []
-    report: dict[str, Any] = {"api_base": args.api_base, "curated": [], "exerciser": None}
+    report: dict[str, Any] = {"api_base": args.api_base, "curated": []}
 
     for contract in API_CONTRACTS:
         status, elapsed_ms, body = _request_json(args.api_base, contract.path)
@@ -139,49 +136,6 @@ def main() -> int:
         elif not contract.validator(body):
             failures.append(f"{contract.name}: response shape mismatch")
         time.sleep(0.15)
-
-    exercise_payload = {
-        "cycles": 1,
-        "max_endpoints": args.exercise_max_endpoints,
-        "timeout_seconds": args.exercise_timeout_seconds,
-        "runtime_window_seconds": 86400,
-    }
-    status, elapsed_ms, body = _request_json(
-        args.api_base,
-        "/api/runtime/exerciser/run",
-        method="POST",
-        payload=exercise_payload,
-    )
-    exerciser_report: dict[str, Any] = {
-        "status_code": status,
-        "elapsed_ms": elapsed_ms,
-    }
-    if isinstance(body, dict):
-        calls = body.get("calls") or []
-        slow_successes = [
-            {
-                "path": row.get("path_called"),
-                "runtime_ms": row.get("runtime_ms"),
-                "status_code": row.get("status_code"),
-            }
-            for row in calls
-            if int(row.get("status_code", 599)) < 400 and float(row.get("runtime_ms", 0.0)) > args.max_ms
-        ]
-        exerciser_report.update(
-            {
-                "summary": body.get("summary"),
-                "coverage": body.get("coverage"),
-                "slow_successes": slow_successes,
-            }
-        )
-        if slow_successes:
-            failures.append(f"runtime exerciser: {len(slow_successes)} successful GET calls exceeded {args.max_ms:.0f}ms")
-    else:
-        failures.append("runtime exerciser: invalid response body")
-        exerciser_report["body"] = body
-    if status != 200:
-        failures.append(f"runtime exerciser status {status}")
-    report["exerciser"] = exerciser_report
 
     report["failures"] = failures
     print(json.dumps(report, indent=2))

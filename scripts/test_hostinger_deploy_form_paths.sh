@@ -6,7 +6,6 @@ WORKFLOW="$ROOT_DIR/.github/workflows/hostinger-auto-deploy.yml"
 DEPLOY_SCRIPT="$ROOT_DIR/deploy/hostinger/auto-deploy.sh"
 SUBSTRATE_HOOK="$ROOT_DIR/scripts/substrate_post_merge_hook.sh"
 DOCKERFILE="$ROOT_DIR/Dockerfile.api"
-WORKER_START="$ROOT_DIR/deploy/worker/start-worker.vbs"
 WORKTREE_QUICKSTART="$ROOT_DIR/docs/WORKTREE-QUICKSTART.md"
 PROMPT_GATE="$ROOT_DIR/scripts/prompt_entry_gate.sh"
 
@@ -45,8 +44,6 @@ if not any(i > branch_end for i in calls):
     raise SystemExit("rebuild path does not initialize submodules after target selection")
 PY
 
-grep -Fq 'git pull origin main && python scripts\prepare_form_submodule.py --repo-root . && git submodule sync --recursive && git submodule update --force --init --recursive && python scripts\prepare_form_submodule.py --repo-root . --verify-clean && set PYTHONUTF8=1&& python' "$WORKER_START" \
-  || fail "Windows worker does not initialize recursive submodules after pull and before Python"
 
 if [[ "$(grep -Fc 'git submodule update --init --recursive' "$WORKTREE_QUICKSTART")" -ne 2 ]]; then
   fail "worktree quickstart does not initialize recursive submodules in both startup flows"

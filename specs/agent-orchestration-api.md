@@ -18,9 +18,6 @@ requirements:
   - "GET /api/agent/tasks/{id} — Get task by id (full shape: command, output, progress_pct, current_step, decision_prompt, de"
   - "GET /api/agent/tasks/{id}/log — Full task log (prompt, command, output); file streamed during execution"
   - "PATCH /api/agent/tasks/{id} — Update task (status, output, progress_pct, current_step, decision_prompt, decision); Teleg"
-  - "GET /api/agent/route — Route-only: given task_type (and optional executor), return model + command template (no persiste"
-  - "GET /api/agent/usage — Per-model usage and routing summary"
-  - "GET /api/agent/monitor-issues — Monitor issues from automated pipeline check (spec 027)"
   # ... 9 more in Requirements section below
 done_when:
   - "POST /api/agent/tasks — Submit task, returns task_id + routed model + suggested command"
@@ -74,17 +71,7 @@ Provide an API that Cursor (or any client) can call to submit agent tasks, get m
 - [x] GET /api/agent/tasks/{id} — Get task by id (full shape: command, output, progress_pct, current_step, decision_prompt, decision)
 - [x] GET /api/agent/tasks/{id}/log — Full task log (prompt, command, output); file streamed during execution
 - [x] PATCH /api/agent/tasks/{id} — Update task (status, output, progress_pct, current_step, decision_prompt, decision); Telegram alert on needs_decision/failed
-- [x] GET /api/agent/route — Route-only: given task_type (and optional executor), return model + command template (no persistence)
-- [x] GET /api/agent/usage — Per-model usage and routing summary
-- [x] GET /api/agent/monitor-issues — Monitor issues from automated pipeline check (spec 027)
-- [x] GET /api/agent/fatal-issues — Unrecoverable failures; { "fatal": false } or { "fatal": true, ... } (autonomous pipeline)
-- [x] GET /api/agent/metrics — Task metrics: success rate, execution time, by task_type, by model (spec 027)
-- [x] GET /api/agent/effectiveness — Pipeline effectiveness: throughput, success rate, issues, progress, goal_proximity, heal_resolved_count
-- [x] GET /api/agent/status-report — Hierarchical status (Layer 0 Goal → 3 Attention); meta_questions when file present
-- [x] GET /api/agent/pipeline-status — Pipeline visibility: running, pending, recent_completed, attention, project_manager, live_tail
 - [x] POST /api/agent/telegram/webhook — Receive Telegram updates; commands: /status, /tasks, /task, /reply, /attention, /usage, /direction
-- [x] GET /api/agent/telegram/diagnostics — Diagnostics: webhook events, send results, config (masked)
-- [x] POST /api/agent/telegram/test-send — Send test message to TELEGRAM_CHAT_IDS (debugging)
 - [x] Tasks stored in memory for MVP; structure supports future PostgreSQL migration
 
 
@@ -342,8 +329,6 @@ Fallback: use `context.model_override` for glm-5:cloud (cloud) or claude (claude
 
 - `api/app/models/agent.py` — Pydantic models
 - `api/app/services/agent_service.py` — routing + in-memory store + get_review_summary, get_usage_summary, get_pipeline_status, get_attention_tasks, get_task_count
-- `api/app/services/telegram_adapter.py` — Telegram send_alert, send_reply, parse_command
-- `api/app/services/telegram_diagnostics.py` — record_webhook, get_webhook_events, get_send_results
 - `api/app/routers/agent.py` — route handlers + webhook + alert hook
 - `api/app/main.py` — include agent router
 - `api/tests/test_agent.py` — acceptance and edge-case tests
@@ -502,7 +487,7 @@ None for MVP.
 
 ## See also
 
-- [project-manager-pipeline.md](project-manager-pipeline.md) — orchestrator that uses this API
+- [project-manager-pipeline.md](retired/project-manager-pipeline.md) — orchestrator that uses this API
 - [docs/retired/MODEL-ROUTING.md](../docs/retired/MODEL-ROUTING.md) — routing table and fallbacks
 - [docs/retired/PIPELINE-MONITORING-AUTOMATED.md](../docs/retired/PIPELINE-MONITORING-AUTOMATED.md) — monitor-issues usage
 

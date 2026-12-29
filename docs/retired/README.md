@@ -30,3 +30,13 @@ MVP-PILOT-ONBOARDING-CHECKLIST, WORKTREE-CONSOLIDATION-2026-03-06 and the two pr
 (last touched February–July 2026). A page without a reader is not a door.
 PR-GATES-AND-PUBLIC-VALIDATION.md followed in the same pass: it documents the change-contract workflow
 and the validate_pr_to_public lane, both gone, and only retired or lineage pages named it.
+
+## 2026-12-29 — what production neither uses nor calls
+
+`EXTERNAL_ENABLEMENT_TRACKING.md` moved here with the proof runs it tracked.
+The machinery that ran remote agents over a task queue followed it: AGENT-FRAMEWORKS and
+AGENT-FRAMEWORKS-RESEARCH, AGENT-THREAD-RESUME-SPEC, API-KEYS-SETUP, IDEA-MEASUREMENT-FLOW,
+PIPELINE-EFFICIENCY-PLAN, PIPELINE-RUN-REPORT-2026-03-06, SYSTEM-QUESTION-LEDGER and the four backlogs of `docs/planning/`.
+They instruct running `local_runner.py`, the Telegram bot and the executors, which are gone.
+
+`how-to-use-wallets.md` followed: the wallet page and its routes had left before it.

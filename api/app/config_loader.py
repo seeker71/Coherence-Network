@@ -40,67 +40,23 @@ def _default_agent_config() -> dict[str, Any]:
             "use_db": True,
             "path": None,
             "db_reload_ttl_seconds": 1800,
-            "output_max_chars": 50000,
             "task_output_max_chars": 4000,
-            "retry_max": 3,
             "runtime_fallback_mode": "disabled",
             "runtime_fallback_limit": 100,
             "runtime_fallback_in_tests": False,
             "task_log_dir": "data/task_logs",
-            "smart_reap_max_age_minutes": 15,
         },
         "agent_executor": {
             "default": "federation",
-            "cheap_default": "federation",
-            "repo_default": "federation",
-            "open_question_default": "federation",
-            "escalate_to": None,
-            "policy_enabled": True,
-            "allow_unavailable_explicit": False,
-            "disable_codex_executor": True,
-            "auto_execute": False,
             "executors": [],
             "execute_token": None,
             "execute_token_allow_unauth": False,
             "escalate_failure_threshold": 1,
             "escalate_retry_threshold": 2,
-            "allow_paid_providers": True,
-            "continuous_autofill": False,
-            "continuous_autofill_autorun": False,
-        },
-        "agent_cost": {
-            "max_cost_usd": 2.0,
-            "estimated_cost_usd": 0.5,
-            "cost_slack_ratio": 1.5,
-            "runtime_cost_per_second": 0.002,
-            "external_input_cost_per_1k": 0.003,
-            "external_output_cost_per_1k": 0.015,
-            "allow_paid_providers": True,
-            "block_on_soft_quota_threshold": False,
-            "paid_tool_8h_limit": None,
-            "paid_tool_week_limit": None,
-            "paid_tool_window_budget_fraction": 0.333,
-        },
-        "agent_lifecycle": {
-            "jsonl_enabled": False,
-            "jsonl_path": None,
-            "jsonl_max_lines": 10000,
-            "telemetry_enabled": False,
-            "subscribers": [],
         },
         "agent_providers": {
-            "codex_home": None,
-            "codex_oauth_session_file": None,
-            "orchestration_policy_path": None,
-            "retry_openai_model_override": None,
-            "auto_retry_openai_override": False,
             "api_base_url": "https://api.coherencycoin.com",
             "web_ui_base_url": "https://coherencycoin.com",
-            "openrouter_chat_url": None,
-            "openrouter_http_referer": None,
-            "openrouter_x_title": None,
-            "openrouter_temperature": 0.2,
-            "openrouter_disable_stream": "1",
         },
     }
 
@@ -109,14 +65,10 @@ def _default_runtime_config() -> dict[str, Any]:
     return {
         "automation_usage": {
             "endpoint_cache_max_workers": 4,
-            "quality_awareness_ttl_seconds": 300.0,
             "snapshots_path": None,
             "use_db": True,
             "purge_imported_files": True,
             "max_snapshots": 800,
-        },
-        "persistence_contract": {
-            "required": "auto",
         },
         "metrics": {
             "file_path": None,
@@ -130,8 +82,6 @@ def _default_runtime_config() -> dict[str, Any]:
             "monitor_max_age_seconds": 900,
             "status_report_max_age_seconds": 900,
             "pending_actionable_window_seconds": 86400,
-            "poll_interval_seconds": 60,
-            "concurrency": 1,
         },
         "inventory": {
             "cache_ttl_seconds": 30.0,
@@ -154,7 +104,6 @@ def _default_runtime_config() -> dict[str, Any]:
             "events_path": None,
             "idea_map_path": None,
             "agent_tasks_path": None,
-            "tool_success_streak_target": 3,
             "endpoint_cache_ttl_seconds": 120.0,
             "endpoint_cache_max_workers": 4,
             "telemetry_enabled": True,
@@ -166,124 +115,10 @@ def _default_runtime_config() -> dict[str, Any]:
             "use_db": None,
             "purge_imported_files": "1",
         },
+        # TTL cache (app.core.ttl_cache)
+        "cache": {"disabled": False},
         "monitor": {"issues_path": None},
         "github_actions": {"health_path": None},
-        "smart_reap": {
-            "runner_liveness_seconds": 270,
-            "human_attention_threshold": 3,
-        },
-    }
-
-
-def _default_agent_runner_config() -> dict[str, Any]:
-    """Defaults for api/scripts/agent_runner.py.
-
-    Previously these 60+ settings were read from AGENT_* environment variables.
-    They now live here so they're runtime-modifiable via the config API/CLI/web
-    without restarting the runner process — ``reload_config()`` picks up file
-    changes between task cycles.
-
-    The key names are 1:1 with the old env var names, lowercased and with the
-    ``AGENT_`` prefix stripped.  E.g. ``AGENT_TASK_TIMEOUT`` → ``task_timeout``.
-    """
-    return {
-        "agent_runner": {
-            # ── API connection ─────────────────────────────────────────
-            "api_base": "http://localhost:8000",
-            "http_timeout": 30,
-            "http_retries": 3,
-            # ── Task execution ─────────────────────────────────────────
-            "task_timeout": 3600,
-            "pending_task_fetch_limit": 20,
-            "max_resume_attempts": 2,
-            # ── Heartbeat / lease ──────────────────────────────────────
-            "run_heartbeat_seconds": 15,
-            "run_lease_seconds": 120,
-            "periodic_checkpoint_seconds": 300,
-            "control_poll_seconds": 5,
-            "diagnostic_timeout_seconds": 120,
-            "task_log_tail_chars": 2000,
-            "run_records_max": 5000,
-            # ── Repository / PR ────────────────────────────────────────
-            "worktree_path": None,
-            "github_repo": "seeker71/Coherence-Network",
-            "pr_base_branch": "main",
-            "repo_git_url": None,
-            "repo_fallback_path": None,
-            "pr_local_check_cmd": None,
-            "pr_gate_attempts": 8,
-            "pr_gate_poll_seconds": 30,
-            "pr_flow_timeout_seconds": 3600,
-            # ── Workspace ──────────────────────────────────────────────
-            "workspace_id": "",
-            # ── Self-update ────────────────────────────────────────────
-            "self_update_enabled": True,
-            "self_update_repo": None,
-            "self_update_branch": None,
-            "self_update_min_interval_seconds": 60,
-            # ── Rollback ───────────────────────────────────────────────
-            "rollback_on_task_failure": True,
-            "rollback_on_start_failure": True,
-            "rollback_min_interval_seconds": 180,
-            # ── Manifests ──────────────────────────────────────────────
-            "manifest_enabled": True,
-            "manifest_max_blocks": 80,
-            "manifest_context_blocks": 20,
-            "manifests_dir": None,
-            "web_base_url": "",
-            # ── Hold-pattern / observation ─────────────────────────────
-            "observation_window_sec": 900,
-            "hold_pattern_score_threshold": 0.8,
-            "hold_pattern_reduced_action_delay_seconds": 120,
-            # ── Idea metrics ───────────────────────────────────────────
-            "measured_value_target_share": 0.5,
-            "idea_measured_cache_ttl_seconds": 300,
-            # ── Misc ──────────────────────────────────────────────────
-            "min_retry_delay_seconds": 30,
-            "diagnostic_cooldown_seconds": 300,
-            "max_interventions_per_window": 3,
-            "intervention_window_seconds": 900,
-            "auto_generate_idle_tasks": True,
-            "auto_generate_idle_task_limit": 5,
-            "auto_generate_idle_task_cooldown_seconds": 300,
-            "provider_telemetry_ttl_seconds": 86400,
-            "worker_id": None,
-            "run_as_user": None,
-            "auto_install_cli": True,
-        },
-        # ── Auth / provider discovery paths ────────────────────────────
-        "agent_auth": {
-            "codex_home": None,
-            "codex_oauth_session_file": None,
-            "claude_config_dir": None,
-            "cursor_command": None,
-            "gemini_auth_json": None,
-        },
-        # ── Per-provider command templates ─────────────────────────────
-        "command_templates": {
-            "claude": None,
-            "codex": None,
-            "cursor": None,
-            "gemini": None,
-            "ollama": None,
-        },
-        # ── TTL cache (app.core.ttl_cache) ────────────────────────────
-        "cache": {
-            "disabled": False,
-        },
-        # ── Discord bot ───────────────────────────────────────────────
-        "discord": {
-            "guild_id": None,
-            "commands_channel": "bot-commands",
-            "submissions_channel": "idea-submissions",
-            "pipeline_channel": "pipeline-feed",
-            "active_category": "Active Ideas",
-            "archive_category": "Archived Ideas",
-            "sync_interval_min": 5,
-            "poll_interval_sec": 60,
-            "log_level": "info",
-            "data_dir": "./data",
-        },
     }
 
 
@@ -291,17 +126,9 @@ def _default_release_config() -> dict[str, Any]:
     return {
         "route_registry": {"canonical_routes_path": None},
         "commit_evidence": {"directory": None},
-        "route_evidence": {"probe_directory": None},
         "release_gates": {
-            "verification_jobs_path": None,
-            "verification_max_attempts": 8,
-            "verification_retry_seconds": 60,
             "branch_head_sha_timeout_seconds": 6.0,
             "branch_head_sha_cache_ttl_seconds": 45.0,
-            "require_telegram_alerts": False,
-            "require_provider_readiness": False,
-            "require_api_health_sha": False,
-            "require_web_health_proxy_sha": False,
         },
         "deploy_logs_url": None,
         "deployed_sha": None,
@@ -321,7 +148,7 @@ def _default_ui_config() -> dict[str, Any]:
             "poll_ms": 120000,
             "router_refresh_every_ticks": 8,
             "global": False,
-            "active_route_prefixes": ["/tasks", "/remote-ops", "/api-health", "/gates"],
+            "active_route_prefixes": ["/tasks", "/api-health"],
             "router_refresh_skip_prefixes": ["/automation"],
         },
         "runtime_beacon": {
@@ -359,13 +186,6 @@ def _default_config() -> dict[str, Any]:
                 "http://localhost:3001",
             ]
         },
-        "telegram": {
-            "bot_token": None,
-            "chat_ids": [],
-            "allowed_user_ids": [],
-            "failed_alert_max_per_window": 5,
-            "failed_alert_window_seconds": 3600,
-        },
         "translator": {
             "backend": "libretranslate",
             "libretranslate_url": "http://libretranslate:5000",
@@ -393,28 +213,22 @@ def _default_config() -> dict[str, Any]:
             "forwarded_allow_ips": ["127.0.0.1", "172.16.0.0/12"],
         },
         "data_retention": {
-            "hot_days": 7,
-            "warm_days": 30,
-            "cold_days": 90,
             "backup_dir": "data/retention-backups",
         },
         "contributor_hygiene": {
             "test_email_domains": None,
             "plus_alias_domains": None,
             "email_alias_map": None,
-            "internal_email_prefixes": None,
         },
         "governance": {"min_approvals": 1},
         "federation": {
             "stats_window_days": 7,
-            "bridge_token": None,
             "form_graph_store_path": "~/.coherence-network/federation-graph",
         },
         "github": {"token": None, "api_token": None},
     }
     for section_defaults in (
         _default_agent_config(),
-        _default_agent_runner_config(),
         _default_runtime_config(),
         _default_release_config(),
         _default_ui_config(),
@@ -450,10 +264,6 @@ def _find_config_paths() -> list[Path]:
     return [_repo_config_path(), _user_config_path()]
 
 
-def user_config_path() -> Path:
-    return _user_config_path()
-
-
 def load_user_config() -> dict[str, Any]:
     path = _user_config_path()
     if not path.exists():
@@ -465,46 +275,6 @@ def load_user_config() -> dict[str, Any]:
     except Exception as exc:
         log.warning("Failed to load user config %s: %s", path, exc)
         return {}
-
-
-def save_user_config(payload: dict[str, Any]) -> Path:
-    path = _user_config_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(payload, f, indent=2, sort_keys=True)
-        f.write("\n")
-    reload_config()
-    return path
-
-
-def config_source_report() -> list[dict[str, Any]]:
-    reports: list[dict[str, Any]] = []
-    source_names = ("repo", "user")
-    for index, config_path in enumerate(_find_config_paths()):
-        exists = config_path.exists()
-        report: dict[str, Any] = {
-            "source": source_names[index] if index < len(source_names) else f"config_{index}",
-            "path": str(config_path),
-            "exists": exists,
-            "loaded": False,
-            "section_count": 0,
-            "sections": [],
-        }
-        if not exists:
-            reports.append(report)
-            continue
-        try:
-            with open(config_path, encoding="utf-8") as f:
-                payload = json.load(f)
-            if isinstance(payload, dict):
-                sections = sorted(str(key) for key in payload.keys() if not str(key).startswith("_"))
-                report["loaded"] = True
-                report["section_count"] = len(sections)
-                report["sections"] = sections
-        except Exception as exc:
-            report["error"] = str(exc)
-        reports.append(report)
-    return reports
 
 
 def _load() -> dict[str, Any]:

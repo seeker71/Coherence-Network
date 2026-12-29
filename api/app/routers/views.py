@@ -1,4 +1,6 @@
-"""Views router — per-contributor view tracking, analytics, discovery rewards."""
+"""Views router — per-contributor view tracking and analytics.
+
+A view is kept as a view. It earns nobody anything: being looked at is not a contribution."""
 from __future__ import annotations
 
 import logging
@@ -8,9 +10,7 @@ from typing import Any
 from fastapi import APIRouter, Header, Query
 from pydantic import BaseModel, Field
 
-from app.services import entity_view_attribution_service
 from app.services import read_tracking_service
-from app.services import discovery_reward_service
 from app.services import views_health_service
 from app.services import view_events_archive_service
 
@@ -22,8 +22,6 @@ router = APIRouter()
 class PingBody(BaseModel):
     asset_id: str = Field(..., description="Concept or asset id being read, e.g. lc-sensing")
     concept_id: str | None = Field(None, description="Concept id when asset_id refers to a concept surface")
-    entity_type: str | None = Field(None, description="Optional explicit entity type for attribution, e.g. concept or idea")
-    entity_id: str | None = Field(None, description="Optional explicit entity id for attribution")
     source_page: str | None = Field(None, description="The page route the read happened on, e.g. /vision/lc-sensing")
 
 
@@ -61,28 +59,7 @@ async def views_ping(
             concept_id=body.concept_id or (body.asset_id if body.asset_id.startswith("lc-") else None),
             contributor_id=x_contributor_id or None,
         )
-        if body.entity_type and body.entity_id:
-            entity_type, entity_id = body.entity_type, body.entity_id
-        else:
-            entity_type, entity_id = entity_view_attribution_service.infer_entity_from_view_ping(
-                asset_id=body.asset_id,
-                concept_id=body.concept_id,
-                source_page=body.source_page,
-            )
-        credit = entity_view_attribution_service.credit_view_source(
-            entity_type=entity_type,
-            entity_id=entity_id,
-            asset_id=body.asset_id,
-            view_event_id=event_id,
-            viewer_contributor_id=x_contributor_id or None,
-            source_page=body.source_page,
-        )
-        return {
-            "ok": True,
-            "event_id": event_id,
-            "credited_source_contribution_id": credit["source_contribution_id"] if credit else None,
-            "attention_contribution_id": credit["attention_contribution_id"] if credit else None,
-        }
+        return {"ok": True, "event_id": event_id}
     finally:
         views_health_service.record_ping_latency(
             (time.perf_counter() - _ping_t0) * 1000.0
@@ -261,19 +238,3 @@ async def view_summary(
         "assets_viewed": unique_assets,
         "top_trending": trending[:5],
     }
-
-
-# ---------------------------------------------------------------------------
-# GET /api/views/earnings/{contributor_id}
-# ---------------------------------------------------------------------------
-
-@router.get(
-    "/views/earnings/{contributor_id}",
-    summary="Discovery earnings",
-    description="How much CC a contributor has earned through organic discovery.",
-)
-async def discovery_earnings(
-    contributor_id: str,
-    days: int = Query(30, ge=1, le=365),
-) -> dict[str, Any]:
-    return discovery_reward_service.get_referrer_earnings(contributor_id, days=days)

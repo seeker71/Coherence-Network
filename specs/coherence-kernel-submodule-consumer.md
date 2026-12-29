@@ -81,14 +81,12 @@ gitlink, native source closure and affected application boundary above.
 - `.gitmodules` and `form` — path-preserving, exact coherence-kernel gitlink.
 - `api/app/form_recipes/` — ten Network-owned live endpoint recipes.
 - `api/app/services/form_kernel_bridge.py` — app-first then shared recipe resolution.
-- `api/scripts/local_runner.py` — task-worktree submodule initialization.
-- `api/scripts/agent_runner.py` and `api/scripts/commit_progress.py` — recursive checkout hydration and material-edit commit guards.
 - `scripts/prepare_form_submodule.py` — lossless one-time tree-to-gitlink transition and exact-pin cleanliness verification.
 - `scripts/regen_{fkwu_bootstrap,t_flat,form_cli_bootstrap,standard_lane_binaries}.sh` — retired consumer copies; their executable replacements live in canonical `form/form/scripts/`.
 - `scripts/gen_bp_table.py` and `scripts/scan_form_blueprints.py` — read-only consumer boundary for kernel-owned Blueprint tables.
 - `api/tests/test_kernel_submodule_contract.py` — gitlink, pin, topology, and ownership proof.
 - `.github/workflows/*.yml` — recursive submodule checkout and exact gitlink path triggers.
-- `deploy/hostinger/auto-deploy.sh` and `deploy/worker/start-worker.vbs` — deployed checkout initialization.
+- `deploy/hostinger/auto-deploy.sh` — deployed checkout initialization.
 - `AGENTS.md`, `README.md`, and `docs/WORKTREE-QUICKSTART.md` — complete clone/worktree entry commands.
 
 ## Acceptance Tests

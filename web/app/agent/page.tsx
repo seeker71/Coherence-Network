@@ -82,14 +82,11 @@ export default async function AgentPage() {
         <Link href="/tasks" className="text-muted-foreground hover:text-foreground">
           Tasks
         </Link>
-        <Link href="/usage" className="text-muted-foreground hover:text-foreground">
-          Usage
+        <Link href="/pipeline" className="text-muted-foreground hover:text-foreground">
+          Pipeline
         </Link>
         <Link href="/agent/questions" className="text-muted-foreground hover:text-foreground">
           Questions
-        </Link>
-        <Link href="/gates" className="text-muted-foreground hover:text-foreground">
-          Gates
         </Link>
       </div>
 

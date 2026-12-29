@@ -111,7 +111,7 @@ function defaultConfig(): Record<string, unknown> {
       poll_ms: 120000,
       router_refresh_every_ticks: 8,
       global: false,
-      active_route_prefixes: ["/tasks", "/remote-ops", "/api-health", "/gates"],
+      active_route_prefixes: ["/tasks", "/api-health"],
       router_refresh_skip_prefixes: ["/automation"],
     },
     runtime_beacon: {
@@ -207,7 +207,7 @@ export function loadPublicWebConfig(): PublicWebConfig {
         Number(getNested(config, ["live_updates", "router_refresh_every_ticks"], 8)) || 8,
       ),
       global: Boolean(getNested(config, ["live_updates", "global"], false)),
-      activeRoutePrefixes: getNested(config, ["live_updates", "active_route_prefixes"], ["/tasks", "/remote-ops", "/api-health", "/gates"]),
+      activeRoutePrefixes: getNested(config, ["live_updates", "active_route_prefixes"], ["/tasks", "/api-health"]),
       routerRefreshSkipPrefixes: getNested(config, ["live_updates", "router_refresh_skip_prefixes"], ["/automation"]),
     },
     runtimeBeacon: {

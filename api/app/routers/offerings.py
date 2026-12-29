@@ -160,15 +160,3 @@ async def list_offerings(
 
     offerings.sort(key=lambda n: n.get("created_at", ""), reverse=True)
     return [_node_to_offering(n) for n in offerings[:limit]]
-
-
-@router.get(
-    "/offerings/{offering_id}",
-    response_model=OfferingResponse,
-    summary="A single offering in full",
-)
-async def get_offering(offering_id: str) -> OfferingResponse:
-    node = graph_service.get_node(offering_id)
-    if not node or not _is_offering(node):
-        raise HTTPException(status_code=404, detail=f"offering {offering_id!r} not found")
-    return _node_to_offering(node)

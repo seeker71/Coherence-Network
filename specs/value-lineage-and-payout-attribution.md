@@ -79,10 +79,6 @@ files_allowed:
   - api/app/routers/value_lineage.py
   - api/app/main.py
   - api/tests/test_value_lineage.py
-  - api/app/services/release_gate_service.py
-  - api/tests/test_release_gate_service.py
-  - api/app/routers/gates.py
-  - web/app/gates/page.tsx
 done_when:
   - API supports creating and fetching a lineage link that binds idea/spec/implementation references, contributor roles, ...
   - API supports appending usage/value events to a lineage link.
@@ -385,10 +381,6 @@ UsageEvent:
 - `api/app/routers/value_lineage.py` — API endpoints
 - `api/app/main.py` — router wiring
 - `api/tests/test_value_lineage.py` — contract tests
-- `api/app/services/release_gate_service.py` — public E2E transaction gate check
-- `api/tests/test_release_gate_service.py` — deploy contract coverage for value-lineage E2E
-- `api/app/routers/gates.py` — machine-access endpoint for public deploy contract report
-- `web/app/gates/page.tsx` — human-access report viewer for public deploy contract
 
 ## Acceptance Tests
 
@@ -398,7 +390,6 @@ UsageEvent:
 - `api/tests/test_value_lineage.py::test_payout_preview_supports_stage_investments` validates investment-stage attribution and stage-peer ranking behavior.
 - `api/tests/test_value_lineage.py::test_lineage_404_contract` validates not-found behavior and detail contract.
 - `api/tests/test_inventory_api.py::test_system_lineage_inventory_includes_core_sections` validates inventory reporting includes value-lineage core sections.
-- `api/tests/test_release_gate_service.py::test_evaluate_public_deploy_contract_report_live_shape` validates the public deploy contract includes `railway_value_lineage_e2e`.
 
 ## Concurrency Behavior
 
@@ -432,10 +423,8 @@ cd api && pytest -q tests/test_value_lineage.py
 ```bash
 cd api && pytest -q tests/test_value_lineage.py
 cd api && pytest -q tests/test_inventory_api.py::test_system_lineage_inventory_includes_core_sections
-cd api && pytest -q tests/test_release_gate_service.py::test_evaluate_public_deploy_contract_report_live_shape
 python3 scripts/validate_spec_quality.py --file specs/value-lineage-and-payout-attribution.md
 ./scripts/verify_web_api_deploy.sh
-curl -fsS https://coherence-network-production.up.railway.app/api/gates/public-deploy-contract | jq .
 ```
 
 Manual verification:
@@ -457,7 +446,7 @@ Manual verification:
 
 ## Downstream Consumers
 
-- **Spec 115** ([115-grounded-cost-value-measurement.md](grounded-cost-value-measurement.md)) — Reads `list_links()` and `valuation()` from the value lineage service to collect `measured_value_total` as an economic signal for grounded value computation. This is the primary consumer of lineage valuation data for real-time task-level ROI measurement.
+- **Spec 115** ([115-grounded-cost-value-measurement.md](retired/grounded-cost-value-measurement.md)) — Reads `list_links()` and `valuation()` from the value lineage service to collect `measured_value_total` as an economic signal for grounded value computation. This is the primary consumer of lineage valuation data for real-time task-level ROI measurement.
 
 ## Known Gaps and Follow-up Tasks
 

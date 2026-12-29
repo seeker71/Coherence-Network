@@ -32,11 +32,7 @@
       "description": "Compute idea actual_cost, actual_value, confidence from real data sources instead of hand-typed numbers",
       "status": "implemented",
       "actual_cost_estimate": 20.0,
-      "implementation_files": [
-        "api/app/services/grounded_idea_metrics_service.py",
-        "api/app/routers/agent_grounded_metrics_routes.py",
-        "api/tests/test_grounded_idea_metrics.py"
-      ],
+      "implementation_files": [],
       "depends_on": ["agent-grounded-measurement"],
       "data_sources": {
         "spec_registry": "actual_cost, actual_value, estimated_cost per spec",
@@ -100,9 +96,6 @@
       "status": "implemented",
       "actual_cost_estimate": 15.0,
       "implementation_files": [
-        "api/app/services/prompt_ab_roi_service.py",
-        "api/app/routers/agent_prompt_ab_routes.py",
-        "api/tests/test_prompt_ab_roi.py"
       ],
       "related_ideas": ["agent-grounded-measurement"],
       "depended_on_by": ["agent-grounded-measurement"]
@@ -115,9 +108,6 @@
       "status": "implemented",
       "actual_cost_estimate": 12.0,
       "implementation_files": [
-        "api/app/services/failed_task_diagnostics_service.py",
-        "api/app/routers/agent_diagnostics_routes.py",
-        "api/tests/test_failed_task_diagnostics.py"
       ],
       "related_ideas": ["agent-auto-heal"],
       "depended_on_by": ["agent-auto-heal"]
@@ -130,9 +120,6 @@
       "status": "implemented",
       "actual_cost_estimate": 18.0,
       "implementation_files": [
-        "api/app/services/auto_heal_service.py",
-        "api/app/routers/agent_auto_heal_routes.py",
-        "api/tests/test_auto_heal_service.py"
       ],
       "depends_on": ["agent-failed-task-diagnostics"],
       "related_ideas": ["agent-grounded-measurement"],
@@ -146,8 +133,6 @@
       "status": "implemented",
       "actual_cost_estimate": 30.0,
       "implementation_files": [
-        "api/app/services/grounded_measurement_service.py",
-        "api/tests/test_grounded_measurement.py"
       ],
       "depends_on": ["agent-prompt-ab-roi"],
       "cross_idea_dependencies": [

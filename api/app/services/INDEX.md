@@ -4,31 +4,17 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 227
+**Total files**: 171
 
 | File | Purpose |
 |---|---|
-| [accessible_ontology_service.py](accessible_ontology_service.py) | In-memory store for contributor-submitted ontology concepts (accessible ontology layer). |
 | [activity_service.py](activity_service.py) | Activity feed service — fire-and-forget event recording and workspace-scoped queries. |
-| [agent_execution_codex_service.py](agent_execution_codex_service.py) | Codex execution fallback helpers for agent task execution. |
-| [agent_execution_completion.py](agent_execution_completion.py) | Task completion helpers for agent execution flow. |
-| [agent_execution_hooks.py](agent_execution_hooks.py) | Lifecycle hook registry for agent task execution. |
-| [agent_execution_hooks_config.py](agent_execution_hooks_config.py) | Lifecycle hook configuration: config flags, subscribers, and paths. |
-| [agent_execution_hooks_summary.py](agent_execution_hooks_summary.py) | Lifecycle event summary: row loading, guidance, and summarize API. |
-| [agent_execution_metrics.py](agent_execution_metrics.py) | Cost and output metric helpers for agent execution. |
-| [agent_execution_preflight.py](agent_execution_preflight.py) | Preflight helpers for agent execution orchestration. |
-| [agent_execution_retry.py](agent_execution_retry.py) | Retry bookkeeping helpers for agent task execution. |
-| [agent_execution_service.py](agent_execution_service.py) | Server-side execution for agent tasks. |
-| [agent_execution_task_flow.py](agent_execution_task_flow.py) | Agent execution orchestration helpers. |
 | [agent_invitation.py](agent_invitation.py) | Builder for the public agent invitation payload. |
 | [agent_invitation_core.py](agent_invitation_core.py) | Core invitation content for agents entering Coherence Network. |
 | [agent_invitation_lineage.py](agent_invitation_lineage.py) | Lineage, identity, and principle content for the agent invitation. |
 | [agent_invitation_surfaces.py](agent_invitation_surfaces.py) | Public entry and contribution surface content for the agent invitation. |
-| [agent_monitor_guidance_service.py](agent_monitor_guidance_service.py) | Guidance text helpers for agent monitor issues. |
 | [agent_question_service.py](agent_question_service.py) | Agent question channel — in-memory queue and SSE event log. |
 | [agent_routing_service.py](agent_routing_service.py) | Deterministic agent routing and provider classification utilities. |
-| [agent_run_state_service.py](agent_run_state_service.py) | Shared run-state lease tracking for agent workers. |
-| [agent_runner_registry_service.py](agent_runner_registry_service.py) | Runner registry for pull-based workers (DB-backed with local fallback). |
 | [agent_service.py](agent_service.py) | Agent orchestration: routing and task tracking (facade). |
 | [agent_service_active_task.py](agent_service_active_task.py) | Agent active task: find by fingerprint/session_key, upsert. |
 | [agent_service_completion_tracking.py](agent_service_completion_tracking.py) | Agent task completion tracking: runtime events, idea_id resolution. |
@@ -41,7 +27,6 @@
 | [agent_service_task_derive.py](agent_service_task_derive.py) | Agent task state derivation: phase, graph state, failure diagnostics. |
 | [agent_service_usage_visibility.py](agent_service_usage_visibility.py) | Agent usage, visibility, and orchestration guidance summaries. |
 | [agent_start_packet.py](agent_start_packet.py) | Compact startup packet for fresh agents entering Coherence Network. |
-| [agent_task_continuation_service.py](agent_task_continuation_service.py) | Post-execution task continuation helpers. |
 | [agent_task_store_service.py](agent_task_store_service.py) | Persistent store for agent tasks with shared DB support. |
 | [anonymous_meeting_trace_service.py](anonymous_meeting_trace_service.py) | Anonymous meeting traces. |
 | [app_mode.py](app_mode.py) | Application runtime mode helpers backed by config, not environment. |
@@ -50,34 +35,25 @@
 | [automation_usage_service.py](automation_usage_service.py) | Provider usage adapters, normalized snapshots, and alert evaluation. |
 | [belief_service.py](belief_service.py) | Belief service — business logic for contributor belief profiles and resonance scoring. |
 | [breath_service.py](breath_service.py) | Breath Service — gas/water/ice phase distribution per idea. |
-| [capability_probe.py](capability_probe.py) | Auto-discover node executors, tools, hardware, and routed models. |
 | [cc_economics_service.py](cc_economics_service.py) | CC Economics Service — orchestrator for supply, exchange, and staking. |
-| [cc_fiat_bridge.py](cc_fiat_bridge.py) | CC Fiat Bridge — pure-logic pieces of the financial-integration spec. |
 | [cc_oracle_service.py](cc_oracle_service.py) | CC Oracle Service — cached exchange rate fetching with 5-minute TTL. |
 | [cc_staking_service.py](cc_staking_service.py) | CC Staking Service — create positions, unstake with cooldown tiers, attribution. |
 | [cc_treasury_service.py](cc_treasury_service.py) | CC Treasury Service — ledger, mint/burn, balance tracking, coherence invariant. |
 | [coherence_credit_service.py](coherence_credit_service.py) | Coherence Credit (CC) service — exchange rate loading and conversion functions. |
-| [coherence_service.py](coherence_service.py) | Coherence score computation — spec 020. |
 | [coherence_signal_depth_service.py](coherence_signal_depth_service.py) | Coherence signal depth — real-time computed coherence score. |
-| [collective_health_service.py](collective_health_service.py) | Collective health scoring for coherence, resonance, flow, and friction. |
 | [commit_evidence_registry_service.py](commit_evidence_registry_service.py) | DB-backed commit evidence registry and file import utilities. |
 | [commit_evidence_service.py](commit_evidence_service.py) | Persistence service for commit evidence records. |
-| [concept_auto_tagger.py](concept_auto_tagger.py) | Concept auto-tagger -- matches ideas against the Living Codex ontology. |
 | [concept_resonance_kernel.py](concept_resonance_kernel.py) | Concept Resonance Kernel (CRK) + Optimal Transport (OT-φ). |
 | [concept_service.py](concept_service.py) | Concept ontology service — graph DB is the single source of truth. |
-| [concept_translation_service.py](concept_translation_service.py) | Concept Translation Service — cross-view-synthesis from Living Codex. |
 | [concept_voice_service.py](concept_voice_service.py) | Concept voices — community write-back on the Living Collective KB. |
 | [config_service.py](config_service.py) | Unified configuration service backed only by JSON config files. |
 | [content_indexer_service.py](content_indexer_service.py) | Content indexer service — auto-link nodes to repo files. |
 | [context_hygiene_service.py](context_hygiene_service.py) | Context-efficiency heuristics for agent tasks and operator surfaces. |
-| [contribution_cost_service.py](contribution_cost_service.py) | _no top-of-file purpose_ |
 | [contribution_ledger_service.py](contribution_ledger_service.py) | Contribution Ledger — append-only persistent record of all contributor resources. |
 | [contributor_hygiene.py](contributor_hygiene.py) | _no top-of-file purpose_ |
 | [contributor_identity_service.py](contributor_identity_service.py) | Which outside identities (GitHub, Ethereum, email, ...) belong to which contributor. |
 | [contributor_key_store.py](contributor_key_store.py) | Per-contributor API key store. |
 | [contributor_keys_service.py](contributor_keys_service.py) | Contributor key management — Ed25519 keypairs for verifiable identity. |
-| [contributor_profile_service.py](contributor_profile_service.py) | Contributor Profile Service — what the system knows about a contributor. |
-| [contributor_recognition_service.py](contributor_recognition_service.py) | _no top-of-file purpose_ |
 | [contributor_registration_service.py](contributor_registration_service.py) | Who may hold a key for a contributor name, and how a first key is given. |
 | [contributor_service.py](contributor_service.py) | Contributor service — thin helpers used by auth_keys and other non-router code. |
 | [creations_importer.py](creations_importer.py) | Auto-import creations from a presence's known URLs. |
@@ -86,38 +62,26 @@
 | [deployment_observer_oidc.py](deployment_observer_oidc.py) | Verify GitHub Actions OIDC identity for the public deployment observer. |
 | [deployment_observer_service.py](deployment_observer_service.py) | One-time external deployment challenges and byte-bound observations. |
 | [dialogue_service.py](dialogue_service.py) | Persistent public dialogue cells attended by one native CPU worker. |
-| [dif_feedback_service.py](dif_feedback_service.py) | DIF feedback instrumentation — tracks verification results for accuracy analysis. |
-| [discovery_reward_service.py](discovery_reward_service.py) | Discovery reward service — CC flows to contributors who bring attention. |
-| [effectiveness_service.py](effectiveness_service.py) | Pipeline effectiveness: throughput, issue resolution, goal proximity. Composes metrics + monitor data. |
 | [entity_view_attribution_service.py](entity_view_attribution_service.py) | Attribution bridge for editable entity views. |
 | [evidence_service.py](evidence_service.py) | Evidence service — submission, verification, and retrieval for asset implementation evidence. |
-| [failed_task_diagnostics_service.py](failed_task_diagnostics_service.py) | Failed-task diagnostics: error classification and completeness tracking. Spec 113. |
 | [failure_taxonomy_service.py](failure_taxonomy_service.py) | Shared failure taxonomy for consistent bucketing and signatures. |
 | [fallback_witness_service.py](fallback_witness_service.py) | Fallback witness — honest record of when the body runs on reserve. |
 | [federation_peer_poll_service.py](federation_peer_poll_service.py) | federation_peer_poll_service — the federation's heartbeat. |
-| [federation_push_service.py](federation_push_service.py) | Client-side push logic for federation measurement summaries (Spec 131). |
 | [federation_service.py](federation_service.py) | Federation service: receive, validate, and integrate remote instance data. |
 | [federation_substrate_service.py](federation_substrate_service.py) | federation_substrate_service — freedom-preserving canonical exchange. |
 | [federation_value_flow_service.py](federation_value_flow_service.py) | federation_value_flow_service — freedom-preserving CC distribution across instances. |
 | [field_story_mcp_tools.py](field_story_mcp_tools.py) | MCP registry entries for published field stories. |
 | [field_story_service.py](field_story_service.py) | Published field-story artifacts and contribution hooks. |
-| [field_view_attribution_adjustment_service.py](field_view_attribution_adjustment_service.py) | Living append-only adjustments for field-story view attribution flow. |
-| [field_view_attribution_service.py](field_view_attribution_service.py) | Field story view attribution receipts and CC circulation rows. |
 | [form_kernel_bridge.py](form_kernel_bridge.py) | Form execution bridge — run recipes on the c-bootstrapped fkwu kernel. |
-| [frequency_editor.py](frequency_editor.py) | Frequency editor — finds and rewrites institutional-frequency phrases. |
-| [frequency_field.py](frequency_field.py) | Frequency field analysis — token and phrase level dissonance detection. |
 | [frequency_profile_service.py](frequency_profile_service.py) | Frequency profile service — dynamic, multi-view, multi-hop. |
 | [frequency_scoring.py](frequency_scoring.py) | Frequency scoring engine — measures how "alive" vs "institutional" text reads. |
 | [friction_entry_points_service.py](friction_entry_points_service.py) | Friction entry-point and category rollups. |
 | [friction_service.py](friction_service.py) | Friction ledger service for API and scripts. |
 | [gatherings_importer.py](gatherings_importer.py) | Gatherings importer — scan presences for event listings, plant the missing ones. |
 | [geolocation_service.py](geolocation_service.py) | Geolocation service — city-level contributor location storage and proximity search. |
-| [github_client.py](github_client.py) | GitHub API client — spec 029. |
 | [github_sign_in_service.py](github_sign_in_service.py) | Linking a GitHub account by signing in there (OAuth). |
 | [governance_service.py](governance_service.py) | Governance service for reviewable change requests and voting. |
 | [graph_service.py](graph_service.py) | Universal graph service — CRUD for nodes and edges. |
-| [grounded_idea_metrics_service.py](grounded_idea_metrics_service.py) | Grounded idea portfolio metrics — replace hand-typed numbers with real data. |
-| [grounded_measurement_service.py](grounded_measurement_service.py) | Grounded cost & value measurement for prompt A/B ROI (spec 115). |
 | [grounding_source.py](grounding_source.py) | Exact source-byte bindings for grounded retrieval. |
 | [idea_dashboards.py](idea_dashboards.py) | Idea dashboards — portfolio summary, progress dashboard, per-idea activity. |
 | [idea_derivation.py](idea_derivation.py) | Derive an Idea from an idea_id when no canonical record exists. |
@@ -147,7 +111,7 @@
 | [instance_pulse_service.py](instance_pulse_service.py) | Instance pulse service — each coherence instance shows its own breath. |
 | [interest_service.py](interest_service.py) | Interest registration service — privacy-first community gathering. |
 | [inventory_service.py](inventory_service.py) | Unified inventory service for ideas, questions, specs, implementations, and usage. |
-| [investment_service.py](investment_service.py) | Investment service — positions, ROI projection, history. |
+| [investment_service.py](investment_service.py) | What a stake on one idea would return: the preview behind a dry run of POST /api/ideas/{id}/stake. |
 | [ip_registration_service.py](ip_registration_service.py) | IP registration service — Story Protocol queue surface (first iteration). |
 | [lens_translation_service.py](lens_translation_service.py) | Idea lens translations — spec-181 style responses, cache, and ROI counters. |
 | [live_marks_service.py](live_marks_service.py) | Live marks: one short text per topic that is different whenever the topic changed. |
@@ -159,21 +123,14 @@
 | [membership_service.py](membership_service.py) | Membership service — team edges between contributors and workspaces. |
 | [meta_service.py](meta_service.py) | Metadata self-discovery service. |
 | [metrics_service.py](metrics_service.py) | Task metrics: persistence and aggregation. Spec 026 Phase 1. |
-| [mvp_baseline_service.py](mvp_baseline_service.py) | Helpers for local MVP baseline artifact discovery. |
 | [native_federation_graph_service.py](native_federation_graph_service.py) | Thin durable carrier admitted by the native Form federation recipe. |
 | [native_runtime_observation.py](native_runtime_observation.py) | Behavioral observation of the deployed kernel and form-cli carriers. |
 | [native_training_receipts.py](native_training_receipts.py) | Load committed native training receipt artifacts for model dashboards. |
 | [news_ingestion_service.py](news_ingestion_service.py) | News ingestion service: fetches RSS feeds and caches results. |
 | [news_resonance_service.py](news_resonance_service.py) | News resonance service: matches news items to ideas using keyword-based resonance scoring. |
-| [node_identity_service.py](node_identity_service.py) | Node identity derivation and local persistence. |
-| [openclaw_node_bridge_service.py](openclaw_node_bridge_service.py) | OpenClaw node bridge: WebSocket delivery for federation messages (Spec 156 Phase 3). |
-| [openrouter_client.py](openrouter_client.py) | Minimal OpenRouter client for server-side task execution. |
-| [orchestrator_policy_service.py](orchestrator_policy_service.py) | Data-driven orchestrator policy configuration. |
 | [organism_influence_cc_service.py](organism_influence_cc_service.py) | Computed CC sensing for organism-scale influences. |
-| [page_lineage_service.py](page_lineage_service.py) | Public mapping of human web pages to idea ids (for ontology traversal). |
 | [peer_resonance_service.py](peer_resonance_service.py) | Peer resonance scoring shared by discovery and peer routes. |
 | [permanent_storage_service.py](permanent_storage_service.py) | Permanent storage service — Arweave + IPFS upload + integrity check (R3, R10). |
-| [persistence_contract_service.py](persistence_contract_service.py) | Global persistence contract checks for core domain data. |
 | [personal_feed_service.py](personal_feed_service.py) | Personal feed — the contributor's own corner of the organism. |
 | [pipeline_advance_service.py](pipeline_advance_service.py) | Pipeline auto-advance + auto-retry + smart escalation. |
 | [pipeline_policy_service.py](pipeline_policy_service.py) | Pipeline policy service — data-driven pipeline configuration. |
@@ -184,42 +141,28 @@
 | [presence_resolver.py](presence_resolver.py) | Presence resolver — backfill image_url + tagline on existing graph nodes. |
 | [presence_service.py](presence_service.py) | Presence — felt-witness that others are here too. |
 | [process_tree_reaper.py](process_tree_reaper.py) | Bounded process-tree termination for native Form carriers. |
-| [prompt_ab_roi_service.py](prompt_ab_roi_service.py) | Backward-compatible wrapper around SlotSelector for prompt variant selection. |
 | [proposal_service.py](proposal_service.py) | Proposals — short suggestions the collective can vote on by meeting. |
 | [public_dialogue_store.py](public_dialogue_store.py) | Durable cells for the unlisted public dialogue lane. |
-| [quality_awareness_service.py](quality_awareness_service.py) | Guidance-first quality awareness summary derived from maintainability audits. |
 | [reaction_service.py](reaction_service.py) | Reactions — a lightweight surface for expressing care on anything. |
 | [read_tracking_service.py](read_tracking_service.py) | Read sensing service — records asset reads as daily aggregated counters, |
 | [release_gate_service.py](release_gate_service.py) | Release gate checks for PR status, collective review, and public validation. |
 | [render_attribution_service.py](render_attribution_service.py) | Render attribution service. |
-| [repo_credential_service.py](repo_credential_service.py) | Repo Credential Service — per-contributor, per-repo credential tracking. |
 | [resonance_service.py](resonance_service.py) | Resonance service — stitches presence nodes to vision concepts. |
-| [reward_policy_service.py](reward_policy_service.py) | Reward policy service — community-configurable reward formulas. |
-| [right_sizing_service.py](right_sizing_service.py) | Right-sizing service: automatic idea granularity management (spec 158). |
 | [route_registry_service.py](route_registry_service.py) | Canonical route registry service. |
-| [runner_orphan_recovery_service.py](runner_orphan_recovery_service.py) | Recover orphaned running tasks when a runner heartbeats as idle. |
 | [runtime_event_store.py](runtime_event_store.py) | Persistent runtime event storage backend. |
-| [runtime_exerciser_service.py](runtime_exerciser_service.py) | Runtime endpoint exerciser implementation. |
 | [runtime_service.py](runtime_service.py) | Runtime telemetry persistence and aggregation service. |
-| [runtime_web_view_service.py](runtime_web_view_service.py) | Helpers for web-view completion aggregation and render/API cost summaries. |
 | [service_contract.py](service_contract.py) | Service contract abstractions — Living Codex-inspired modular architecture. |
 | [service_registry.py](service_registry.py) | Central service registry — discovers, validates, and introspects services. |
 | [settlement_service.py](settlement_service.py) | Settlement service — daily batch aggregation for story-protocol-integration R8. |
 | [shared_read.py](shared_read.py) | One read for everyone who asks the same at the same time. |
 | [slot_selection_service.py](slot_selection_service.py) | Generic multi-slot selection via Thompson Sampling. |
-| [smart_reap_service.py](smart_reap_service.py) | Compatibility shim for the canonical smart reaper service. |
-| [smart_reaper_service.py](smart_reaper_service.py) | Smart Reap Service — Spec 169. |
 | [spec_cards_service.py](spec_cards_service.py) | Specs cards feed builder for /api/spec-registry/cards. |
 | [spec_registry_service.py](spec_registry_service.py) | Structured spec registry persistence service. |
 | [stake_compute_service.py](stake_compute_service.py) | Stake-to-compute service: when CC is staked on an idea, determine and create tasks. |
 | [story_protocol_bridge.py](story_protocol_bridge.py) | Story Protocol Bridge — pure-logic pieces of the story-protocol-integration spec. |
 | [task_activity_service.py](task_activity_service.py) | Task activity log — in-memory ring buffer for live task visibility. |
 | [task_dedup_service.py](task_dedup_service.py) | Task deduplication service — prevents duplicate tasks for the same idea+phase. |
-| [telegram_adapter.py](telegram_adapter.py) | Telegram adapter — outbound alerts and inbound webhook handling. |
-| [telegram_diagnostics.py](telegram_diagnostics.py) | In-memory diagnostics for Telegram webhook and send_reply — inspect via GET /api/agent/telegram/diagnostics. |
-| [telegram_report_formatter.py](telegram_report_formatter.py) | Formatting helpers for Telegram status/task replies. |
 | [telemetry_persistence_service.py](telemetry_persistence_service.py) | DB-backed telemetry persistence for automation usage and friction events. |
-| [time_pledge_service.py](time_pledge_service.py) | Time pledge service — convert pledged labor hours into CC equivalents. |
 | [translate_service.py](translate_service.py) | Concept translation service — reframe ideas and concepts through worldview lenses. |
 | [translation_cache_service.py](translation_cache_service.py) | Concept views — equal-status language renderings of a concept, idea, or |
 | [translator_backends.py](translator_backends.py) | Attunement backends — concrete translators the view system can delegate to. |
@@ -229,11 +172,9 @@
 | [value_lineage_service.py](value_lineage_service.py) | Service for persistent value lineage and payout attribution previews. |
 | [verification_service.py](verification_service.py) | Verification service — Merkle hash chains + Ed25519 signed snapshots. |
 | [view_events_archive_service.py](view_events_archive_service.py) | Cold-tier archival for ``asset_view_events``. |
-| [visit_retention_service.py](visit_retention_service.py) | What visits leave behind is kept as long as request telemetry: a few days, then trimmed. |
 | [views_health_service.py](views_health_service.py) | Views-tracing health service. |
 | [vision_content_service.py](vision_content_service.py) | Graph-backed page content for Living Collective vision surfaces. |
-| [vitality_service.py](vitality_service.py) | Vitality service — living-system health metrics for a workspace. |
-| [wallet_service.py](wallet_service.py) | Wallet service — links contributor identities to on-chain addresses. |
+| [visit_retention_service.py](visit_retention_service.py) | What visits leave behind is kept as long as request telemetry: a few days, then trimmed. |
 | [workspace_project_service.py](workspace_project_service.py) | Workspace Project service — CRUD for project grouping nodes and edges. |
 | [workspace_resolver.py](workspace_resolver.py) | WorkspaceResolver — the single swap point between co-located and truly isolated workspaces. |
 | [workspace_scoped_validation.py](workspace_scoped_validation.py) | Layer 1 guardrails — API-boundary validation for workspace-scoped writes. |

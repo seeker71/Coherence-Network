@@ -2,8 +2,6 @@
 idea_id: data-infrastructure
 status: done
 source:
-  - file: api/app/services/coherence_service.py
-    symbols: [compute_coherence()]
   - file: api/app/routers/coherence.py
     symbols: [coherence score endpoint]
   - file: api/app/services/coherence_signal_depth_service.py
@@ -18,8 +16,6 @@ done_when:
   - "Document output: score 0.0–1.0 per project"
   - "Document pitfalls: gaming prevention, contribution-type balance"
   - "Add weights stub (all equal or placeholder) — actual weights are decision gate"
-  - 'file_exists("api/app/services/coherence_service.py")'
-  - 'symbol_in_file("api/app/services/coherence_service.py", "compute_coherence")'
   - 'file_exists("api/app/routers/coherence.py")'
   - 'symbol_in_file("api/app/routers/coherence.py", "coherence")'
   - 'file_exists("api/app/services/coherence_signal_depth_service.py")'

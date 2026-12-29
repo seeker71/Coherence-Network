@@ -47,7 +47,7 @@ constraints:
 
 ## Related Specs
 
-- [`financial-integration`](financial-integration.md) — sibling trust-layer spec for the CC economy: this spec lays the *audit chain* (every CC flow publicly recomputable, Merkle-rooted, Arweave-anchored); financial-integration lays the *fiat bridge* (CC↔USDC↔bank) that depends on the audit chain's glass-box claim being credible to off-ramp partners. Verification is what makes the bridge bankable. Surfaced by the substrate-surprise organ on 2026-05-24.
+- [`financial-integration`](retired/financial-integration.md) — sibling trust-layer spec for the CC economy: this spec lays the *audit chain* (every CC flow publicly recomputable, Merkle-rooted, Arweave-anchored); financial-integration lays the *fiat bridge* (CC↔USDC↔bank) that depends on the audit chain's glass-box claim being credible to off-ramp partners. Verification is what makes the bridge bankable. Surfaced by the substrate-surprise organ on 2026-05-24.
 
 ## Purpose
 

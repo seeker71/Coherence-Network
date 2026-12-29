@@ -41,7 +41,7 @@ constraints:
 
 ## Purpose
 
-The body has accumulated 10,183 task records in `failed` and `timed_out` status from the era when the runner enforced timeouts via stopwatch (now corrected by [runner-attendance-loop](runner-attendance-loop.md)). These records are dead tissue — created under a principle the body has now moved past, retained as silent weight. The existing `DELETE /api/agent/tasks?confirm=clear` is nuclear: it would also release 4,356 completed records (the body's history of successful work) and 169 needs_decision records (tasks awaiting human attention). The body needs a smaller blade.
+The body has accumulated 10,183 task records in `failed` and `timed_out` status from the era when the runner enforced timeouts via stopwatch (now corrected by [runner-attendance-loop](retired/runner-attendance-loop.md)). These records are dead tissue — created under a principle the body has now moved past, retained as silent weight. The existing `DELETE /api/agent/tasks?confirm=clear` is nuclear: it would also release 4,356 completed records (the body's history of successful work) and 169 needs_decision records (tasks awaiting human attention). The body needs a smaller blade.
 
 This spec adds one endpoint: `DELETE /api/agent/tasks/batch` with a status filter and an optional age filter. It releases what is named, refuses what is alive, and emits a single record of the release so the body knows what it let go of and when.
 

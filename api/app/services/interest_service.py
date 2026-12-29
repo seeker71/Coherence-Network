@@ -136,17 +136,6 @@ def list_community(*, limit: int = 200) -> list[dict[str, Any]]:
     return visible
 
 
-def get_person_public(person_id: str) -> dict[str, Any] | None:
-    """Get a single person's public profile (consent-filtered)."""
-    node = graph_service.get_node(person_id)
-    if not node or node.get("type") != NODE_TYPE:
-        return None
-    props = node.get("properties", node)
-    if not props.get("consent_findable", False):
-        return None
-    return _apply_consent_filter(node)
-
-
 def get_interest_stats() -> dict[str, Any]:
     """Aggregate stats — no personal information."""
     result = graph_service.list_nodes(type=NODE_TYPE, limit=10000)

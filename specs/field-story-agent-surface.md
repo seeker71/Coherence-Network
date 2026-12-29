@@ -119,7 +119,6 @@ FieldStoryContribution:
 
 - `api/tests/test_field_story_agent_surface.py`
 - `api/tests/test_entity_view_attribution.py`
-- `api/tests/test_meeting_resonance_capture.py`
 - `mcp-server/tests/test_awareness_streaming.py`
 - Manual validation through `THREAD_RUNTIME_START_SERVERS=1 ./scripts/verify_worktree_local_web.sh --start`.
 
@@ -128,7 +127,7 @@ FieldStoryContribution:
 ```bash
 python3 scripts/validate_spec_quality.py --file specs/field-story-agent-surface.md
 python3 scripts/validate_commit_evidence.py --file docs/system_audit/commit_evidence_2026-05-07_field_story_api_mcp_publish.json
-cd api && python3 -m pytest -q tests/test_field_story_agent_surface.py tests/test_entity_view_attribution.py tests/test_meeting_resonance_capture.py
+cd api && python3 -m pytest -q tests/test_field_story_agent_surface.py tests/test_entity_view_attribution.py
 cd mcp-server && python3 -m pytest -q tests/test_awareness_streaming.py
 cd web && npm run build
 THREAD_RUNTIME_START_SERVERS=1 ./scripts/verify_worktree_local_web.sh --start

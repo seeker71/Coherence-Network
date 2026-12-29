@@ -41,14 +41,14 @@
 
 | Index | Files | Purpose |
 |---|---|---|
-| [api/app/routers/INDEX.md](api/app/routers/INDEX.md) | 89 | Python bridge/API routers — current endpoint carrier and upstream tail while Form-native routes are promoted |
-| [api/app/services/INDEX.md](api/app/services/INDEX.md) | 224 | API services — business logic and graph operations |
-| [api/app/models/INDEX.md](api/app/models/INDEX.md) | 48 | API models — Pydantic + ORM shapes |
-| [api/tests/INDEX.md](api/tests/INDEX.md) | 183 | API tests — flow-centric |
-| [web/lib/INDEX.md](web/lib/INDEX.md) | 39 | Web library — shared client/server helpers |
-| [web/components/INDEX.md](web/components/INDEX.md) | 48 | Web components — shared React surfaces |
-| [web/app/INDEX.md](web/app/INDEX.md) | 137 | Web routes — every visible page in the app |
-| [scripts/INDEX.md](scripts/INDEX.md) | 198 | Scripts — operational tools, generators, syncers |
+| [api/app/routers/INDEX.md](api/app/routers/INDEX.md) | 75 | Python bridge/API routers — current endpoint carrier and upstream tail while Form-native routes are promoted |
+| [api/app/services/INDEX.md](api/app/services/INDEX.md) | 171 | API services — business logic and graph operations |
+| [api/app/models/INDEX.md](api/app/models/INDEX.md) | 33 | API models — Pydantic + ORM shapes |
+| [api/tests/INDEX.md](api/tests/INDEX.md) | 163 | API tests — flow-centric |
+| [web/lib/INDEX.md](web/lib/INDEX.md) | 43 | Web library — shared client/server helpers |
+| [web/components/INDEX.md](web/components/INDEX.md) | 47 | Web components — shared React surfaces |
+| [web/app/INDEX.md](web/app/INDEX.md) | 127 | Web routes — every visible page in the app |
+| [scripts/INDEX.md](scripts/INDEX.md) | 183 | Scripts — operational tools, generators, syncers |
 
 ## Convention
 

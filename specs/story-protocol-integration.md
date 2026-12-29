@@ -136,7 +136,7 @@ constraints:
 ---
 
 > **Parent idea**: [value-attribution](../ideas/value-attribution.md)
-> **Depends on**: [assets-api](assets-api.md), [value-lineage-and-payout-attribution](value-lineage-and-payout-attribution.md), [cc-economics-and-value-coherence](cc-economics-and-value-coherence.md), [distribution-engine](distribution-engine.md), [knowledge-resonance-engine](knowledge-resonance-engine.md)
+> **Depends on**: [assets-api](assets-api.md), [value-lineage-and-payout-attribution](value-lineage-and-payout-attribution.md), [cc-economics-and-value-coherence](cc-economics-and-value-coherence.md), [distribution-engine](retired/distribution-engine.md), [knowledge-resonance-engine](knowledge-resonance-engine.md)
 
 # Spec: Story Protocol + x402 + Arweave Integration
 

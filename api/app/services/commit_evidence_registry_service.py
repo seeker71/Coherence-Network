@@ -154,29 +154,6 @@ def upsert_record(payload: dict[str, Any], *, source_file: str) -> bool:
         return True
 
 
-def import_from_dir(evidence_dir: Path, limit: int = 3000) -> dict[str, int]:
-    ensure_schema()
-    if not evidence_dir.exists():
-        return {"imported": 0, "skipped": 0}
-
-    files = sorted(evidence_dir.glob("commit_evidence_*.json"))[: max(1, min(limit, 10000))]
-    imported = 0
-    skipped = 0
-    for path in files:
-        try:
-            payload = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            skipped += 1
-            continue
-        if not isinstance(payload, dict):
-            skipped += 1
-            continue
-        changed = upsert_record(payload, source_file=str(path))
-        if changed:
-            imported += 1
-    return {"imported": imported, "skipped": skipped}
-
-
 def list_records(limit: int = 400) -> list[dict[str, Any]]:
     ensure_schema()
     with _session() as session:
