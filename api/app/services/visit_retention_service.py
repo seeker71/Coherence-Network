@@ -18,7 +18,7 @@ from sqlalchemy import func
 
 from app.services import runtime_event_store, unified_db
 
-logger = logging.getLogger("coherence.api")
+logger = logging.getLogger("coherence.api.slow")
 
 TRIM_EVERY_SECONDS = 6 * 60 * 60
 
