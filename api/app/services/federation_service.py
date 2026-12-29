@@ -766,7 +766,7 @@ def get_known_node_ids() -> set[str]:
 def _build_node_streaks() -> dict[str, dict]:
     """Build per-node task streaks from recent activity events."""
     # Oldest first, so that the last ones of each list below are the latest.
-    events = task_activity_service.get_activity(limit=500)[::-1]
+    events = task_activity_service.get_activity_page(limit=500, heartbeats=False)[0][::-1]
     if not events:
         return {}
 

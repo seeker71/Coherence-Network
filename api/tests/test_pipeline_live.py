@@ -168,8 +168,11 @@ def test_a_worker_that_only_says_it_is_still_at_it_keeps_its_task(now):
     [task] = task_activity_service.get_active_tasks()
     assert (task["node_name"], task["data"], task["started_at"][:16]) == ("here", {"task_type": "impl"}, "2026-01-01T00:00")
     assert _log("completed")["data"]["duration_s"] == 1200
-    _log("heartbeat")
-    assert task_activity_service.get_active_tasks() == []
+    for late in ("heartbeat", "heartbeat", "progress", "output", "heartbeat"):
+        _log(late)
+        assert task_activity_service.get_active_tasks() == []
+    items, total = task_activity_service.get_activity_page(limit=3, heartbeats=False)
+    assert ([e["event_type"] for e in items], total) == (["output", "progress", "completed"], 4)
 
 
 def test_a_task_is_known_again_by_what_its_worker_says_after_a_restart():

@@ -224,7 +224,7 @@ function TasksPageContent() {
 
   const loadActivity = useCallback(async (signal: AbortSignal) => {
     const [active, recent] = await Promise.all(
-      ["/api/agent/tasks/active", "/api/agent/tasks/activity?limit=30"].map(async (path) => {
+      ["/api/agent/tasks/active", "/api/agent/tasks/activity?limit=30&heartbeats=false"].map(async (path) => {
         const response = await fetchWithTimeout(path, { signal });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const payload = (await response.json()) as ActivityEvent[] | { items?: ActivityEvent[] };

@@ -36,14 +36,17 @@ async def recent_activity(
     offset: int = Query(0, ge=0, description="Number of items to skip"),
     task_id: str | None = Query(None),
     node_id: str | None = Query(None),
+    heartbeats: bool = Query(True, description="false: without the events that only say a worker is still at it"),
 ) -> Response:
     """Recent activity across all tasks."""
 
     def read() -> dict:
-        items, total = get_activity_page(limit=limit, offset=offset, task_id=task_id, node_id=node_id)
+        items, total = get_activity_page(
+            limit=limit, offset=offset, task_id=task_id, node_id=node_id, heartbeats=heartbeats
+        )
         return {"items": with_ideas(items), "total": total, "limit": limit, "offset": offset}
 
-    return await shared_json("activity", ("activity", limit, offset, task_id, node_id), read)
+    return await shared_json("activity", ("activity", limit, offset, task_id, node_id, heartbeats), read)
 
 
 @router.get("/tasks/active", response_model=list[dict], summary="Currently executing tasks across all nodes")

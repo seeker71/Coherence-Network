@@ -78,9 +78,9 @@ def _follow(event: dict[str, Any]) -> None:
         # Another attempt: the one before was left without a word.
         del _ACTIVE_TASKS[task_id], _STARTED[task_id]
         known = None
-    said = _TASK_STREAMS.get(task_id)
-    # A worker's last "still at it" may arrive after its "completed"; that does not start the task again.
-    ended = not known and bool(said) and said[-1]["event_type"] in _ENDS
+    # A worker's last words of being at it may arrive after its "completed"; they do not start the task again.
+    turns = (e["event_type"] for e in reversed(_TASK_STREAMS.get(task_id, ())) if e["event_type"] in _STARTS + _ENDS)
+    ended = not known and next(turns, None) in _ENDS
     if what in _STARTS or (what in _GOES_ON and not ended):
         before = known or {"node_id": "", "node_name": "", "provider": "", "data": {}}
         _ACTIVE_TASKS[task_id] = {
@@ -116,11 +116,14 @@ def get_activity_page(
     offset: int = 0,
     task_id: str | None = None,
     node_id: str | None = None,
+    heartbeats: bool = True,
 ) -> tuple[list[dict[str, Any]], int]:
     """Page of recent activity (most-recent first) plus the filtered total."""
     with _LOCK:
         items = list(_ACTIVITY_LOG)
 
+    if not heartbeats:
+        items = [e for e in items if e["event_type"] != "heartbeat"]
     if task_id:
         items = [e for e in items if e["task_id"] == task_id]
     if node_id:

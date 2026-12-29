@@ -71,9 +71,8 @@ export const readRunning: LiveRead<ActivityEvent[]> = (signal, onMark) =>
 
 /** The latest event first, without a worker's "still at it": what is running says that. */
 export const readActivity: LiveRead<ActivityEvent[]> = async (signal, onMark) => {
-  const path = `/api/agent/tasks/activity?limit=${EVENTS_SHOWN}`;
-  const { items } = await readJson<{ items: ActivityEvent[] }>(path, signal, { onMark });
-  return items.filter((event) => event.event_type !== "heartbeat");
+  const path = `/api/agent/tasks/activity?limit=${EVENTS_SHOWN}&heartbeats=false`;
+  return (await readJson<{ items: ActivityEvent[] }>(path, signal, { onMark })).items;
 };
 
 export const readProviders: LiveRead<ProviderStats> = (signal, onMark) =>
