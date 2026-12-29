@@ -19,6 +19,7 @@ import inspect
 import pkgutil
 from typing import Any, get_args, get_origin
 
+from fastapi import routing as fastapi_routing
 from pydantic import BaseModel
 
 from app.models.meta import (
@@ -104,10 +105,9 @@ def list_endpoints(app: Any) -> MetaEndpointsResponse:
     trace_index = _build_trace_index(registry)
     nodes: list[EndpointNode] = []
 
-    try:
-        routes = app.routes
-    except Exception:
-        routes = []
+    # FastAPI keeps an included router as one entry of app.routes since it resolves them late; its walker opens them.
+    walk = getattr(fastapi_routing, "iter_route_contexts", iter)
+    routes = walk(app.routes)
 
     _SKIP = {"/", "/openapi.json", "/docs", "/redoc"}
 

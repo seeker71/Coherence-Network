@@ -100,7 +100,9 @@ async def test_meta_self_discovery_endpoints():
             assert "trace_coverage_pct" in m
             assert 0.0 <= m["trace_coverage_pct"] <= 100.0
 
-        assert "ideas" in [m["name"] for m in mbody["modules"]]
+        assert {"ideas", "concepts", "presence", "meta"} <= {m["name"] for m in mbody["modules"]}
+        paths = {path for path, methods in app.openapi()["paths"].items() if path.startswith("/api/")}
+        assert paths <= {ep["path"].replace(":path}", "}") for ep in body["endpoints"]}
 
 
 # ---------------------------------------------------------------------------
