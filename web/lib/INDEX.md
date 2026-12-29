@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 45
+**Total files**: 43
 
 | File | Purpose |
 |---|---|
@@ -20,7 +20,6 @@
 | [contributor-sign-in.ts](contributor-sign-in.ts) | _no top-of-file purpose_ |
 | [edge-spectrum.ts](edge-spectrum.ts) | Spectrum colors for the seven canonical edge-type families. |
 | [egress.ts](egress.ts) | _no top-of-file purpose_ |
-| [entry-paths.ts](entry-paths.ts) | _no top-of-file purpose_ |
 | [error-text.ts](error-text.ts) | What an API refusal says, for a person to read. `detail` is a sentence, or, |
 | [fetch.ts](fetch.ts) | _no top-of-file purpose_ |
 | [hati-grocery-balance.ts](hati-grocery-balance.ts) | Token-silent resilience policy for the private Hati grocery Sheet balance. |
@@ -50,6 +49,5 @@
 | [utils.ts](utils.ts) | _no top-of-file purpose_ |
 | [vision-utils.ts](vision-utils.ts) | Shared utilities for Living Collective vision pages. |
 | [visitor.ts](visitor.ts) | visitor — every visitor is a provisional contributor, from their |
-| [wallet-config.ts](wallet-config.ts) | _no top-of-file purpose_ |
 | [workspace-server.ts](workspace-server.ts) | Workspace scope — server-only helpers. |
 | [workspace.ts](workspace.ts) | Workspace scope — tenant identity for the web UI. |

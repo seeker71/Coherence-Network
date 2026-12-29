@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 137
+**Total files**: 127
 
 | Route | File | Purpose |
 |---|---|---|
@@ -12,7 +12,6 @@
 | `/agent` | [page.tsx](agent/page.tsx) | _no top-of-file purpose_ |
 | `/agent/questions` | [page.tsx](agent/questions/page.tsx) | _no top-of-file purpose_ |
 | `/analytics` | [page.tsx](analytics/page.tsx) | _no top-of-file purpose_ |
-| `/api-coverage` | [page.tsx](api-coverage/page.tsx) | _no top-of-file purpose_ |
 | `/api-health` | [page.tsx](api-health/page.tsx) | _no top-of-file purpose_ |
 | `/arrival/[id]` | [page.tsx](arrival/[id]/page.tsx) | /arrival/[id] — the moment of being received. After /begin lands, the |
 | `/asking` | [page.tsx](asking/page.tsx) | /asking — a quiet doorway where questions from this lineage land. |
@@ -40,14 +39,11 @@
 | `/contributors` | [page.tsx](contributors/page.tsx) | _no top-of-file purpose_ |
 | `/dashboard` | [page.tsx](dashboard/page.tsx) | _no top-of-file purpose_ |
 | `/demo` | [page.tsx](demo/page.tsx) | _no top-of-file purpose_ |
-| `/diagnostics` | [page.tsx](diagnostics/page.tsx) | _no top-of-file purpose_ |
 | `/federation` | [page.tsx](federation/page.tsx) | Federation surface — a window into the peer-to-peer geometry the network |
 | `/feed` | [page.tsx](feed/page.tsx) | _no top-of-file purpose_ |
 | `/feed/you` | [page.tsx](feed/you/page.tsx) | _no top-of-file purpose_ |
 | `/field/urs` | [page.tsx](field/urs/page.tsx) | _no top-of-file purpose_ |
 | `/flow` | [page.tsx](flow/page.tsx) | _no top-of-file purpose_ |
-| `/friction` | [page.tsx](friction/page.tsx) | _no top-of-file purpose_ |
-| `/gates` | [page.tsx](gates/page.tsx) | _no top-of-file purpose_ |
 | `/governance` | [page.tsx](governance/page.tsx) | _no top-of-file purpose_ |
 | `/graph` | [page.tsx](graph/page.tsx) | _no top-of-file purpose_ |
 | `/graph/zoom/[nodeId]` | [page.tsx](graph/zoom/[nodeId]/page.tsx) | _no top-of-file purpose_ |
@@ -62,7 +58,6 @@
 | `/ideas` | [page.tsx](ideas/page.tsx) | _no top-of-file purpose_ |
 | `/identity/keys` | [page.tsx](identity/keys/page.tsx) | _no top-of-file purpose_ |
 | `/identity` | [page.tsx](identity/page.tsx) | _no top-of-file purpose_ |
-| `/import` | [page.tsx](import/page.tsx) | _no top-of-file purpose_ |
 | `/invest` | [page.tsx](invest/page.tsx) | _no top-of-file purpose_ |
 | `/join` | [page.tsx](join/page.tsx) | _no top-of-file purpose_ |
 | `/lineage/[slug]` | [page.tsx](lineage/[slug]/page.tsx) | _no top-of-file purpose_ |
@@ -96,14 +91,10 @@
 | `/presences` | [page.tsx](presences/page.tsx) | _no top-of-file purpose_ |
 | `/profile/[contributorId]/beliefs` | [page.tsx](profile/[contributorId]/beliefs/page.tsx) | _no top-of-file purpose_ |
 | `/profile/[contributorId]` | [page.tsx](profile/[contributorId]/page.tsx) | _no top-of-file purpose_ |
-| `/project/[ecosystem]/[name]` | [page.tsx](project/[ecosystem]/[name]/page.tsx) | _no top-of-file purpose_ |
 | `/projects/[id]` | [page.tsx](projects/[id]/page.tsx) | _no top-of-file purpose_ |
 | `/projects` | [page.tsx](projects/page.tsx) | _no top-of-file purpose_ |
 | `/propose` | [page.tsx](propose/page.tsx) | _no top-of-file purpose_ |
-| `/remote-ops` | [page.tsx](remote-ops/page.tsx) | _no top-of-file purpose_ |
 | `/resonance` | [page.tsx](resonance/page.tsx) | _no top-of-file purpose_ |
-| `/runtime` | [page.tsx](runtime/page.tsx) | _no top-of-file purpose_ |
-| `/search` | [page.tsx](search/page.tsx) | _no top-of-file purpose_ |
 | `/sense` | [page.tsx](sense/page.tsx) | sense.hati.earth — the download door for Coherence Sense. Detects the visitor's |
 | `/settings` | [page.tsx](settings/page.tsx) | _no top-of-file purpose_ |
 | `/settings/translations` | [page.tsx](settings/translations/page.tsx) | _no top-of-file purpose_ |
@@ -125,7 +116,6 @@
 | `/tasks/[task_id]` | [page.tsx](tasks/[task_id]/page.tsx) | _no top-of-file purpose_ |
 | `/tasks` | [page.tsx](tasks/page.tsx) | _no top-of-file purpose_ |
 | `/today` | [page.tsx](today/page.tsx) | _no top-of-file purpose_ |
-| `/usage` | [page.tsx](usage/page.tsx) | _no top-of-file purpose_ |
 | `/verify` | [page.tsx](verify/page.tsx) | _no top-of-file purpose_ |
 | `/vision/[conceptId]/edit` | [page.tsx](vision/[conceptId]/edit/page.tsx) | _no top-of-file purpose_ |
 | `/vision/[conceptId]` | [page.tsx](vision/[conceptId]/page.tsx) | _no top-of-file purpose_ |

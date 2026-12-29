@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 49
+**Total files**: 47
 
 | File | Purpose |
 |---|---|
@@ -38,7 +38,6 @@
 | [ReactionBar.tsx](ReactionBar.tsx) | _no top-of-file purpose_ |
 | [RecentlyAlive.tsx](RecentlyAlive.tsx) | _no top-of-file purpose_ |
 | [SecondaryLayerNav.tsx](SecondaryLayerNav.tsx) | _no top-of-file purpose_ |
-| [ShareButton.tsx](ShareButton.tsx) | _no top-of-file purpose_ |
 | [SubstrateBadge.tsx](SubstrateBadge.tsx) | SubstrateBadge — every page reveals what cells compose it. |
 | [active_nav_link.tsx](active_nav_link.tsx) | _no top-of-file purpose_ |
 | [expert-mode-context.tsx](expert-mode-context.tsx) | _no top-of-file purpose_ |
@@ -51,7 +50,6 @@
 | [markdown-prose.tsx](markdown-prose.tsx) | Tiny markdown subset renderer for translated body prose. |
 | [mobile-bottom-nav.tsx](mobile-bottom-nav.tsx) | _no top-of-file purpose_ |
 | [mode-switcher.tsx](mode-switcher.tsx) | _no top-of-file purpose_ |
-| [page_context_links.tsx](page_context_links.tsx) | _no top-of-file purpose_ |
 | [runtime-beacon.tsx](runtime-beacon.tsx) | _no top-of-file purpose_ |
 | [site_header.tsx](site_header.tsx) | _no top-of-file purpose_ |
 | [theme-provider.tsx](theme-provider.tsx) | _no top-of-file purpose_ |

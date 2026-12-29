@@ -148,7 +148,7 @@ def _default_ui_config() -> dict[str, Any]:
             "poll_ms": 120000,
             "router_refresh_every_ticks": 8,
             "global": False,
-            "active_route_prefixes": ["/tasks", "/remote-ops", "/api-health", "/gates"],
+            "active_route_prefixes": ["/tasks", "/api-health"],
             "router_refresh_skip_prefixes": ["/automation"],
         },
         "runtime_beacon": {

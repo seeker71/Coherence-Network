@@ -177,7 +177,7 @@ export default async function FlowPage({ searchParams }: { searchParams: FlowSea
         <div className="flex flex-wrap justify-center gap-4 text-sm">
           <Link href="/ideas" className="text-amber-600 dark:text-amber-400 hover:underline">Ideas</Link>
           <Link href="/specs" className="text-amber-600 dark:text-amber-400 hover:underline">Specs</Link>
-          <Link href="/usage" className="text-amber-600 dark:text-amber-400 hover:underline">Usage</Link>
+          <Link href="/pipeline" className="text-amber-600 dark:text-amber-400 hover:underline">Pipeline</Link>
         </div>
       </nav>
     </main>

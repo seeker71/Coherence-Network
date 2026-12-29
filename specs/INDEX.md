@@ -71,7 +71,7 @@
 - [node-task-visibility](node-task-visibility.md) — `coh tasks`, `coh task <id>`, Web Pipeline Dashboard
 - [open-design-integration](open-design-integration.md) — Phase 1
 - [ux-homepage-readability](ux-homepage-readability.md) — Dark Mode Contrast Fixes & Light Mode Toggle
-- [web-ideas-specs-usage-pages](web-ideas-specs-usage-pages.md) — Web Pages For Ideas, Specs, Usage (Human Parity)
+- [web-ideas-specs-usage-pages](web-ideas-specs-usage-pages.md) — Web Pages For Ideas and Specs (Human Parity)
 
 ### value-attribution (7 specs)
 - [asset-renderer-plugin](asset-renderer-plugin.md) — Pluggable Asset Renderers

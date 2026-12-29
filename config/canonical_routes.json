@@ -236,16 +236,6 @@
   ],
   "web_routes": [
     {
-      "path": "/gates",
-      "purpose": "Human validation view for release/public contracts",
-      "idea_id": "oss-interface-alignment"
-    },
-    {
-      "path": "/search",
-      "purpose": "Human discovery interface for graph intelligence",
-      "idea_id": "coherence-signal-depth"
-    },
-    {
       "path": "/api/runtime-beacon",
       "purpose": "Web runtime telemetry forwarder",
       "idea_id": "oss-interface-alignment"
@@ -273,11 +263,6 @@
     {
       "path": "/automation",
       "purpose": "Human interface for automation provider capacity and alert visibility",
-      "idea_id": "coherence-network-agent-pipeline"
-    },
-    {
-      "path": "/friction",
-      "purpose": "Human view of high-impact friction entry points and evidence links",
       "idea_id": "coherence-network-agent-pipeline"
     }
   ]

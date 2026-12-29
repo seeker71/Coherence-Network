@@ -377,10 +377,7 @@ def _default_idea_map() -> dict:
             "/api/gates": "oss-interface-alignment",
             "/api/runtime": "oss-interface-alignment",
             "/api/health-proxy": "oss-interface-alignment",
-            "/v1": "portfolio-governance",
             "/api": "oss-interface-alignment",
-            "/gates": "oss-interface-alignment",
-            "/search": "coherence-signal-depth",
             "/": "oss-interface-alignment",
         }
     }

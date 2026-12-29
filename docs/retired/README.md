@@ -38,3 +38,5 @@ The machinery that ran remote agents over a task queue followed it: AGENT-FRAMEW
 AGENT-FRAMEWORKS-RESEARCH, AGENT-THREAD-RESUME-SPEC, API-KEYS-SETUP, IDEA-MEASUREMENT-FLOW,
 PIPELINE-EFFICIENCY-PLAN, PIPELINE-RUN-REPORT-2026-03-06 and the four backlogs of `docs/planning/`.
 They instruct running `local_runner.py`, the Telegram bot and the executors, which are gone.
+
+`how-to-use-wallets.md` followed: the wallet page and its routes had left before it.

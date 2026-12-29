@@ -45,9 +45,9 @@
 | [api/app/services/INDEX.md](api/app/services/INDEX.md) | 175 | API services — business logic and graph operations |
 | [api/app/models/INDEX.md](api/app/models/INDEX.md) | 33 | API models — Pydantic + ORM shapes |
 | [api/tests/INDEX.md](api/tests/INDEX.md) | 163 | API tests — flow-centric |
-| [web/lib/INDEX.md](web/lib/INDEX.md) | 45 | Web library — shared client/server helpers |
-| [web/components/INDEX.md](web/components/INDEX.md) | 49 | Web components — shared React surfaces |
-| [web/app/INDEX.md](web/app/INDEX.md) | 137 | Web routes — every visible page in the app |
+| [web/lib/INDEX.md](web/lib/INDEX.md) | 43 | Web library — shared client/server helpers |
+| [web/components/INDEX.md](web/components/INDEX.md) | 47 | Web components — shared React surfaces |
+| [web/app/INDEX.md](web/app/INDEX.md) | 127 | Web routes — every visible page in the app |
 | [scripts/INDEX.md](scripts/INDEX.md) | 183 | Scripts — operational tools, generators, syncers |
 
 ## Convention

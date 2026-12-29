@@ -185,9 +185,7 @@
     "global": false,
     "active_route_prefixes": [
       "/tasks",
-      "/remote-ops",
-      "/api-health",
-      "/gates"
+      "/api-health"
     ],
     "router_refresh_skip_prefixes": [
       "/automation"
