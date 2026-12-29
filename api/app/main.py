@@ -73,7 +73,7 @@ from app.middleware.serialized_observation import SerializedObservation
 from app.middleware.request_duration import RequestDurationMiddleware
 from app.middleware.request_outcomes import RequestOutcomesMiddleware
 from app.models.runtime import RuntimeEventCreate
-from app.services import runtime_service, visit_retention_service
+from app.services import runtime_service
 _startup_logger = logging.getLogger("coherence.api.slow")
 _RUNTIME_AGGREGATE_LOCK = threading.Lock()
 _RUNTIME_CAPTURE_WORK = SerializedObservation()
@@ -303,7 +303,6 @@ async def lifespan(app: FastAPI):
     # user traffic. Operators can opt in through file-backed configuration for
     # a measured environment where the warm remains beneficial.
     _start_startup_cache_warm()
-    visit_retention_service.start()
     await _setup_service_registry(app)
 
     # Register the on-demand translator backend. Because the app uses a

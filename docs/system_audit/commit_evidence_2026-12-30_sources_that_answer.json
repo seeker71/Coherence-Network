@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-30",
+  "thread_branch": "claude/news-sources-that-answer",
+  "commit_scope": "The news list holds the sources that answer, and the native service alone trims anonymous visits and views.",
+  "files_owned": [
+    "api/app/main.py",
+    "api/app/services/INDEX.md",
+    "api/app/services/visit_retention_service.py",
+    "api/config/news-sources.json",
+    "api/tests/INDEX.md",
+    "api/tests/test_visit_retention.py",
+    "config/news-sources.json",
+    "docs/system_audit/commit_evidence_2026-12-30_sources_that_answer.json"
+  ],
+  "change_files": [
+    "api/app/main.py",
+    "api/app/services/INDEX.md",
+    "api/app/services/visit_retention_service.py",
+    "api/config/news-sources.json",
+    "api/tests/INDEX.md",
+    "api/tests/test_visit_retention.py",
+    "config/news-sources.json",
+    "docs/system_audit/commit_evidence_2026-12-30_sources_that_answer.json"
+  ],
+  "change_intent": "runtime_fix",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "sources-that-answer-20261230"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "Every address in the list was asked from the production host. The runtime tests pass. The NUMS service (coherence-seed 479) trims with the same three conditions.",
+    "commands": [
+      "cd api && pytest -q tests/test_runtime_mode_and_events.py tests/test_flow_core_api.py",
+      "python3 scripts/validate_commit_evidence.py --file docs/system_audit/commit_evidence_2026-12-30_sources_that_answer.json"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The full suite runs on Linux with the kernel."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "Deployment follows the merged commit."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "config/news-sources.json",
+    "api/tests/test_runtime_mode_and_events.py"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "The news feed holds items of each listed source that the native service can reach.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/news/feed"
+    ],
+    "test_flows": [
+      "Count the items by source in the news feed after the deployment"
+    ]
+  }
+}
