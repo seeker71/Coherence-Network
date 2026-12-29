@@ -4,13 +4,14 @@ Exposes per-provider performance data from SlotSelector for the web frontend.
 """
 from __future__ import annotations
 
-import json
 import logging
 from pathlib import Path
 
 from fastapi import APIRouter
+from fastapi.responses import Response
 
 from app.services import federation_service
+from app.services.shared_read import shared_json
 from app.services.slot_selection_service import SlotSelector
 
 router = APIRouter(prefix="/api/providers", tags=["providers"])
@@ -23,15 +24,7 @@ _ATTENTION_THRESHOLD = 0.5
 
 def _load_raw_measurements(task_type: str) -> list[dict]:
     """Load raw measurements for a provider_{task_type} decision point."""
-    path = _STORE_DIR / f"provider_{task_type}.json"
-    if not path.exists():
-        return []
-    try:
-        with open(path, "r") as f:
-            data = json.load(f)
-        return data if isinstance(data, list) else []
-    except (OSError, json.JSONDecodeError):
-        return []
+    return SlotSelector(f"provider_{task_type}", store_dir=_STORE_DIR)._load_measurements()
 
 
 def _last_n(records: list[dict], n: int = 5) -> list[dict]:
@@ -62,9 +55,13 @@ def _error_breakdown(records: list[dict]) -> dict[str, int]:
     return counts
 
 
-@router.get("/stats", summary="Per-provider stats across all task types")
-async def get_provider_stats() -> dict:
+@router.get("/stats", response_model=dict, summary="Per-provider stats across all task types")
+async def get_provider_stats() -> Response:
     """Per-provider stats across all task types."""
+    return await shared_json("tasks", "provider stats", _provider_stats)
+
+
+def _provider_stats() -> dict:
     # Collect all measurements grouped by provider
     provider_all: dict[str, list[dict]] = {}
     task_type_data: dict[str, dict[str, list[dict]]] = {}

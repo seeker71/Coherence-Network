@@ -1,4 +1,9 @@
-"""What changed: marks to compare, and a stream that tells when they change."""
+"""What changed: marks to compare, and a stream that tells when they change.
+
+A bridge, named for retirement: the activity log lives in the memory of this process and the
+task store is written by it, so the marks can only be read here. When the task, activity and
+node routes are served by the Form-native host, this file and live_marks_service go with them.
+"""
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import JSONResponse, Response, StreamingResponse
@@ -14,9 +19,10 @@ _TOPICS = Query(..., description="Topics separated by commas: " + ", ".join(live
 def _topics(raw: str) -> list[str]:
     topics = list(dict.fromkeys(part.strip() for part in raw.split(",") if part.strip()))
     unknown = [topic for topic in topics if topic not in live_marks_service.TOPICS]
-    if unknown or not topics:
+    # A page from the next deploy may know a topic this server does not; it still gets the others.
+    if len(unknown) == len(topics):
         raise HTTPException(status_code=422, detail=f"Known topics: {', '.join(live_marks_service.TOPICS)}")
-    return topics
+    return [topic for topic in topics if topic not in unknown]
 
 
 @router.get("/live/marks", summary="One mark per topic, different whenever the topic changed")

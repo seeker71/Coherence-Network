@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { useLive } from "@/lib/live";
 import { countOf, IN_PROGRESS, NEEDS_ATTENTION, READY, taskIdea, type TaskCounts } from "@/lib/tasks";
 import { withWorkspaceScope, readActiveWorkspaceFromCookie } from "@/lib/workspace";
+import { LiveLost } from "@/components/LiveLost";
 import { useT } from "@/components/MessagesProvider";
 
 import { EvidenceTrail } from "./EvidenceTrail";
@@ -223,7 +224,7 @@ function TasksPageContent() {
 
   const loadActivity = useCallback(async (signal: AbortSignal) => {
     const [active, recent] = await Promise.all(
-      ["/api/agent/tasks/active", "/api/agent/tasks/activity?limit=30"].map(async (path) => {
+      ["/api/agent/tasks/active", "/api/agent/tasks/activity?limit=30&heartbeats=false"].map(async (path) => {
         const response = await fetchWithTimeout(path, { signal });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const payload = (await response.json()) as ActivityEvent[] | { items?: ActivityEvent[] };
@@ -334,6 +335,7 @@ function TasksPageContent() {
         <section className="rounded-2xl border border-border/30 bg-gradient-to-b from-card/60 to-card/30 p-5 sm:p-7 space-y-3">
           <p className="text-sm text-muted-foreground">{t("tasks.workView")}</p>
           <h1 className="text-3xl md:text-4xl font-light tracking-tight">{t("tasks.title")}</h1>
+          <LiveLost />
           <p className="max-w-3xl text-sm text-muted-foreground sm:text-base">
             {t("tasks.lede")}
           </p>

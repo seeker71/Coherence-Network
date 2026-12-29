@@ -19,12 +19,20 @@ _LOCK = threading.Lock()
 _ACTIVITY_LOG: list[dict[str, Any]] = []
 _TASK_STREAMS: dict[str, list[dict[str, Any]]] = {}
 _ACTIVE_TASKS: dict[str, dict[str, Any]] = {}  # task_id -> latest executing event
+_STARTED: dict[str, str] = {}  # task_id -> when this attempt was first heard of, while it is active
+
+_STARTS = ("claimed", "executing")
+_GOES_ON = ("progress", "heartbeat")
+_ENDS = ("completed", "failed", "timeout")
 
 
 def mark() -> str:
-    """Different whenever the log or the set of tasks still executing changed, also across a restart."""
+    """Different whenever something happened or the set of tasks still executing changed, also across a restart.
+
+    A worker that says it is still at it is no news.
+    """
     with _LOCK:
-        last = _ACTIVITY_LOG[-1]["id"] if _ACTIVITY_LOG else ""
+        last = next((e["id"] for e in reversed(_ACTIVITY_LOG) if e["event_type"] != "heartbeat"), "")
         now = datetime.now(timezone.utc)
         executing = sum(not _is_stale(event, now) for event in _ACTIVE_TASKS.values())
     return f"{last}+{executing}"
@@ -33,7 +41,7 @@ def mark() -> str:
 def log_activity(task_id: str, event_type: str, data: dict[str, Any]) -> dict[str, Any]:
     """Record a task activity event.
 
-    event_types: "claimed", "executing", "progress", "output", "completed", "failed", "timeout"
+    event_types: "claimed", "executing", "progress", "heartbeat", "output", "completed", "failed", "timeout"
     """
     event: dict[str, Any] = {
         "id": uuid.uuid4().hex[:12],
@@ -47,28 +55,50 @@ def log_activity(task_id: str, event_type: str, data: dict[str, Any]) -> dict[st
     }
 
     with _LOCK:
+        _follow(event)
         _ACTIVITY_LOG.append(event)
+        # A stream holds the events of the log that are of one task, and goes with them.
+        _TASK_STREAMS.setdefault(task_id, []).append(event)
         if len(_ACTIVITY_LOG) > _MAX_ACTIVITY:
+            for dropped in _ACTIVITY_LOG[:-_MAX_ACTIVITY]:
+                stream = _TASK_STREAMS[dropped["task_id"]]
+                stream.remove(dropped)
+                if not stream:
+                    del _TASK_STREAMS[dropped["task_id"]]
             _ACTIVITY_LOG[:] = _ACTIVITY_LOG[-_MAX_ACTIVITY:]
 
-        if task_id not in _TASK_STREAMS:
-            _TASK_STREAMS[task_id] = []
-        _TASK_STREAMS[task_id].append(event)
-
-        if event_type in ("claimed", "executing", "progress"):
-            _ACTIVE_TASKS[task_id] = event
-        elif event_type in ("completed", "failed", "timeout"):
-            # Calculate duration from first event to now
-            prev = _ACTIVE_TASKS.pop(task_id, None)
-            if prev:
-                try:
-                    start_ts = datetime.fromisoformat(prev["timestamp"].replace("Z", "+00:00"))
-                    duration_s = (datetime.now(timezone.utc) - start_ts).total_seconds()
-                    event["data"]["duration_s"] = round(duration_s, 1)
-                except Exception:
-                    pass
-
     return event
+
+
+def _follow(event: dict[str, Any]) -> None:
+    """Keep which tasks are being worked on, and since when. Called with the lock, before the event is in the log."""
+    task_id, what = event["task_id"], event["event_type"]
+    known = _ACTIVE_TASKS.get(task_id)
+    if known and what in _STARTS and (what == "claimed" or _is_stale(known, datetime.now(timezone.utc))):
+        # Another attempt: the one before was left without a word.
+        del _ACTIVE_TASKS[task_id], _STARTED[task_id]
+        known = None
+    # A worker's last words of being at it may arrive after its "completed"; they do not start the task again.
+    turns = (e["event_type"] for e in reversed(_TASK_STREAMS.get(task_id, ())) if e["event_type"] in _STARTS + _ENDS)
+    ended = not known and next(turns, None) in _ENDS
+    if what in _STARTS or (what in _GOES_ON and not ended):
+        before = known or {"node_id": "", "node_name": "", "provider": "", "data": {}}
+        _ACTIVE_TASKS[task_id] = {
+            **event,
+            **{who: event[who] or before[who] for who in ("node_id", "node_name", "provider")},
+            "data": {**before["data"], **event["data"]},
+        }
+        _STARTED.setdefault(task_id, event["timestamp"])
+    elif what in _ENDS and known:
+        del _ACTIVE_TASKS[task_id]
+        took = datetime.fromisoformat(event["timestamp"]) - datetime.fromisoformat(_STARTED.pop(task_id))
+        event["data"].setdefault("duration_s", round(took.total_seconds(), 1))
+
+
+def last_heard() -> dict[str, str]:
+    """When a worker of each node last reported on a task, by node id."""
+    with _LOCK:
+        return {event["node_id"]: event["timestamp"] for event in _ACTIVITY_LOG if event["node_id"]}
 
 
 def get_activity(
@@ -86,11 +116,14 @@ def get_activity_page(
     offset: int = 0,
     task_id: str | None = None,
     node_id: str | None = None,
+    heartbeats: bool = True,
 ) -> tuple[list[dict[str, Any]], int]:
     """Page of recent activity (most-recent first) plus the filtered total."""
     with _LOCK:
         items = list(_ACTIVITY_LOG)
 
+    if not heartbeats:
+        items = [e for e in items if e["event_type"] != "heartbeat"]
     if task_id:
         items = [e for e in items if e["task_id"] == task_id]
     if node_id:
@@ -124,7 +157,6 @@ def get_active_tasks() -> list[dict[str, Any]]:
     """Get currently executing tasks across all nodes.
 
     Filters out stale entries (no heartbeat in _ACTIVE_TTL_SECONDS).
-    Enriches with idea_id/idea_name from the task store.
     """
     now = datetime.now(timezone.utc)
     with _LOCK:
@@ -134,36 +166,26 @@ def get_active_tasks() -> list[dict[str, Any]]:
             if _is_stale(event, now):
                 stale_ids.append(task_id)
                 continue
-            active.append({**event, "data": dict(event["data"])})
+            active.append({**event, "started_at": _STARTED[task_id], "data": dict(event["data"])})
         for stale_id in stale_ids:
             _ACTIVE_TASKS.pop(stale_id, None)
+            _STARTED.pop(stale_id, None)
 
-    # Enrich with idea context from task store
-    try:
-        from app.services import agent_service
-        for event in active:
-            task_id = event.get("task_id", "")
-            if task_id and not event.get("data", {}).get("idea_id"):
-                task = agent_service.get_task(task_id)
-                if isinstance(task, dict):
-                    ctx = task.get("context") or {}
-                    event.setdefault("data", {})["idea_id"] = ctx.get("idea_id", "")
-    except Exception:
-        pass
-
-    return with_idea_names(active)
+    return with_ideas(active)
 
 
-def with_idea_names(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The events, each that knows its idea with the name of it."""
-    from app.services import idea_service
+def with_ideas(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The events, each with the idea its task is for and the name of it, where they are known."""
+    from app.services import agent_service, idea_service
 
     try:
-        names = idea_service.idea_names({str(e["data"].get("idea_id") or "") for e in events})
+        of_task = agent_service.task_idea_ids({e["task_id"] for e in events if not e["data"].get("idea_id")})
+        ideas = [str(e["data"].get("idea_id") or of_task.get(e["task_id"]) or "") for e in events]
+        names = idea_service.idea_names(set(ideas))
     except Exception:
-        logger.warning("idea names could not be read", exc_info=True)
+        logger.warning("ideas of the activity could not be read", exc_info=True)
         return events
     return [
-        {**e, "data": {"idea_name": names[e["data"]["idea_id"]], **e["data"]}} if e["data"].get("idea_id") in names else e
-        for e in events
+        {**e, "data": {**e["data"], "idea_id": idea, **({"idea_name": names[idea]} if idea in names else {})}} if idea else e
+        for e, idea in zip(events, ideas)
     ]

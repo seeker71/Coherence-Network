@@ -90,8 +90,14 @@ async def test_an_executing_task_that_went_stale_changes_the_mark(monkeypatch):
 async def test_unknown_or_no_topics_are_refused():
     async with _client() as c:
         for path in ("/api/live", "/api/live/marks"):
-            for topics in ("tasks,secrets", " , "):
+            for topics in ("secrets", " , "):
                 assert (await c.get(path, params={"topics": topics})).status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_a_topic_of_a_later_version_does_not_take_the_known_ones_away():
+    async with _client() as c:
+        assert set((await c.get("/api/live/marks", params={"topics": "tasks,later"})).json()) == {"tasks"}
 
 
 @pytest.mark.asyncio

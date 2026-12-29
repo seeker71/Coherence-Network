@@ -9,6 +9,7 @@ import re
 from urllib.parse import urlparse
 
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 
 from app.models.graph import Node
 from app.services import unified_db as _udb
@@ -238,6 +239,14 @@ def _fold_anonymous_traces(s, *, source_point_id: str, contributor_id: str) -> N
 
 def record_anonymous_meeting_trace(body: dict) -> dict:
     """Persist a privacy-light meeting trace for one browser/session."""
+    try:
+        return _record_trace(body)
+    except IntegrityError:
+        # The first two traces of a session arrived together, and the other one made its node: add to that.
+        return _record_trace(body)
+
+
+def _record_trace(body: dict) -> dict:
     visitor_key = str(body.get("visitor_key") or "").strip()
     session_key = str(body.get("session_key") or "").strip()
     if not visitor_key:
@@ -255,7 +264,7 @@ def record_anonymous_meeting_trace(body: dict) -> dict:
     contributor_id = str(body.get("contributor_id") or "").strip() or None
 
     with _udb.session() as s:
-        existing = s.get(Node, node_id)
+        existing = s.get(Node, node_id, with_for_update=True)
         props = dict(existing.properties or {}) if existing else {}
         first_seen_at = props.get("first_seen_at") or body.get("started_at") or now
         last_seen_at = body.get("ended_at") or now

@@ -68,8 +68,9 @@ Provide an API that Cursor (or any client) can call to submit agent tasks, get m
 - [x] GET /api/agent/tasks — List tasks with optional status/task_type filters and pagination (limit, offset)
 - [x] GET /api/agent/tasks/attention — List tasks with status needs_decision or failed only
 - [x] GET /api/agent/tasks?view=row — The same tasks as a list shows them: first words and linked idea, no context, with the live mark they stand for
-- [x] GET /api/agent/tasks/count — Lightweight counts (total, by_status) for dashboards, by task_type and workspace_id as in the list
-- [x] GET /api/live?topics=tasks,activity — Server-Sent Events: one mark per topic, sent at once and again when it changes. At most 24 streams are open; then 204, and GET /api/live/marks answers the same marks once. A page loads again when its mark is another, and every five minutes for what no mark tells (web/lib/live.ts); it closes the stream while hidden
+- [x] GET /api/agent/tasks?order=changed — Only tasks that changed since they were created, the last one first
+- [x] GET /api/agent/tasks/count — Lightweight counts (total, by_status) for dashboards, by task_type and workspace_id as in the list; with changed_within_hours also how many of each status changed within them and when the last one did
+- [x] GET /api/live?topics=tasks,activity,nodes — Server-Sent Events: one mark per topic, sent at once and again when it changes. At most 24 streams are open; then 204, and GET /api/live/marks answers the same marks once. A page loads again when its mark is another, and every five minutes for what no mark tells (web/lib/live.ts); it closes the stream while hidden
 - [x] GET /api/agent/tasks/{id} — Get task by id (full shape: command, output, progress_pct, current_step, decision_prompt, decision)
 - [x] GET /api/agent/tasks/{id}/log — Full task log (prompt, command, output); file streamed during execution
 - [x] PATCH /api/agent/tasks/{id} — Update task (status, output, progress_pct, current_step, decision_prompt, decision); Telegram alert on needs_decision/failed

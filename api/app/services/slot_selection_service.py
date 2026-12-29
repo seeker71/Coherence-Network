@@ -92,7 +92,11 @@ class SlotSelector:
             return []
         try:
             with open(self.store_path, "r") as f:
-                data = json.load(f)
+                _lock(f)  # record() empties the file before it writes it anew
+                try:
+                    data = json.load(f)
+                finally:
+                    _unlock(f)
             measurements = data if isinstance(data, list) else []
             if task_type_filter:
                 measurements = [m for m in measurements if m.get("task_type") == task_type_filter]

@@ -161,3 +161,29 @@ def test_backend_info_nothing_set_reports_none(set_config):
     assert info["backend"] == "none"
     assert info["database_url"] == ""
     assert info["events_file_override"] is False
+
+
+def test_the_checkpoint_is_another_with_each_event_and_reads_the_newest_one_only(set_config, tmp_path):
+    """Counting the events read 1.2 GB on the event loop in production: every request waited up to 8.5 s."""
+    from sqlalchemy import event as sql_event
+
+    from app.models.runtime import RuntimeEvent
+
+    _clear_telemetry_config(set_config)
+    set_config("database_overrides", "runtime", f"sqlite:///{tmp_path / 'runtime.db'}")
+
+    def write(name: str, endpoint: str) -> dict:
+        runtime_event_store.write_event(
+            RuntimeEvent(
+                id=name, source="api", endpoint=endpoint, raw_endpoint=endpoint, method="GET",
+                status_code=200, runtime_ms=1.0, runtime_cost_estimate=0.0,
+            )
+        )
+        return runtime_event_store.checkpoint(exclude_endpoints=["/left-out"])
+
+    first = write("a", "/api/one")
+    assert write("b", "/left-out") == first
+    asked: list[str] = []
+    sql_event.listen(runtime_event_store._engine(), "before_cursor_execute", lambda *a: asked.append(a[2].lower()))
+    assert write("c", "/api/two") != first
+    assert not [q for q in asked if "count(" in q]

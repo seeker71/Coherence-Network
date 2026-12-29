@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+
+import { readJson } from "@/lib/fetch";
 
 /** What the API can tell a change of (api/app/services/live_marks_service.py). */
-export type LiveTopic = "tasks" | "activity";
+export type LiveTopic = "tasks" | "activity" | "nodes";
 type Marks = Partial<Record<LiveTopic, string>>;
 
 /**
@@ -14,12 +16,17 @@ export type LiveLoad = (signal: AbortSignal) => Promise<string | null | undefine
 
 export const LIVE_SETTING_KEY = "coherence_live_updates_enabled";
 export const LIVE_SETTING_EVENT = "coherence:live-updates-setting";
+const LIVE_STATE_EVENT = "coherence:live-state";
 
-const TOPICS = "topics=tasks,activity";
+const TOPICS = "topics=tasks,activity,nodes";
 const FIRST_WORD_MS = 8_000;
 const ASK_EVERY_MS = 15_000;
-const ASK_AT_MOST_EVERY_MS = 120_000;
+const ASK_AT_LEAST_EVERY_MS = 30_000;
+/** An open stream says something every 20 seconds (HEARTBEAT_SECONDS); one that does not is dead. */
+const SILENT_FOR_MS = 50_000;
 const STREAM_AGAIN_MS = 300_000;
+/** A stream that ends is back within this; what stays away longer is lost. */
+const LOST_AFTER_MS = 10_000;
 const RETRY_MS = 5_000;
 const RETRY_AT_MOST_MS = 60_000;
 /** However fast the marks change, a page starts its loads at least this far apart. */
@@ -33,24 +40,27 @@ const FRESH_WITHOUT_MARKS_MS = 60_000;
  * someone wants to know and the page is seen, and asks now and then where no stream gets through.
  */
 export class LiveMarks {
-  private listeners = new Set<(marks: Marks) => void>();
+  private listeners = new Set<(marks: Marks, back: boolean) => void>();
   private marks: Marks | null = null;
   private stream: EventSource | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private asking: AbortController | null = null;
   private streamAgainAt = 0;
   private failures = 0;
+  private lostTimer: ReturnType<typeof setTimeout> | undefined;
+  private isLost = false;
 
   constructor(private readonly base = "/api/live") {}
 
-  listen(listener: (marks: Marks) => void): () => void {
+  listen(listener: (marks: Marks, back: boolean) => void): () => void {
     this.listeners.add(listener);
     if (this.listeners.size === 1) {
       document.addEventListener("visibilitychange", this.follow);
       window.addEventListener(LIVE_SETTING_EVENT, this.follow);
+      window.dispatchEvent(new Event(LIVE_STATE_EVENT));
       this.follow();
     } else if (this.marks) {
-      listener(this.marks);
+      listener(this.marks, false);
     }
     return () => {
       if (!this.listeners.delete(listener) || this.listeners.size > 0) return;
@@ -58,7 +68,26 @@ export class LiveMarks {
       window.removeEventListener(LIVE_SETTING_EVENT, this.follow);
       this.rest();
       this.marks = null;
+      window.dispatchEvent(new Event(LIVE_STATE_EVENT));
     };
+  }
+
+  /** Something on this page is kept up to date. */
+  used = (): boolean => this.listeners.size > 0;
+
+  /** The marks cannot be reached, so what this page shows may be old. */
+  lost = (): boolean => this.isLost;
+
+  private missing() {
+    this.lostTimer ??= setTimeout(() => this.setLost(true), LOST_AFTER_MS);
+  }
+
+  private setLost(lost: boolean) {
+    clearTimeout(this.lostTimer);
+    if (!lost) this.lostTimer = undefined;
+    if (this.isLost === lost) return;
+    this.isLost = lost;
+    window.dispatchEvent(new Event(LIVE_STATE_EVENT));
   }
 
   /** Someone sees the page and has not paused it. */
@@ -77,6 +106,11 @@ export class LiveMarks {
   }
 
   private rest() {
+    this.setLost(false);
+    this.pause();
+  }
+
+  private pause() {
     this.stream?.close();
     this.stream = null;
     this.asking?.abort();
@@ -89,19 +123,24 @@ export class LiveMarks {
     const stream = new EventSource(`${this.base}?${TOPICS}`);
     this.stream = stream;
     const askInstead = () => {
-      this.rest();
+      this.pause();
       this.streamAgainAt = Date.now() + STREAM_AGAIN_MS;
       void this.ask();
     };
     // A proxy that holds a stream back until it ends looks the same as a quiet one.
     this.timer = setTimeout(askInstead, FIRST_WORD_MS);
-    stream.onmessage = (event) => {
+    const heard = () => {
       clearTimeout(this.timer);
-      this.timer = undefined;
+      this.timer = setTimeout(askInstead, SILENT_FOR_MS);
+    };
+    stream.addEventListener("here", heard);
+    stream.onmessage = (event) => {
+      heard();
       this.tell(JSON.parse(event.data) as Marks);
     };
     // Otherwise the browser reconnects by itself, and is told the marks anew.
     stream.onerror = () => {
+      this.missing();
       if (stream.readyState === EventSource.CLOSED) askInstead();
     };
   }
@@ -110,27 +149,28 @@ export class LiveMarks {
     const asking = new AbortController();
     this.asking = asking;
     try {
-      const response = await fetch(`${this.base}/marks?${TOPICS}`, { cache: "no-store", signal: asking.signal });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const marks = (await response.json()) as Marks;
+      const marks = await readJson<Marks>(`${this.base}/marks?${TOPICS}`, asking.signal);
       if (asking.signal.aborted) return;
       this.failures = 0;
       this.tell(marks);
     } catch {
       if (asking.signal.aborted) return;
       this.failures += 1;
+      this.missing();
     }
     if (this.asking !== asking) return;
     this.asking = null;
     this.timer = setTimeout(() => {
       this.timer = undefined;
       this.start();
-    }, Math.min(ASK_EVERY_MS * 2 ** this.failures, ASK_AT_MOST_EVERY_MS));
+    }, Math.min(ASK_EVERY_MS * 2 ** this.failures, ASK_AT_LEAST_EVERY_MS));
   }
 
   private tell(marks: Marks) {
+    const back = this.isLost;
+    this.setLost(false);
     this.marks = marks;
-    for (const listener of [...this.listeners]) listener(marks);
+    for (const listener of [...this.listeners]) listener(marks, back);
   }
 }
 
@@ -183,8 +223,10 @@ export function keepLoaded(live: LiveMarks, topic: LiveTopic, load: LiveLoad, fr
   void run();
   document.addEventListener("visibilitychange", plan);
   window.addEventListener(LIVE_SETTING_EVENT, plan);
-  const leave = live.listen((marks) => {
+  const leave = live.listen((marks, back) => {
     current = marks[topic] ?? current;
+    // The server is there again: a load that kept failing does not wait long for its next try.
+    if (back) failures = Math.min(failures, 1);
     plan();
   });
   return {
@@ -216,4 +258,54 @@ export function useLive(topic: LiveTopic, load: LiveLoad, freshFor?: () => numbe
     return () => kept.current?.stop();
   }, [topic, load, freshFor]);
   return useCallback(() => kept.current?.reload(), []);
+}
+
+export type LiveData<T> = {
+  /** What was read last. A read that fails later leaves it as it is. */
+  data: T | null;
+  /** When that was, in milliseconds. */
+  at: number | null;
+  /** The last try failed; the next one comes by itself. */
+  failed: boolean;
+};
+
+const NOT_YET = { data: null, at: null, failed: false };
+
+/** Reads one part of a page, and hands on the mark its answer carries (api/app/services/shared_read.py). */
+export type LiveRead<T> = (signal: AbortSignal, onMark: (mark: string | null) => void) => Promise<T>;
+
+/** One part of a page, kept up to date with its topic. `read` stays the same function between renders. */
+export function useLiveData<T>(topic: LiveTopic, read: LiveRead<T>): LiveData<T> {
+  const [shown, setShown] = useState<LiveData<T>>(NOT_YET);
+  const load = useCallback(
+    async (signal: AbortSignal) => {
+      let mark: string | null = null;
+      try {
+        const data = await read(signal, (told) => (mark = told));
+        if (!signal.aborted) setShown({ data, at: Date.now(), failed: false });
+      } catch (error) {
+        if (!signal.aborted) setShown((last) => ({ ...last, failed: true }));
+        throw error;
+      }
+      return mark;
+    },
+    [read],
+  );
+  useLive(topic, load);
+  return shown;
+}
+
+const onState = (changed: () => void) => {
+  window.addEventListener(LIVE_STATE_EVENT, changed);
+  return () => window.removeEventListener(LIVE_STATE_EVENT, changed);
+};
+
+/** Whether something on this page is kept up to date by its marks. */
+export function useLiveInUse(): boolean {
+  return useSyncExternalStore(onState, pageMarks.used, () => false);
+}
+
+/** Whether this page has lost its marks for longer than a moment. */
+export function useLiveLost(): boolean {
+  return useSyncExternalStore(onState, pageMarks.lost, () => false);
 }

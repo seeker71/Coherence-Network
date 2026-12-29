@@ -87,9 +87,9 @@ const PAGE_ASSERTIONS: PageAssertion[] = [
   },
   {
     route: "/pipeline",
-    file: "app/pipeline/page.tsx",
+    file: "app/pipeline/data.ts",
     apiHints: ["/api/federation/nodes", "/api/agent/tasks/active", "/api/providers/stats"],
-    dynamicHints: [/setProviderStats/, /taskSummary/, /recentActivity/],
+    dynamicHints: [/readNodes/, /readCounts/, /readActivity/],
   },
   {
     route: "/friction",

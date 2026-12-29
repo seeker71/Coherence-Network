@@ -5,15 +5,16 @@ import json
 import logging
 
 from fastapi import APIRouter, Query
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel
 
+from app.services.shared_read import shared_json
 from app.services.task_activity_service import (
     get_active_tasks,
     get_activity_page,
     get_task_stream,
     log_activity,
-    with_idea_names,
+    with_ideas,
 )
 
 logger = logging.getLogger(__name__)
@@ -29,22 +30,29 @@ class ActivityEvent(BaseModel):
     data: dict = {}
 
 
-@router.get("/tasks/activity", summary="Recent activity across all tasks")
+@router.get("/tasks/activity", response_model=dict, summary="Recent activity across all tasks")
 async def recent_activity(
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0, description="Number of items to skip"),
     task_id: str | None = Query(None),
     node_id: str | None = Query(None),
-) -> dict:
+    heartbeats: bool = Query(True, description="false: without the events that only say a worker is still at it"),
+) -> Response:
     """Recent activity across all tasks."""
-    items, total = get_activity_page(limit=limit, offset=offset, task_id=task_id, node_id=node_id)
-    return {"items": with_idea_names(items), "total": total, "limit": limit, "offset": offset}
+
+    def read() -> dict:
+        items, total = get_activity_page(
+            limit=limit, offset=offset, task_id=task_id, node_id=node_id, heartbeats=heartbeats
+        )
+        return {"items": with_ideas(items), "total": total, "limit": limit, "offset": offset}
+
+    return await shared_json("activity", ("activity", limit, offset, task_id, node_id, heartbeats), read)
 
 
-@router.get("/tasks/active", summary="Currently executing tasks across all nodes")
-async def active_tasks() -> list[dict]:
+@router.get("/tasks/active", response_model=list[dict], summary="Currently executing tasks across all nodes")
+async def active_tasks() -> Response:
     """Currently executing tasks across all nodes."""
-    return get_active_tasks()
+    return await shared_json("activity", "active tasks", get_active_tasks)
 
 
 @router.get("/tasks/{task_id}/stream", summary="All events for one task")
@@ -74,13 +82,14 @@ async def task_events_sse(task_id: str):
     """Server-Sent Events stream for live task updates."""
 
     async def event_generator():
-        last_seen = 0
+        last_id = None
         while True:
             events = get_task_stream(task_id)
-            new_events = events[last_seen:]
-            for event in new_events:
+            # Older events leave the log, so a place in the list does not stay the same one.
+            sent = next((i + 1 for i, e in enumerate(events) if e["id"] == last_id), 0)
+            for event in events[sent:]:
                 yield f"data: {json.dumps(event)}\n\n"
-            last_seen = len(events)
+            last_id = events[-1]["id"] if events else last_id
 
             # Check if task is done
             if any(

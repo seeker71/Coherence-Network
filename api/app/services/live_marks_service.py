@@ -13,7 +13,7 @@ import threading
 import time
 from collections.abc import AsyncIterator, Callable, Sequence
 
-from app.services import agent_service_store, agent_task_store_service, task_activity_service
+from app.services import agent_service_store, agent_task_store_service, federation_service, task_activity_service
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +38,7 @@ def _tasks_mark() -> str:
 TOPICS: dict[str, Callable[[], str]] = {
     "tasks": _tasks_mark,
     "activity": task_activity_service.mark,
+    "nodes": federation_service.nodes_mark,
 }
 
 _LOCK = threading.Lock()
@@ -126,6 +127,7 @@ async def _events(topics: Sequence[str]) -> AsyncIterator[str]:
             yield f"data: {json.dumps(now)}\n\n"
             sent, spoke = now, time.monotonic()
         elif time.monotonic() - spoke >= HEARTBEAT_SECONDS:
-            yield ": here\n\n"
+            # An event, not a comment: a page that no longer hears it knows that its stream is dead.
+            yield "event: here\ndata:\n\n"
             spoke = time.monotonic()
         await asyncio.sleep(LOOK_EVERY_SECONDS)
