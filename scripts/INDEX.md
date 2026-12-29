@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 198
+**Total files**: 199
 
 | File | Purpose |
 |---|---|
@@ -177,6 +177,7 @@
 | [tessera_external_witness_probe.py](tessera_external_witness_probe.py) | Probe Tessera's public data surface as a compact external witness. |
 | [test_hostinger_api_native_deploy.sh](test_hostinger_api_native_deploy.sh) | _no top-of-file purpose_ |
 | [test_hostinger_deploy_form_paths.sh](test_hostinger_deploy_form_paths.sh) | _no top-of-file purpose_ |
+| [test_hostinger_deploy_lock.sh](test_hostinger_deploy_lock.sh) | _no top-of-file purpose_ |
 | [test_restart_hostinger_vps.sh](test_restart_hostinger_vps.sh) | _no top-of-file purpose_ |
 | [test_settle_public_deploy_dispatch.sh](test_settle_public_deploy_dispatch.sh) | _no top-of-file purpose_ |
 | [test_settle_public_deploy_stale_target_dispatch.sh](test_settle_public_deploy_stale_target_dispatch.sh) | _no top-of-file purpose_ |

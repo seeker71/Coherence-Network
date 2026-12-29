@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 227
+**Total files**: 230
 
 | File | Purpose |
 |---|---|
@@ -229,9 +229,9 @@
 | [value_lineage_service.py](value_lineage_service.py) | Service for persistent value lineage and payout attribution previews. |
 | [verification_service.py](verification_service.py) | Verification service — Merkle hash chains + Ed25519 signed snapshots. |
 | [view_events_archive_service.py](view_events_archive_service.py) | Cold-tier archival for ``asset_view_events``. |
-| [visit_retention_service.py](visit_retention_service.py) | What visits leave behind is kept as long as request telemetry: a few days, then trimmed. |
 | [views_health_service.py](views_health_service.py) | Views-tracing health service. |
 | [vision_content_service.py](vision_content_service.py) | Graph-backed page content for Living Collective vision surfaces. |
+| [visit_retention_service.py](visit_retention_service.py) | What visits leave behind is kept as long as request telemetry: a few days, then trimmed. |
 | [vitality_service.py](vitality_service.py) | Vitality service — living-system health metrics for a workspace. |
 | [wallet_service.py](wallet_service.py) | Wallet service — links contributor identities to on-chain addresses. |
 | [workspace_project_service.py](workspace_project_service.py) | Workspace Project service — CRUD for project grouping nodes and edges. |

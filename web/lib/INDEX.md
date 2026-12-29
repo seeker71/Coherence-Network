@@ -4,10 +4,11 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 42
+**Total files**: 45
 
 | File | Purpose |
 |---|---|
+| [ago.ts](ago.ts) | _no top-of-file purpose_ |
 | [api.ts](api.ts) | _no top-of-file purpose_ |
 | [app-config.ts](app-config.ts) | _no top-of-file purpose_ |
 | [asset-types.ts](asset-types.ts) | Pure helpers for asset types — kept out of any component file so |
@@ -30,6 +31,7 @@
 | [i18n.ts](i18n.ts) | Locale-text-as-data helpers. |
 | [identity.ts](identity.ts) | Soft-identity helpers shared across client surfaces. |
 | [lineage-works.ts](lineage-works.ts) | lineage-works — chronological order of the load-bearing works in |
+| [live.ts](live.ts) | _no top-of-file purpose_ |
 | [live_refresh.ts](live_refresh.ts) | _no top-of-file purpose_ |
 | [living-signal.ts](living-signal.ts) | _no top-of-file purpose_ |
 | [locale-fetch.ts](locale-fetch.ts) | Server-side helper for locale-aware API fetches. |
@@ -43,6 +45,7 @@
 | [renderer-sdk.ts](renderer-sdk.ts) | Renderer SDK — the public interface for building compatible asset renderers. |
 | [request-locale.ts](request-locale.ts) | _no top-of-file purpose_ |
 | [stewardship-documents.ts](stewardship-documents.ts) | Bounded reader and link rewriter for the repository's public stewardship corpus. |
+| [tasks.ts](tasks.ts) | _no top-of-file purpose_ |
 | [use-paged-list.ts](use-paged-list.ts) | Reusable hook for surfaces that read a paginated list endpoint |
 | [utils.ts](utils.ts) | _no top-of-file purpose_ |
 | [vision-utils.ts](vision-utils.ts) | Shared utilities for Living Collective vision pages. |

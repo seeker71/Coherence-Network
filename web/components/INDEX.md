@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 48
+**Total files**: 49
 
 | File | Purpose |
 |---|---|
@@ -21,6 +21,7 @@
 | [KinActivity.tsx](KinActivity.tsx) | _no top-of-file purpose_ |
 | [LensesNav.tsx](LensesNav.tsx) | _no top-of-file purpose_ |
 | [LiveBreathPanel.tsx](LiveBreathPanel.tsx) | _no top-of-file purpose_ |
+| [LiveLost.tsx](LiveLost.tsx) | _no top-of-file purpose_ |
 | [LocaleSwitcher.tsx](LocaleSwitcher.tsx) | _no top-of-file purpose_ |
 | [LocaleSwitcherCompact.tsx](LocaleSwitcherCompact.tsx) | _no top-of-file purpose_ |
 | [MeButton.tsx](MeButton.tsx) | _no top-of-file purpose_ |
