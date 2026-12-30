@@ -35,7 +35,7 @@
       },
       {
         "label": "Live",
-        "value_md": "[coherencycoin.com](https://coherencycoin.com) · [api.coherencycoin.com](https://api.coherencycoin.com)"
+        "value_md": "[coherencycoin.com](https://coherencycoin.com) · [api.coherencycoin.com](https://api.coherencycoin.com) · [pulse.coherencycoin.com](https://pulse.coherencycoin.com)"
       },
       {
         "label": "Lineage back",
@@ -77,7 +77,7 @@
       "title": "Coherence-Network — current iteration",
       "description": "Third and current iteration of the post-thesis arc. Next.js 15 + FastAPI + Neo4j + Postgres on Hostinger behind Traefik and Cloudflare. The full realization: living relational graph, edge-typed spectrum coloring, presence pages, contribution attribution, and federated coherence-scored payout from idea to ship."
     },
-    "footer_md": "Repository: [github.com/seeker71/Coherence-Network](https://github.com/seeker71/Coherence-Network) · Live: [coherencycoin.com](https://coherencycoin.com) · [api.coherencycoin.com](https://api.coherencycoin.com). The current breath of a 26-year-old conviction. The lineage backward goes to [CSharp (2024)](/people/living-codex-csharp), [Codex (2023)](/people/living-resonance-codex), and [the 2000 thesis](/people/backtracking-model-languages).",
+    "footer_md": "Repository: [github.com/seeker71/Coherence-Network](https://github.com/seeker71/Coherence-Network) · Live: [coherencycoin.com](https://coherencycoin.com) · [api.coherencycoin.com](https://api.coherencycoin.com) · Pulse: [pulse.coherencycoin.com](https://pulse.coherencycoin.com). The current breath of a 26-year-old conviction. The lineage backward goes to [CSharp (2024)](/people/living-codex-csharp), [Codex (2023)](/people/living-resonance-codex), and [the 2000 thesis](/people/backtracking-model-languages).",
     "note_from_body": {
       "body_md": "This page about Coherence-Network is rendered *by* Coherence-Network. Hand-built JSX content (this body's intentional curation) is composed with the live influence web (the system's own self-perception of its relationships) on the same surface. The system describes itself the way [BML](/people/bml-language) 's grammar described itself in 2000 — twenty-six years apart, same conviction.",
       "eyebrow": "Recursion of self-description"

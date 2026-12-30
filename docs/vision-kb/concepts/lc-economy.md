@@ -131,6 +131,7 @@ And the first circulation-sensing organs are live too:
 
 - Attention flow across the field: `/api/views/summary`
 - Discovery chains for a specific asset: `/api/views/discovery/{asset_id}`
+- Discovery earnings flowing back to a contributor: `/api/views/earnings/{contributor_id}`
 - Community-configurable reward formulas: `/api/reward-policies`
 - The broader energy map the economy now lives inside: `/api/energy/sense`
 
