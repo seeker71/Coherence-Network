@@ -40,7 +40,8 @@ COPY --from=builder /src/web/.next/standalone ./
 COPY --from=builder /src/web/.next/static ./web/.next/static
 COPY --from=builder /src/web/public ./web/public
 COPY --from=builder /src/api/config ./api/config
-COPY docs/stewardship ./docs/stewardship
+COPY docs/field/urs/manifest.json ./docs/field/urs/manifest.json
+COPY docs/field/urs/output/chronological_story_with_frequency.md ./docs/field/urs/output/chronological_story_with_frequency.md
 
 EXPOSE 3000
 

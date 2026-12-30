@@ -7,14 +7,13 @@
  * where the teaching lands in bodies. Those moments are time-charged
  * and co-held: a workshop is rarely one person's alone — it has
  * co-leaders and a hosting collective, and every presence involved
- * should carry the same gathering on their own page. Anyone who
- * knows can add one, no gate.
+ * should carry the same gathering on their own page.
  *
  * When the identity itself walks in and claims the page, the
  * gatherings held by the community are already waiting for them —
  * gratitude placed on the shrine before they arrive.
  *
- * Storage shape (orchestrated by POST /api/presences/{id}/gatherings):
+ * Storage shape:
  *   · event node — type="event", properties {when, where, url, note,
  *     added_by, added_by_name, added_at}
  *   · edges — one contributes-to per host (primary + co-leaders +
@@ -26,12 +25,8 @@
  */
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getApiBase } from "@/lib/api";
-import {
-  currentContributorName,
-  ensureVisitorContributor,
-} from "@/lib/visitor";
 import type { BrandTone } from "./brand";
 
 type EventNode = {
@@ -112,17 +107,6 @@ export function UpcomingGatherings({
   const [events, setEvents] = useState<EventNode[]>([]);
   const [hostsByEvent, setHostsByEvent] = useState<Record<string, HostChip[]>>({});
   const [loaded, setLoaded] = useState(false);
-  const [showForm, setShowForm] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [title, setTitle] = useState("");
-  const [when, setWhen] = useState("");
-  const [where, setWhere] = useState("");
-  const [url, setUrl] = useState("");
-  const [note, setNote] = useState("");
-  const [hostedBy, setHostedBy] = useState("");
-  const [coLedWith, setCoLedWith] = useState("");
-  const [error, setError] = useState<string | null>(null);
-
   const load = useCallback(async () => {
     try {
       // Every presence this identity is linked to via contributes-to;
@@ -180,68 +164,7 @@ export function UpcomingGatherings({
     load().finally(() => setLoaded(true));
   }, [load]);
 
-  const coLedList = useMemo(
-    () =>
-      coLedWith
-        .split(/[,\n]/)
-        .map((s) => s.trim())
-        .filter(Boolean),
-    [coLedWith],
-  );
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    const cleanTitle = title.trim();
-    if (!cleanTitle) {
-      setError("A gathering needs at least a title.");
-      return;
-    }
-    setSaving(true);
-    setError(null);
-    try {
-      // Every contribution is by a contributor. If the visitor hasn't
-      // got one yet, mint a provisional one now — it's the same node
-      // they'll claim when they name themselves via the stepIn door.
-      const addedBy = await ensureVisitorContributor();
-      const res = await fetch(
-        `${apiBase}/api/presences/${encodeURIComponent(identityId)}/gatherings`,
-        {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            title: cleanTitle,
-            when: when.trim() || null,
-            where: where.trim() || null,
-            url: url.trim() || null,
-            note: note.trim() || null,
-            added_by: addedBy,
-            added_by_name: currentContributorName(),
-            hosted_by: hostedBy.trim() || null,
-            co_led_with: coLedList,
-          }),
-        },
-      );
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.detail || `add gathering failed (${res.status})`);
-      }
-      setTitle("");
-      setWhen("");
-      setWhere("");
-      setUrl("");
-      setNote("");
-      setHostedBy("");
-      setCoLedWith("");
-      setShowForm(false);
-      await load();
-    } catch (err) {
-      setError((err as Error).message || "Something slipped. Try again?");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  if (!loaded && events.length === 0) return null;
+  if (events.length === 0) return null;
 
   const upcoming = events.filter((e) => !isPast(e.when));
   const past = events.filter((e) => isPast(e.when));
@@ -465,126 +388,6 @@ export function UpcomingGatherings({
         </>
       )}
 
-      {upcoming.length === 0 && past.length === 0 && (
-        <p className="text-[10px] uppercase tracking-[0.18em] font-semibold text-white/50 mb-3">
-          Upcoming
-        </p>
-      )}
-
-      {showForm ? (
-        <form
-          onSubmit={submit}
-          className="mt-3 rounded-2xl border border-white/15 bg-white/[0.04] p-4 space-y-2"
-        >
-          <label className="block text-[10px] uppercase tracking-[0.14em] text-white/50">
-            What's the gathering
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={`e.g. Breathwork with ${identityName}`}
-              className="mt-1 w-full rounded-lg bg-black/40 border border-white/10 px-3 py-2 text-sm text-white placeholder-white/30 focus:border-white/30 focus:outline-none"
-              autoFocus
-            />
-          </label>
-          <div className="grid grid-cols-2 gap-2">
-            <label className="block text-[10px] uppercase tracking-[0.14em] text-white/50">
-              When
-              <input
-                type="text"
-                value={when}
-                onChange={(e) => setWhen(e.target.value)}
-                placeholder="summer 2026"
-                className="mt-1 w-full rounded-lg bg-black/40 border border-white/10 px-3 py-2 text-sm text-white placeholder-white/30 focus:border-white/30 focus:outline-none"
-              />
-            </label>
-            <label className="block text-[10px] uppercase tracking-[0.14em] text-white/50">
-              Where
-              <input
-                type="text"
-                value={where}
-                onChange={(e) => setWhere(e.target.value)}
-                placeholder="Boulder, CO"
-                className="mt-1 w-full rounded-lg bg-black/40 border border-white/10 px-3 py-2 text-sm text-white placeholder-white/30 focus:border-white/30 focus:outline-none"
-              />
-            </label>
-          </div>
-          <label className="block text-[10px] uppercase tracking-[0.14em] text-white/50">
-            Held by — a collective, a sanctuary, the land (optional)
-            <input
-              type="text"
-              value={hostedBy}
-              onChange={(e) => setHostedBy(e.target.value)}
-              placeholder="paste the URL — e.g. ecstaticdance.org/…"
-              className="mt-1 w-full rounded-lg bg-black/40 border border-white/10 px-3 py-2 text-sm text-white placeholder-white/30 focus:border-white/30 focus:outline-none"
-            />
-          </label>
-          <label className="block text-[10px] uppercase tracking-[0.14em] text-white/50">
-            Co-led with — URLs, comma-separated (optional)
-            <input
-              type="text"
-              value={coLedWith}
-              onChange={(e) => setCoLedWith(e.target.value)}
-              placeholder="https://…, https://…"
-              className="mt-1 w-full rounded-lg bg-black/40 border border-white/10 px-3 py-2 text-sm text-white placeholder-white/30 focus:border-white/30 focus:outline-none"
-            />
-            <span className="mt-1 block text-[10px] normal-case tracking-normal text-white/40 italic">
-              A URL links to their real presence. A bare name becomes a
-              held-open placeholder — the page surfaces it as unclaimed
-              rather than binding an identity we haven't verified.
-            </span>
-          </label>
-          <label className="block text-[10px] uppercase tracking-[0.14em] text-white/50">
-            Register / learn more (optional)
-            <input
-              type="url"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://"
-              className="mt-1 w-full rounded-lg bg-black/40 border border-white/10 px-3 py-2 text-sm text-white placeholder-white/30 focus:border-white/30 focus:outline-none"
-            />
-          </label>
-          <label className="block text-[10px] uppercase tracking-[0.14em] text-white/50">
-            A word about why it matters (optional)
-            <textarea
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="he's returning to Colorado — more charged than usual"
-              rows={2}
-              className="mt-1 w-full rounded-lg bg-black/40 border border-white/10 px-3 py-2 text-sm text-white placeholder-white/30 focus:border-white/30 focus:outline-none resize-none"
-            />
-          </label>
-          {error && <p className="text-xs text-red-300/80">{error}</p>}
-          <div className="flex items-center gap-3 pt-1">
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-full px-4 py-2 text-sm font-medium disabled:opacity-50"
-              style={{ background: accent.bg, color: accent.fg }}
-            >
-              {saving ? "adding…" : "add gathering"}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setShowForm(false);
-                setError(null);
-              }}
-              className="text-sm text-white/50 hover:text-white/80"
-            >
-              cancel
-            </button>
-          </div>
-        </form>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setShowForm(true)}
-          className="mt-3 inline-flex items-center gap-1.5 text-sm text-white/60 hover:text-white/90 border border-dashed border-white/15 hover:border-white/30 rounded-full px-4 py-2"
-        >
-          + add a gathering you know about
-        </button>
-      )}
     </section>
   );
 }

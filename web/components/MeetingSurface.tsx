@@ -3,14 +3,14 @@
 /**
  * MeetingSurface — the full-screen experience of a viewer meeting an entity.
  *
- * Shows two vitality pulses (yours + theirs), a hero, and three gestures:
- *   · offer (💛): care, amplifies both pulses
+ * Shows two pulses (yours + theirs), a hero, and three gestures:
+ *   · offer (💛): care
  *   · dismiss (→): defer, records a light no-harm signal
- *   · amplify (🔥): strong care, bigger pulse lift
+ *   · amplify (🔥): strong care
  *
  * No swipe lib — the page renders thumb-sized buttons at the bottom so
- * it works on mobile, desktop, and keyboard alike. The surface breathes
- * via a short animated pulse ring on each vitality number.
+ * it works on mobile, desktop, and keyboard alike. Both pulses beat
+ * for a moment when a gesture lands.
  */
 
 import Link from "next/link";
@@ -34,10 +34,17 @@ function ensureFingerprint(): string {
   }
 }
 
-interface MeetingData {
-  content: { vitality: number; reactions: number; voices: number; first_meeting: boolean };
-  viewer: { vitality: number; reactions_given: number; voices_given: number; is_contributor: boolean };
-  shared: { pulse: "resonant" | "familiar" | "first_meeting" | "quiet"; hint: string };
+interface Expression {
+  author_id?: string | null;
+}
+
+type Familiarity = "firstMeeting" | "quiet" | "familiar" | "resonant";
+
+/** How well viewer and entity know each other, from what was said and felt here. */
+function familiarity(expressions: Expression[], contributorId: string | null): Familiarity {
+  if (expressions.length === 0) return "firstMeeting";
+  if (!contributorId || !expressions.some((e) => e.author_id === contributorId)) return "quiet";
+  return expressions.length > 20 ? "resonant" : "familiar";
 }
 
 interface Props {
@@ -85,9 +92,10 @@ export function MeetingSurface({
 }: Props) {
   const locale = useLocale();
 
-  const [meeting, setMeeting] = useState<MeetingData | null>(null);
+  const [meeting, setMeeting] = useState<Familiarity | null>(null);
   const [authorName, setAuthorName] = useState<string>("");
   const [contributorId, setContributorId] = useState<string | null>(null);
+  const [gestured, setGestured] = useState(false);
   const [pulse, setPulse] = useState(false);
   const [othersHere, setOthersHere] = useState(0);
   const [sayOpen, setSayOpen] = useState(false);
@@ -152,9 +160,14 @@ export function MeetingSurface({
   async function loadMeeting() {
     try {
       const base = getApiBase();
-      const cid = contributorId ? `?contributor_id=${encodeURIComponent(contributorId)}` : "";
-      const res = await fetch(`${base}/api/meeting/${entityType}/${entityId}${cid}`);
-      if (res.ok) setMeeting(await res.json());
+      const res = await fetch(`${base}/api/reactions/${entityType}/${entityId}`);
+      if (!res.ok) return;
+      const expressions: Expression[] = (await res.json()).reactions ?? [];
+      if (entityType === "concept") {
+        const voices = await fetch(`${base}/api/concepts/${encodeURIComponent(entityId)}/voices`);
+        if (voices.ok) expressions.push(...((await voices.json()).voices ?? []));
+      }
+      setMeeting(familiarity(expressions, contributorId));
     } catch { /* transient */ }
   }
 
@@ -164,6 +177,7 @@ export function MeetingSurface({
   }, [entityType, entityId, contributorId]);
 
   function triggerPulse() {
+    setGestured(true);
     setPulse(true);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setPulse(false), 1200);
@@ -238,8 +252,7 @@ export function MeetingSurface({
       try {
         invitedBy = localStorage.getItem("cc-invited-by") || "";
       } catch { /* ignore */ }
-      // For concepts, store as a voice (richer shape + ripens into proposals
-      // later). For any other entity, store as a reaction with a comment.
+      // For concepts, store as a voice (richer shape). For any other entity, store as a reaction with a comment.
       //
       // Auto-graduation: if the viewer doesn't have a contributor_id yet,
       // the server mints one keyed by her name + device fingerprint and
@@ -295,27 +308,17 @@ export function MeetingSurface({
     }
   }
 
-  const pulseLabel =
-    meeting?.shared.pulse === "resonant"
-      ? strings.resonant
-      : meeting?.shared.pulse === "familiar"
-      ? strings.familiar
-      : meeting?.shared.pulse === "quiet"
-      ? strings.quiet
-      : strings.firstMeeting;
-
   return (
     <main className="min-h-[100svh] flex flex-col bg-stone-950 text-stone-100">
-      {/* Top vitality strip */}
+      {/* Top pulse strip */}
       <header className="flex items-center justify-between gap-4 px-5 pt-5 pb-3">
-        <VitalityPulse
+        <Pulse
           label={strings.viewerPulse}
-          value={meeting?.viewer.vitality ?? 0}
           pulse={pulse}
           tint="teal"
         />
         <div className="text-center text-xs uppercase tracking-widest text-stone-500 flex flex-col items-center gap-0.5">
-          <span>{pulseLabel}</span>
+          <span>{meeting && strings[meeting]}</span>
           {othersHere > 0 && (
             <span
               className="text-[10px] normal-case tracking-normal text-teal-300/90"
@@ -330,9 +333,8 @@ export function MeetingSurface({
             </span>
           )}
         </div>
-        <VitalityPulse
+        <Pulse
           label={strings.contentPulse}
-          value={meeting?.content.vitality ?? 0}
           pulse={pulse}
           tint="amber"
         />
@@ -447,7 +449,7 @@ export function MeetingSurface({
           <GestureButton emoji="🔥" label={strings.amplify} onClick={() => react("🔥")} tint="rose" />
         </div>
 
-        {meeting && !meeting.viewer.is_contributor && meeting.viewer.reactions_given > 0 && (
+        {gestured && !contributorId && (
           <p className="mt-4 text-center text-xs text-teal-200/80">
             {strings.inviteHint}{" "}
             <Link href="/vision/join" className="underline text-teal-300">
@@ -460,14 +462,12 @@ export function MeetingSurface({
   );
 }
 
-function VitalityPulse({
+function Pulse({
   label,
-  value,
   pulse,
   tint,
 }: {
   label: string;
-  value: number;
   pulse: boolean;
   tint: "teal" | "amber";
 }) {
@@ -478,10 +478,9 @@ function VitalityPulse({
   return (
     <div className="flex flex-col items-center gap-1">
       <div
-        className={`relative flex items-center justify-center rounded-full h-14 w-14 ring-2 ${colour} ${pulse ? "animate-pulse" : ""}`}
-      >
-        <span className="text-lg font-light tabular-nums">{value}</span>
-      </div>
+        aria-hidden="true"
+        className={`rounded-full h-14 w-14 ring-2 ${colour} ${pulse ? "animate-pulse" : ""}`}
+      />
       <span className="text-[10px] uppercase tracking-widest text-stone-500">{label}</span>
     </div>
   );

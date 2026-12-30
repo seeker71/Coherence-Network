@@ -27,23 +27,6 @@ export const PUBLIC_WEB_DEFAULTS: PublicWebConfig = {
     defaultLimit: 50,
     maxLimit: 500,
   },
-  liveUpdates: {
-    pollMs: 120000,
-    routerRefreshEveryTicks: 8,
-    global: false,
-    activeRoutePrefixes: ["/tasks", "/api-health"],
-    routerRefreshSkipPrefixes: ["/automation"],
-  },
-  runtimeBeacon: {
-    sampleRate: 0.2,
-    upstreamTimeoutMs: 5000,
-    failureThreshold: 3,
-    cooldownMs: 30000,
-  },
-  healthProxy: {
-    failureThreshold: 2,
-    cooldownMs: 30000,
-  },
   deployedSha: "unknown",
   updatedAt: "unknown",
 };

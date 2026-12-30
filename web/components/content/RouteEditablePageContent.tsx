@@ -6,12 +6,7 @@ import { EditablePageMarkdown } from "@/components/content/EditablePageContent";
 import { attributionTargetFromHref } from "@/lib/attribution-target";
 
 const ROUTES_WITH_INLINE_EDITABLE_CONTENT = new Set([
-  "come-in",
-  "contribute",
   "ideas",
-  "invest",
-  "nodes",
-  "pipeline",
   "resonance",
   "silence",
   "vision",

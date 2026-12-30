@@ -43,9 +43,6 @@ export function attributionTargetFromHref(href: string): AttributionTarget | nul
     if (parts[1] === "asset") {
       return { entityType: "asset", entityId, assetId: entityId };
     }
-    if (parts[1] === "spec") {
-      return { entityType: "spec", entityId, assetId: entityId };
-    }
   }
   if (parts[0] === "ideas" && parts[1]) {
     const entityId = decodeURIComponent(parts[1]);
@@ -63,10 +60,6 @@ export function attributionTargetFromHref(href: string): AttributionTarget | nul
   if (parts[0] === "assets" && parts[1]) {
     const entityId = decodeURIComponent(parts[1]);
     return { entityType: "asset", entityId, assetId: entityId };
-  }
-  if (parts[0] === "specs" && parts[1]) {
-    const entityId = decodeURIComponent(parts[1]);
-    return { entityType: "spec", entityId, assetId: entityId };
   }
   // /people/{slug} — record reads under the slug so the witness-trace
   // can surface attention on a specific person, work, or community.

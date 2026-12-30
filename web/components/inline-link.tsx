@@ -8,7 +8,7 @@
 // next/link would otherwise render unstyled.
 //
 // Pattern:
-//   <p>Read more at <L href="/one-sheet">/one-sheet</L>.</p>
+//   <p>Read more at <L href="/silence">/silence</L>.</p>
 
 import Link from "next/link";
 import type { ReactNode } from "react";

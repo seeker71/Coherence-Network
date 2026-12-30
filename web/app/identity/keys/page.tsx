@@ -186,18 +186,14 @@ export default function KeysPage() {
     <main className="min-h-screen px-4 sm:px-6 lg:px-8 py-8 max-w-4xl mx-auto space-y-8">
       <header className="space-y-2">
         <div className="flex items-center gap-3 text-sm text-muted-foreground">
-          <Link href="/identity" className="hover:underline">
-            ← Identity
+          <Link href="/me" className="hover:underline">
+            ← Me
           </Link>
         </div>
         <h1 className="text-3xl font-bold tracking-tight">API Keys</h1>
         <p className="max-w-2xl text-muted-foreground leading-relaxed">
-          Personal keys the network uses to attribute your contributions —
-          the other half of the nervous system alongside{" "}
-          <Link href="/pulse" className="text-emerald-400 hover:underline">
-            Pulse
-          </Link>
-          . A verified key tells the body <em>who is moving</em>. If you
+          Personal keys the network uses to attribute your contributions. A
+          verified key tells the body <em>who is moving</em>. If you
           only want to claim attribution without proving it, send{" "}
           <code className="text-xs px-1.5 py-0.5 rounded bg-muted/60">
             X-Contributor-Id: your-handle
@@ -343,14 +339,11 @@ export default function KeysPage() {
           Related
         </p>
         <div className="flex flex-wrap justify-center gap-4 text-sm">
-          <Link href="/identity" className="text-purple-400 hover:underline">
-            Identity providers
+          <Link href="/me" className="text-purple-400 hover:underline">
+            Me
           </Link>
-          <Link href="/pulse" className="text-emerald-400 hover:underline">
-            Pulse
-          </Link>
-          <Link href="/vitality" className="text-blue-400 hover:underline">
-            Vitality
+          <Link href="/welcome" className="text-emerald-400 hover:underline">
+            Sign in
           </Link>
         </div>
       </nav>

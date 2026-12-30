@@ -22,11 +22,9 @@ import { StructuredContent } from "./_components/StructuredContent";
 import { TrackingSuggestion } from "./_components/TrackingSuggestion";
 import { ReaderPresence } from "./_components/ReaderPresence";
 import { ReadPing } from "./_components/ReadPing";
-import { WorldSignals } from "./_components/WorldSignals";
 import { EnergyContributors } from "./_components/EnergyContributors";
 import { ResonantAssets } from "./_components/ResonantAssets";
 import { CarriedBy } from "./_components/CarriedBy";
-import { SubstratePosition } from "./_components/SubstratePosition";
 import { ConceptVoices } from "./_components/ConceptVoices";
 import { ReactionBar } from "@/components/ReactionBar";
 import { InfluenceWeb } from "@/components/presence/InfluenceWeb";
@@ -146,12 +144,6 @@ export default async function VisionConceptPage({
   const lang: LocaleCode = isSupportedLocale(rawLang) ? rawLang : DEFAULT_LOCALE;
   const t = createTranslator(lang);
 
-  // Visual asset ids are redirected at the middleware layer (see
-  // web/middleware.ts) — the server-component redirect() was being
-  // swallowed by Next 15.5's error boundary. Middleware runs before
-  // any page code and returns a real 307, so /vision/visual-lc-*
-  // lands on /assets/[id] where the image actually renders.
-
   const [concept, edges, related, allLC] = await Promise.all([
     fetchConcept(conceptId, lang),
     fetchEdges(conceptId),
@@ -159,38 +151,7 @@ export default async function VisionConceptPage({
     fetchAllLC(lang),
   ]);
 
-  // When /api/concepts/{id} returns null, the id might still exist as
-  // a different node type (asset, contributor, etc.). Check the graph
-  // node and redirect to the right surface rather than 404ing a valid
-  // id — /vision/visual-lc-beauty-1 is an asset, and the visitor
-  // expects to see the image, not a "not found" page.
-  //
-  // Critical: redirect() throws NEXT_REDIRECT as the mechanism Next
-  // uses to turn a server-component redirect into a 307. If redirect()
-  // ran inside a try/catch, the catch would swallow that marker and
-  // the browser would never see the redirect. So the fetch lives in
-  // its own try (to tolerate a transient api failure), and redirect()
-  // is invoked *outside* the try on the resolved type — any
-  // NEXT_REDIRECT propagates freely.
-  if (!concept) {
-    let fallbackType: string | null = null;
-    try {
-      const base = getApiBase();
-      const nodeRes = await fetch(
-        `${base}/api/graph/nodes/${encodeURIComponent(conceptId)}`,
-        { cache: "no-store" },
-      );
-      if (nodeRes.ok) {
-        const node = (await nodeRes.json()) as { type?: string };
-        fallbackType = node.type ?? null;
-      }
-    } catch {
-      /* no fallback type — fall through to notFound below */
-    }
-    if (fallbackType === "asset") redirect(`/assets/${conceptId}`);
-    if (fallbackType) redirect(`/nodes/${conceptId}`);
-    notFound();
-  }
+  if (!concept) notFound();
 
   const languageMeta = concept.language_meta;
 
@@ -363,11 +324,6 @@ export default async function VisionConceptPage({
               <InfluenceWeb presenceId={conceptId} showAssets />
             </div>
 
-            {/* Live signals from the world resonating with this concept */}
-            <div className="max-w-3xl">
-              <WorldSignals conceptId={conceptId} />
-            </div>
-
             {/* Quick reactions — a pulse of felt-ness on this concept */}
             <section className="max-w-3xl pt-6">
               <ReactionBar entityType="concept" entityId={conceptId} compact />
@@ -381,15 +337,10 @@ export default async function VisionConceptPage({
 
             <div className="max-w-3xl space-y-4 pt-8">
               <ConnectedConcepts outgoing={outgoing} incoming={incoming} nameMap={nameMap} mode="full" />
-              {/* The structural position — door from felt-meaning into
-                  the lattice's content-addressed view of this same cell.
-                  Renders null if the cell isn't in the substrate yet. */}
-              <SubstratePosition conceptId={conceptId} />
               <div className="flex gap-4 text-sm pt-4">
                 <Link href={localizedHref("/vision", lang)} className="text-stone-500 hover:text-amber-300/80 transition-colors">{t("vision.backToRoot")}</Link>
                 <Link href={localizedHref("/vision/realize", lang)} className="text-stone-500 hover:text-amber-300/80 transition-colors">{t("vision.livingIt")}</Link>
                 <Link href={localizedHref("/vision/join", lang)} className="text-stone-500 hover:text-teal-300/80 transition-colors">{t("vision.join")}</Link>
-                <Link href={localizedHref(`/vision/${conceptId}/edit`, lang)} className="text-stone-600 hover:text-amber-300/60 transition-colors ml-auto">{t("vision.editStory")}</Link>
               </div>
             </div>
           </>

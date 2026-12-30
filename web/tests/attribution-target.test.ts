@@ -38,10 +38,5 @@ describe("attributionTargetFromHref", () => {
       assetId: "lc-nourishing",
       conceptId: "lc-nourishing",
     });
-    expect(attributionTargetFromHref("/specs/006-overnight-backlog")).toEqual({
-      entityType: "spec",
-      entityId: "006-overnight-backlog",
-      assetId: "006-overnight-backlog",
-    });
   });
 });

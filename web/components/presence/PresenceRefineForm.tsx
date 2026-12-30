@@ -16,8 +16,9 @@
  *   POST   /api/edges
  *   DELETE /api/edges/{edge_id}
  *
- * No auth gate today — the whole network is wiki-shape. Edits land
- * immediately and are visible to everyone.
+ * The whole network is wiki-shape: anyone signed in may edit, and edits
+ * land immediately, visible to everyone. Without a key the API answers
+ * 401 and the form asks the visitor to sign in.
  */
 
 import Link from "next/link";
@@ -153,7 +154,7 @@ function IdentitySection({ node }: { node: GraphNode }) {
         }),
       },
     );
-    setStatus(res.ok ? "saved" : "error");
+    setStatus(statusAfter(res));
     if (res.ok) setTimeout(() => setStatus("idle"), 2400);
   }
 
@@ -281,7 +282,7 @@ function ContentSection({ node }: { node: GraphNode }) {
         }),
       },
     );
-    setStatus(res.ok ? "saved" : "error");
+    setStatus(statusAfter(res));
     if (res.ok) setTimeout(() => setStatus("idle"), 2400);
   }
 
@@ -512,7 +513,7 @@ function PresencesSection({ node }: { node: GraphNode }) {
         body: JSON.stringify({ properties: { presences: items } }),
       },
     );
-    setStatus(res.ok ? "saved" : "error");
+    setStatus(statusAfter(res));
     if (res.ok) setTimeout(() => setStatus("idle"), 2400);
   }
 
@@ -598,6 +599,7 @@ function providerForUrl(url: string): string {
 function InfluencesSection({ node }: { node: GraphNode }) {
   const [edges, setEdges] = useState<Edge[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [status, setStatus] = useState<SaveStatus>("idle");
 
   useEffect(() => {
     (async () => {
@@ -620,6 +622,7 @@ function InfluencesSection({ node }: { node: GraphNode }) {
       `${getApiBase()}/api/edges/${encodeURIComponent(edgeId)}`,
       { method: "DELETE" },
     );
+    setStatus(res.ok ? "idle" : statusAfter(res));
     if (res.ok) setEdges(edges.filter((e) => e.id !== edgeId));
   }
 
@@ -633,6 +636,7 @@ function InfluencesSection({ node }: { node: GraphNode }) {
         type: edgeType,
       }),
     });
+    setStatus(res.ok ? "idle" : statusAfter(res));
     if (res.ok) {
       const created = await res.json();
       setEdges([created, ...edges]);
@@ -690,6 +694,7 @@ function InfluencesSection({ node }: { node: GraphNode }) {
             })}
           </ul>
           <AddEdgeForm onAdd={addEdge} />
+          <SaveNote status={status} />
         </>
       )}
     </Section>
@@ -760,7 +765,30 @@ function AddEdgeForm({
 
 // ── shared bits ─────────────────────────────────────────────────────
 
-type SaveStatus = "idle" | "saving" | "saved" | "error";
+type SaveStatus = "idle" | "saving" | "saved" | "sign-in" | "error";
+
+function statusAfter(res: Response): SaveStatus {
+  if (res.ok) return "saved";
+  return res.status === 401 ? "sign-in" : "error";
+}
+
+function SaveNote({ status }: { status: SaveStatus }) {
+  if (status === "sign-in") {
+    return (
+      <span role="alert" className="text-xs text-amber-700 dark:text-amber-300">
+        Please{" "}
+        <Link href="/join" target="_blank" className="underline">
+          sign in
+        </Link>{" "}
+        first, then try again here. What you wrote stays on this page.
+      </span>
+    );
+  }
+  if (status === "error") {
+    return <span className="text-xs text-rose-400">couldn&apos;t save — try again</span>;
+  }
+  return null;
+}
 
 function Section({
   title,
@@ -830,9 +858,7 @@ function SaveBar({
       {status === "saved" && (
         <span className="text-xs text-[hsl(var(--chart-2))]">✓ saved</span>
       )}
-      {status === "error" && (
-        <span className="text-xs text-rose-400">couldn&apos;t save — try again</span>
-      )}
+      <SaveNote status={status} />
     </div>
   );
 }

@@ -4,7 +4,18 @@ import { useCallback, useEffect, useState } from "react";
 
 import { getApiBase } from "@/lib/api";
 
-type LensRow = { lens_id: string; name: string; description: string };
+const LENSES = [
+  { lens_id: "scientific", name: "Scientific" },
+  { lens_id: "economic", name: "Economic" },
+  { lens_id: "spiritual", name: "Spiritual" },
+  { lens_id: "artistic", name: "Artistic" },
+  { lens_id: "philosophical", name: "Philosophical" },
+  { lens_id: "libertarian", name: "Libertarian" },
+  { lens_id: "engineer", name: "Engineer" },
+  { lens_id: "institutionalist", name: "Institutionalist" },
+  { lens_id: "entrepreneur", name: "Entrepreneur" },
+  { lens_id: "systemic", name: "Systemic" },
+];
 
 type Translation = {
   lens_id: string;
@@ -22,42 +33,12 @@ export default function IdeaLensPanel({
   ideaId: string;
   defaultLens?: string;
 }) {
-  const [lenses, setLenses] = useState<LensRow[]>([]);
   const [lensId, setLensId] = useState(defaultLens);
   const [translation, setTranslation] = useState<Translation | null>(null);
   const [txLoading, setTxLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
   const api = getApiBase();
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const r = await fetch(`${api}/api/lenses`, { cache: "no-store" });
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        const data = await r.json();
-        const rows: LensRow[] = (data.lenses ?? []).map(
-          (x: { lens_id: string; name: string; description: string }) => ({
-            lens_id: x.lens_id,
-            name: x.name,
-            description: x.description,
-          }),
-        );
-        if (!cancelled) {
-          setLenses(rows);
-          if (rows.length && !rows.some((l) => l.lens_id === defaultLens)) {
-            setLensId(rows[0].lens_id);
-          }
-        }
-      } catch (e) {
-        if (!cancelled) setErr(String(e));
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [api, defaultLens]);
 
   const loadTranslation = useCallback(async () => {
     setErr(null);
@@ -101,7 +82,7 @@ export default function IdeaLensPanel({
           value={lensId}
           onChange={(e) => setLensId(e.target.value)}
         >
-          {lenses.map((l) => (
+          {LENSES.map((l) => (
             <option key={l.lens_id} value={l.lens_id}>
               {l.name}
             </option>

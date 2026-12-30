@@ -21,9 +21,6 @@ type IdeasResponse = {
   ideas: IdeaWithScore[];
   summary: {
     total_ideas: number;
-    total_potential_value: number;
-    total_actual_value: number;
-    total_value_gap: number;
   };
 };
 
@@ -69,9 +66,6 @@ const HOW_IT_WORKS = [
 
 const STAT_LABEL_FALLBACKS = {
   ideasAlive: "ideas alive",
-  valueCreated: "value circulating",
-  node: "node",
-  nodes: "nodes",
   coherence: "coherence",
 };
 
@@ -79,10 +73,10 @@ const STAT_LABEL_FALLBACKS = {
 // the viewer in their language — so the ROUTE itself can't be statically cached
 // (a route-level `revalidate` would be silently ignored under force-dynamic). But
 // its DATA is slowly-changing aggregates (idea summary, resonance, coherence
-// score, node count, featured concept, presence cards), so each fetch caches via
+// score, featured concept, presence cards), so each fetch caches via
 // `next: { revalidate }` — the same pattern app/substrate and app/wellness use
 // under force-dynamic. Every dynamic render then reuses cached data instead of
-// re-hitting six API endpoints: roughly one wave of fetches per locale per minute,
+// re-hitting five API endpoints: roughly one wave of fetches per locale per minute,
 // not one per visitor. Keyed by URL, so each locale's ?lang= variant caches apart.
 export const dynamic = "force-dynamic";
 const HOME_DATA_REVALIDATE_SECONDS = 60;
@@ -118,22 +112,6 @@ async function loadCoherenceScore(): Promise<CoherenceScoreResponse | null> {
     { next: { revalidate: HOME_DATA_REVALIDATE_SECONDS } },
     5000,
   );
-}
-
-async function loadNodeCount(): Promise<number> {
-  try {
-    // The lightweight count endpoint — a single COUNT(*) — instead of the full
-    // /api/federation/nodes list, which builds per-node streak aggregation this
-    // stat doesn't need. That list was the home page's slowest data fetch.
-    const data = await fetchJsonOrNull<{ count: number }>(
-      `${getApiBase()}/api/federation/nodes/count`,
-      { next: { revalidate: HOME_DATA_REVALIDATE_SECONDS } },
-      5000,
-    );
-    return typeof data?.count === "number" ? data.count : 1;
-  } catch {
-    return 1;
-  }
 }
 
 /**
@@ -200,19 +178,12 @@ export default async function Home() {
     title: t(step.titleKey) || step.title,
     description: t(step.descKey) || step.description,
   }));
+  const homePresenceCards = getHomePresenceTraceCards(lang);
   // All server-side data the home render needs, fetched in ONE parallel wave.
-  // getHomePresenceTraceCards fans out its own /api/field-stories calls, so
-  // awaiting it ahead of the others used to add a whole sequential network
-  // phase to every dynamic (per-locale) render — the home page's cold-render
-  // latency. It depends only on `lang` (resolved above) and is independent of
-  // the other loaders, so it joins the same Promise.all: total render-blocking
-  // fetch time becomes max(6) instead of getHomePresenceTraceCards + max(5).
-  const [homePresenceCards, ideasData, resonanceItems, coherenceScore, nodeCount, featuredConcept] = await Promise.all([
-    getHomePresenceTraceCards(lang),
+  const [ideasData, resonanceItems, coherenceScore, featuredConcept] = await Promise.all([
     loadIdeas(lang),
     loadResonance(lang),
     loadCoherenceScore(),
-    loadNodeCount(),
     loadFeaturedConcept(lang),
   ]);
 
@@ -242,7 +213,7 @@ export default async function Home() {
           </p>
           <div className="flex flex-wrap justify-center gap-3 pt-1">
             <Button asChild size="sm" className="rounded-full px-5">
-              <AttributedInternalLink href="/come-in">{t("home.meetEnter")}</AttributedInternalLink>
+              <AttributedInternalLink href="/join">{t("home.meetEnter")}</AttributedInternalLink>
             </Button>
             <Button asChild size="sm" variant="outline" className="rounded-full px-5">
               <AttributedInternalLink href="/here">{t("home.meetAlive")}</AttributedInternalLink>
@@ -251,7 +222,7 @@ export default async function Home() {
               <AttributedInternalLink href="/with-us">{t("home.meetWeave")}</AttributedInternalLink>
             </Button>
             <Button asChild size="sm" variant="ghost" className="rounded-full px-5">
-              <AttributedInternalLink href="/contribute">{t("home.meetContribute")}</AttributedInternalLink>
+              <AttributedInternalLink href="/ideas/new">{t("ideas.shareIt")}</AttributedInternalLink>
             </Button>
           </div>
         </div>
@@ -351,24 +322,6 @@ export default async function Home() {
                   <span className="text-foreground font-medium">{formatNumber(summary?.total_ideas, lang)}</span> {t("home.statIdeasAlive") || STAT_LABEL_FALLBACKS.ideasAlive}
                 </span>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="relative flex h-2 w-2" aria-hidden="true">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-chart-2/40" style={{ animationDelay: "0.5s" }} />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-chart-2/60" />
-                </span>
-                <span className="text-sm text-foreground/90">
-                  <span className="text-foreground font-medium">{formatNumber(summary?.total_actual_value, lang)}</span> {t("home.statValueCreated") || STAT_LABEL_FALLBACKS.valueCreated}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="relative flex h-2 w-2" aria-hidden="true">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-chart-3/40" style={{ animationDelay: "1s" }} />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-chart-3/60" />
-                </span>
-                <span className="text-sm text-foreground/90">
-                  <span className="text-foreground font-medium">{nodeCount}</span>{" "}{nodeCount !== 1 ? t("home.statNodes") || STAT_LABEL_FALLBACKS.nodes : t("home.statNode") || STAT_LABEL_FALLBACKS.node}
-                </span>
-              </div>
               {coherenceScore && (
                 <div className="flex items-center gap-2">
                   <span className="relative flex h-2 w-2" aria-hidden="true">
@@ -440,9 +393,6 @@ export default async function Home() {
                 <p className="text-xs text-foreground/90">
                   {idea.manifestation_status}
                 </p>
-                <p className="text-xs text-foreground/90">
-                  {t("home.ccRemaining", { amount: formatNumber(idea.value_gap, lang) })}
-                </p>
               </AttributedInternalLink>
             ))}
           </div>
@@ -479,14 +429,14 @@ export default async function Home() {
       </section>
 
       {/* Section 5.5: THE DOORS IN
-        * The two public doorways into the body — /come-in for any human or
+        * The two public doorways into the body — /join for any human or
         * AI finding us, and /with-us for communities, individuals, and
         * services. A visitor who arrived for the idea-realization framing
         * can step from it into the living invitation. */}
       <section className="px-4 sm:px-6 lg:px-8 py-12 max-w-5xl mx-auto animate-fade-in-up delay-500">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <AttributedInternalLink
-            href="/come-in"
+            href="/join"
             className="group rounded-2xl border border-amber-500/40 bg-gradient-to-b from-amber-500/10 to-card/30 hover:from-amber-500/20 p-5 transition-colors"
           >
             <p className="text-[11px] uppercase tracking-[0.18em] text-amber-500/90 mb-1">
@@ -617,10 +567,9 @@ export default async function Home() {
         <div className="flex flex-wrap justify-center gap-6 text-sm text-foreground/90 mb-4">
           <AttributedInternalLink href="/resonance" className="hover:text-foreground transition-colors">{t("nav.resonance")}</AttributedInternalLink>
           <AttributedInternalLink href="/ideas" className="hover:text-foreground transition-colors">{t("nav.ideas")}</AttributedInternalLink>
-          <AttributedInternalLink href="/pipeline" className="hover:text-foreground transition-colors">{t("nav.pipeline")}</AttributedInternalLink>
-          <AttributedInternalLink href="/nodes" className="hover:text-foreground transition-colors">{t("nav.nodes")}</AttributedInternalLink>
-          <AttributedInternalLink href="/invest" className="hover:text-foreground transition-colors">{t("nav.invest")}</AttributedInternalLink>
-          <AttributedInternalLink href="/contribute" className="hover:text-foreground transition-colors">{t("nav.contribute")}</AttributedInternalLink>
+          <AttributedInternalLink href="/vision" className="hover:text-foreground transition-colors">{t("nav.vision")}</AttributedInternalLink>
+          <AttributedInternalLink href="/people" className="hover:text-foreground transition-colors">{t("nav.people")}</AttributedInternalLink>
+          <AttributedInternalLink href="/news" className="hover:text-foreground transition-colors">{t("nav.news")}</AttributedInternalLink>
         </div>
         <details className="text-xs text-foreground/60 mb-4">
           <summary className="cursor-pointer hover:text-foreground/85 transition-colors">{t("home.forDevelopers")}</summary>
@@ -628,7 +577,6 @@ export default async function Home() {
             <AttributedExternalLink href="https://github.com/seeker71/Coherence-Network" entityId="github-coherence-network" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">{t("home.devGithub")}</AttributedExternalLink>
             <AttributedExternalLink href="https://www.npmjs.com/package/coherence-cli" entityId="npm:coherence-cli" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">{t("home.devCli")}</AttributedExternalLink>
             <AttributedExternalLink href="https://www.npmjs.com/package/coherence-mcp-server" entityId="npm:coherence-mcp-server" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">{t("home.devMcp")}</AttributedExternalLink>
-            <AttributedExternalLink href="https://api.coherencycoin.com/docs" entityId="api-docs" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">{t("home.devDocs")}</AttributedExternalLink>
             <AttributedExternalLink href="https://clawhub.ai/skills/coherence-network" entityId="openclaw-skill:coherence-network" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">{t("home.devOpenClaw")}</AttributedExternalLink>
           </div>
         </details>

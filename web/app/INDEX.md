@@ -4,77 +4,33 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 127
+**Total files**: 56
 
 | Route | File | Purpose |
 |---|---|---|
-| `/activity` | [page.tsx](activity/page.tsx) | _no top-of-file purpose_ |
-| `/agent` | [page.tsx](agent/page.tsx) | _no top-of-file purpose_ |
-| `/agent/questions` | [page.tsx](agent/questions/page.tsx) | _no top-of-file purpose_ |
-| `/analytics` | [page.tsx](analytics/page.tsx) | _no top-of-file purpose_ |
-| `/api-health` | [page.tsx](api-health/page.tsx) | _no top-of-file purpose_ |
 | `/arrival/[id]` | [page.tsx](arrival/[id]/page.tsx) | /arrival/[id] — the moment of being received. After /begin lands, the |
 | `/asking` | [page.tsx](asking/page.tsx) | /asking — a quiet doorway where questions from this lineage land. |
-| `/assets/[asset_id]` | [page.tsx](assets/[asset_id]/page.tsx) | Asset detail surface — the vessel's full page. Surfaces hero, contribution |
-| `/assets` | [page.tsx](assets/page.tsx) | _no top-of-file purpose_ |
-| `/assets/upload` | [page.tsx](assets/upload/page.tsx) | Upload an asset — wires the POST /api/assets/register endpoint into a |
-| `/automation` | [page.tsx](automation/page.tsx) | _no top-of-file purpose_ |
-| `/begin` | [page.tsx](begin/page.tsx) | _no top-of-file purpose_ |
-| `/beliefs` | [page.tsx](beliefs/page.tsx) | _no top-of-file purpose_ |
 | `/blog/ana-walks` | [page.tsx](blog/ana-walks/page.tsx) | _no top-of-file purpose_ |
 | `/blog` | [page.tsx](blog/page.tsx) | _no top-of-file purpose_ |
-| `/breath` | [page.tsx](breath/page.tsx) | _no top-of-file purpose_ |
-| `/coherence` | [page.tsx](coherence/page.tsx) | _no top-of-file purpose_ |
-| `/come-in` | [page.tsx](come-in/page.tsx) | _no top-of-file purpose_ |
 | `/concepts/[id]` | [page.tsx](concepts/[id]/page.tsx) | _no top-of-file purpose_ |
-| `/concepts/garden` | [page.tsx](concepts/garden/page.tsx) | _no top-of-file purpose_ |
 | `/concepts` | [page.tsx](concepts/page.tsx) | _no top-of-file purpose_ |
-| `/contribute` | [page.tsx](contribute/page.tsx) | _no top-of-file purpose_ |
-| `/contributions` | [page.tsx](contributions/page.tsx) | _no top-of-file purpose_ |
-| `/contributors/[id]/portfolio/contributions/[contribution_id]` | [page.tsx](contributors/[id]/portfolio/contributions/[contribution_id]/page.tsx) | _no top-of-file purpose_ |
-| `/contributors/[id]/portfolio/ideas/[idea_id]` | [page.tsx](contributors/[id]/portfolio/ideas/[idea_id]/page.tsx) | _no top-of-file purpose_ |
-| `/contributors/[id]/portfolio` | [page.tsx](contributors/[id]/portfolio/page.tsx) | _no top-of-file purpose_ |
-| `/contributors/[id]/portfolio/stakes/[stake_id]` | [page.tsx](contributors/[id]/portfolio/stakes/[stake_id]/page.tsx) | _no top-of-file purpose_ |
-| `/contributors/[id]/portfolio/tasks/[task_id]` | [page.tsx](contributors/[id]/portfolio/tasks/[task_id]/page.tsx) | _no top-of-file purpose_ |
-| `/contributors` | [page.tsx](contributors/page.tsx) | _no top-of-file purpose_ |
-| `/dashboard` | [page.tsx](dashboard/page.tsx) | _no top-of-file purpose_ |
-| `/demo` | [page.tsx](demo/page.tsx) | _no top-of-file purpose_ |
-| `/federation` | [page.tsx](federation/page.tsx) | Federation surface — a window into the peer-to-peer geometry the network |
 | `/feed` | [page.tsx](feed/page.tsx) | _no top-of-file purpose_ |
 | `/feed/you` | [page.tsx](feed/you/page.tsx) | _no top-of-file purpose_ |
 | `/field/urs` | [page.tsx](field/urs/page.tsx) | _no top-of-file purpose_ |
-| `/flow` | [page.tsx](flow/page.tsx) | _no top-of-file purpose_ |
-| `/governance` | [page.tsx](governance/page.tsx) | _no top-of-file purpose_ |
-| `/graph` | [page.tsx](graph/page.tsx) | _no top-of-file purpose_ |
-| `/graph/zoom/[nodeId]` | [page.tsx](graph/zoom/[nodeId]/page.tsx) | _no top-of-file purpose_ |
-| `/graphs` | [page.tsx](graphs/page.tsx) | _no top-of-file purpose_ |
 | `/grocery` | [page.tsx](grocery/page.tsx) | app.hati.earth — the grocery ledger. One number, one tap. |
 | `/hati-suci` | [page.tsx](hati-suci/page.tsx) | Hati Suci — the resident-service nervous system (first Light Hub membrane). |
 | `/here` | [page.tsx](here/page.tsx) | _no top-of-file purpose_ |
 | `/ideas/[idea_id]/edit` | [page.tsx](ideas/[idea_id]/edit/page.tsx) | Idea edit surface — mirrors the asymmetry-closing for /vision/{id}/edit. |
 | `/ideas/[idea_id]` | [page.tsx](ideas/[idea_id]/page.tsx) | _no top-of-file purpose_ |
-| `/ideas/[idea_id]/resonance` | [page.tsx](ideas/[idea_id]/resonance/page.tsx) | _no top-of-file purpose_ |
 | `/ideas/new` | [page.tsx](ideas/new/page.tsx) | Idea creation surface — first-class authoring from outside the repo. |
 | `/ideas` | [page.tsx](ideas/page.tsx) | _no top-of-file purpose_ |
 | `/identity/keys` | [page.tsx](identity/keys/page.tsx) | _no top-of-file purpose_ |
-| `/identity` | [page.tsx](identity/page.tsx) | _no top-of-file purpose_ |
-| `/invest` | [page.tsx](invest/page.tsx) | _no top-of-file purpose_ |
 | `/join` | [page.tsx](join/page.tsx) | _no top-of-file purpose_ |
-| `/lineage/[slug]` | [page.tsx](lineage/[slug]/page.tsx) | _no top-of-file purpose_ |
-| `/me/aliases` | [page.tsx](me/aliases/page.tsx) | /me/aliases — your cross-instance identity, as your own sovereign claim. |
 | `/me/inspired-by` | [page.tsx](me/inspired-by/page.tsx) | _no top-of-file purpose_ |
 | `/me` | [page.tsx](me/page.tsx) | _no top-of-file purpose_ |
-| `/me/work` | [page.tsx](me/work/page.tsx) | _no top-of-file purpose_ |
 | `/meet/[entityType]/[entityId]` | [page.tsx](meet/[entityType]/[entityId]/page.tsx) | _no top-of-file purpose_ |
-| `/meta` | [page.tsx](meta/page.tsx) | _no top-of-file purpose_ |
-| `/my-portfolio` | [page.tsx](my-portfolio/page.tsx) | _no top-of-file purpose_ |
-| `/network/cells` | [page.tsx](network/cells/page.tsx) | /network/cells — visitor-facing cell inspection. |
 | `/news` | [page.tsx](news/page.tsx) | _no top-of-file purpose_ |
-| `/nodes/[id]` | [page.tsx](nodes/[id]/page.tsx) | _no top-of-file purpose_ |
-| `/nodes` | [page.tsx](nodes/page.tsx) | _no top-of-file purpose_ |
-| `/one-sheet` | [page.tsx](one-sheet/page.tsx) | _no top-of-file purpose_ |
 | `/` | [page.tsx](page.tsx) | _no top-of-file purpose_ |
-| `/peers` | [page.tsx](peers/page.tsx) | _no top-of-file purpose_ |
 | `/people/[id]/edit` | [page.tsx](people/[id]/edit/page.tsx) | _no top-of-file purpose_ |
 | `/people/[id]/lineage` | [page.tsx](people/[id]/lineage/page.tsx) | _no top-of-file purpose_ |
 | `/people/[id]` | [page.tsx](people/[id]/page.tsx) | _no top-of-file purpose_ |
@@ -82,47 +38,22 @@
 | `/people` | [page.tsx](people/page.tsx) | _no top-of-file purpose_ |
 | `/people/urs/lineage` | [page.tsx](people/urs/lineage/page.tsx) | _no top-of-file purpose_ |
 | `/people/urs` | [page.tsx](people/urs/page.tsx) | _no top-of-file purpose_ |
-| `/pipeline` | [page.tsx](pipeline/page.tsx) | _no top-of-file purpose_ |
-| `/portfolio` | [page.tsx](portfolio/page.tsx) | _no top-of-file purpose_ |
 | `/practice` | [page.tsx](practice/page.tsx) | _no top-of-file purpose_ |
 | `/presence-walk/[kind]` | [page.tsx](presence-walk/[kind]/page.tsx) | _no top-of-file purpose_ |
 | `/presence-walk/node/[slug]` | [page.tsx](presence-walk/node/[slug]/page.tsx) | _no top-of-file purpose_ |
 | `/presence-walk` | [page.tsx](presence-walk/page.tsx) | _no top-of-file purpose_ |
 | `/presences` | [page.tsx](presences/page.tsx) | _no top-of-file purpose_ |
-| `/profile/[contributorId]/beliefs` | [page.tsx](profile/[contributorId]/beliefs/page.tsx) | _no top-of-file purpose_ |
-| `/profile/[contributorId]` | [page.tsx](profile/[contributorId]/page.tsx) | _no top-of-file purpose_ |
-| `/projects/[id]` | [page.tsx](projects/[id]/page.tsx) | _no top-of-file purpose_ |
-| `/projects` | [page.tsx](projects/page.tsx) | _no top-of-file purpose_ |
-| `/propose` | [page.tsx](propose/page.tsx) | _no top-of-file purpose_ |
 | `/resonance` | [page.tsx](resonance/page.tsx) | _no top-of-file purpose_ |
 | `/sense` | [page.tsx](sense/page.tsx) | sense.hati.earth — the download door for Coherence Sense. Detects the visitor's |
-| `/settings` | [page.tsx](settings/page.tsx) | _no top-of-file purpose_ |
-| `/settings/translations` | [page.tsx](settings/translations/page.tsx) | _no top-of-file purpose_ |
-| `/share` | [page.tsx](share/page.tsx) | _no top-of-file purpose_ |
-| `/signals` | [page.tsx](signals/page.tsx) | _no top-of-file purpose_ |
 | `/silence/[slug]` | [page.tsx](silence/[slug]/page.tsx) | _no top-of-file purpose_ |
 | `/silence/built/design-log` | [page.tsx](silence/built/design-log/page.tsx) | _no top-of-file purpose_ |
 | `/silence/built` | [page.tsx](silence/built/page.tsx) | _no top-of-file purpose_ |
 | `/silence` | [page.tsx](silence/page.tsx) | _no top-of-file purpose_ |
-| `/specs/[spec_id]/edit` | [page.tsx](specs/[spec_id]/edit/page.tsx) | Spec edit surface — close the asymmetry with ideas/concepts. |
-| `/specs/[spec_id]` | [page.tsx](specs/[spec_id]/page.tsx) | _no top-of-file purpose_ |
-| `/specs/new` | [page.tsx](specs/new/page.tsx) | Spec creation surface — author a new spec from the visiting body. |
-| `/specs` | [page.tsx](specs/page.tsx) | _no top-of-file purpose_ |
-| `/stewardship/[[...path]]` | [page.tsx](stewardship/[[...path]]/page.tsx) | Public, source-attributed stewardship documents inside the shared Hati shell. |
-| `/substrate/[domain]/[name]` | [page.tsx](substrate/[domain]/[name]/page.tsx) | _no top-of-file purpose_ |
-| `/substrate/ingest` | [page.tsx](substrate/ingest/page.tsx) | Substrate ingest — let a visiting body place markdown content into |
-| `/substrate` | [page.tsx](substrate/page.tsx) | _no top-of-file purpose_ |
 | `/suci` | [page.tsx](suci/page.tsx) | suci.hati.earth — the door to Hati Suci, the resident-service nervous system |
-| `/tasks/[task_id]` | [page.tsx](tasks/[task_id]/page.tsx) | _no top-of-file purpose_ |
-| `/tasks` | [page.tsx](tasks/page.tsx) | _no top-of-file purpose_ |
-| `/today` | [page.tsx](today/page.tsx) | _no top-of-file purpose_ |
-| `/verify` | [page.tsx](verify/page.tsx) | _no top-of-file purpose_ |
-| `/vision/[conceptId]/edit` | [page.tsx](vision/[conceptId]/edit/page.tsx) | _no top-of-file purpose_ |
 | `/vision/[conceptId]` | [page.tsx](vision/[conceptId]/page.tsx) | _no top-of-file purpose_ |
 | `/vision/aligned/[communityId]` | [page.tsx](vision/aligned/[communityId]/page.tsx) | _no top-of-file purpose_ |
 | `/vision/aligned` | [page.tsx](vision/aligned/page.tsx) | _no top-of-file purpose_ |
 | `/vision/community` | [page.tsx](vision/community/page.tsx) | _no top-of-file purpose_ |
-| `/vision/economy` | [page.tsx](vision/economy/page.tsx) | _no top-of-file purpose_ |
 | `/vision/flyer` | [page.tsx](vision/flyer/page.tsx) | _no top-of-file purpose_ |
 | `/vision/flyer/posters` | [page.tsx](vision/flyer/posters/page.tsx) | _no top-of-file purpose_ |
 | `/vision/immerse` | [page.tsx](vision/immerse/page.tsx) | _no top-of-file purpose_ |
@@ -131,7 +62,5 @@
 | `/vision` | [page.tsx](vision/page.tsx) | _no top-of-file purpose_ |
 | `/vision/realize` | [page.tsx](vision/realize/page.tsx) | _no top-of-file purpose_ |
 | `/vision/recipes` | [page.tsx](vision/recipes/page.tsx) | Transmission recipe public surface - runnable payloads and cross-domain pairings. |
-| `/vitality` | [page.tsx](vitality/page.tsx) | _no top-of-file purpose_ |
-| `/weave` | [page.tsx](weave/page.tsx) | _no top-of-file purpose_ |
 | `/welcome` | [page.tsx](welcome/page.tsx) | /welcome — the naming gesture. A visitor names themselves, the server |
 | `/with-us` | [page.tsx](with-us/page.tsx) | _no top-of-file purpose_ |

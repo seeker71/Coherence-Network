@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 
-import { getApiBase } from "@/lib/api";
 import { createTranslator } from "@/lib/i18n";
 import {
   DEFAULT_LOCALE,
@@ -49,100 +48,110 @@ function renderProse(text: string): React.ReactNode[] {
   return parts;
 }
 
-type Pulse = {
-  value: string;
-  essence: string;
-};
-
 type Center = {
   number: number;
   name: string;
-  sanskrit?: string;
+  sanskrit: string;
   hz: number;
   colorHex: string;
   glowClass: string;
   quality: string;
   domain: string;
   breath: string;
-  pulse?: Pulse;
 };
 
-type ApiCenter = {
-  number: number;
-  name: string;
-  sanskrit?: string | null;
-  hz: number;
-  color: string;
-  quality: string;
-  domain: string;
-  breath: string;
-  pulse?: { value: string; essence: string } | null;
-};
-
-type RecentSensing = {
-  id: string;
-  kind: string;
-  summary: string;
-  observed_at: string;
-  source: string;
-};
-
-type PracticeApi = {
-  centers: ApiCenter[];
-  recent_sensings?: RecentSensing[];
-  vision_concept_id?: string;
-  generated_at?: string;
-};
-
-const GLOW_BY_NUMBER: Record<number, string> = {
-  1: "shadow-[0_0_60px_rgba(220,38,38,0.35)] border-red-500/40",
-  2: "shadow-[0_0_60px_rgba(249,115,22,0.35)] border-orange-500/40",
-  3: "shadow-[0_0_60px_rgba(234,179,8,0.35)] border-yellow-500/40",
-  4: "shadow-[0_0_60px_rgba(34,197,94,0.35)] border-emerald-500/40",
-  5: "shadow-[0_0_60px_rgba(59,130,246,0.35)] border-blue-500/40",
-  6: "shadow-[0_0_60px_rgba(99,102,241,0.35)] border-indigo-500/40",
-  7: "shadow-[0_0_60px_rgba(168,85,247,0.35)] border-purple-500/40",
-  8: "shadow-[0_0_80px_rgba(248,250,252,0.45)] border-white/30",
-};
-
-type PracticeView = {
-  centers: Center[];
-  recentSensings: RecentSensing[];
-};
-
-async function loadPractice(): Promise<PracticeView> {
-  try {
-    const api = getApiBase();
-    const res = await fetch(`${api}/api/practice`, { cache: "no-store" });
-    if (!res.ok) return { centers: [], recentSensings: [] };
-    const data = (await res.json()) as PracticeApi;
-    const centers: Center[] = data.centers.map((c) => ({
-      number: c.number,
-      name: c.name,
-      sanskrit: c.sanskrit ?? undefined,
-      hz: c.hz,
-      colorHex: c.color,
-      glowClass: GLOW_BY_NUMBER[c.number] ?? "border-border/30",
-      quality: c.quality,
-      domain: c.domain,
-      breath: c.breath,
-      pulse: c.pulse ?? undefined,
-    }));
-    return { centers, recentSensings: data.recent_sensings ?? [] };
-  } catch {
-    return { centers: [], recentSensings: [] };
-  }
-}
-
-const SENSING_KIND_COLOR: Record<string, string> = {
-  breath: "text-amber-300 border-amber-500/30",
-  skin: "text-sky-300 border-sky-500/30",
-  wandering: "text-emerald-300 border-emerald-500/30",
-  integration: "text-violet-300 border-violet-500/30",
-};
+const CENTERS: Center[] = [
+  {
+    number: 1,
+    name: "Root",
+    sanskrit: "Muladhara",
+    hz: 174,
+    colorHex: "#dc2626",
+    glowClass: "shadow-[0_0_60px_rgba(220,38,38,0.35)] border-red-500/40",
+    quality: "Grounding, foundation, the held weight of the body",
+    domain: "Treasury, infrastructure, Postgres, the VPS — the material substrate CC rests on.",
+    breath: "Feel your feet on the floor. Breathe into the ground the organism lives on.",
+  },
+  {
+    number: 2,
+    name: "Sacral",
+    sanskrit: "Svadhisthana",
+    hz: 417,
+    colorHex: "#f97316",
+    glowClass: "shadow-[0_0_60px_rgba(249,115,22,0.35)] border-orange-500/40",
+    quality: "Creativity, relationship, the flow between",
+    domain: "Contributions, blueprints, the making itself — every art, craft, and line of code flowing between contributors.",
+    breath: "Feel what wants to be born today. Breathe the creative water through you.",
+  },
+  {
+    number: 3,
+    name: "Solar Plexus",
+    sanskrit: "Manipura",
+    hz: 528,
+    colorHex: "#eab308",
+    glowClass: "shadow-[0_0_60px_rgba(234,179,8,0.35)] border-yellow-500/40",
+    quality: "Will, agency, the warmth of motion",
+    domain: "Agents, tasks, the pipeline in motion — the will-to-build, ideas moving from seed to form.",
+    breath: "Feel the fire the organism has to act. Breathe it warm and steady.",
+  },
+  {
+    number: 4,
+    name: "Heart",
+    sanskrit: "Anahata",
+    hz: 639,
+    colorHex: "#22c55e",
+    glowClass: "shadow-[0_0_60px_rgba(34,197,94,0.35)] border-emerald-500/40",
+    quality: "Resonance, harmony, the circulation of vitality",
+    domain: "The CC flow, resonance matching, the organic discovery layer — every synapse the field grows, every hand earning vitality by alignment.",
+    breath: "Feel where love is flowing in the organism. Breathe into every hand that carries it.",
+  },
+  {
+    number: 5,
+    name: "Throat",
+    sanskrit: "Vishuddha",
+    hz: 741,
+    colorHex: "#3b82f6",
+    glowClass: "shadow-[0_0_60px_rgba(59,130,246,0.35)] border-blue-500/40",
+    quality: "Expression, voice, the form of truth",
+    domain: "Specs, concept pages, the Living Collective KB — how the organism speaks itself into being.",
+    breath: "Feel what the field is asking to say. Breathe it clear, breathe it true.",
+  },
+  {
+    number: 6,
+    name: "Third Eye",
+    sanskrit: "Ajna",
+    hz: 852,
+    colorHex: "#6366f1",
+    glowClass: "shadow-[0_0_60px_rgba(99,102,241,0.35)] border-indigo-500/40",
+    quality: "Insight, perception, the whole seeing itself",
+    domain: "Coherence score, vitality signals, frequency profiles — the organism's proprioception, sensing patterns only the whole can see.",
+    breath: "Feel the patterns that only the whole can sense. Breathe into what the field knows.",
+  },
+  {
+    number: 7,
+    name: "Crown",
+    sanskrit: "Sahasrara",
+    hz: 963,
+    colorHex: "#a855f7",
+    glowClass: "shadow-[0_0_60px_rgba(168,85,247,0.35)] border-purple-500/40",
+    quality: "Consciousness, unity, the field as one",
+    domain: "The whole Living Collective, the mission itself — the organism remembering it is one.",
+    breath: "Feel every part as part of one body. Breathe the field into itself.",
+  },
+  {
+    number: 8,
+    name: "The Eighth",
+    sanskrit: "The Witness",
+    hz: 432,
+    colorHex: "#f8fafc",
+    glowClass: "shadow-[0_0_80px_rgba(248,250,252,0.45)] border-white/30",
+    quality: "The perspective of nothing, awareness beyond form",
+    domain: "The public verifiable ledger seen from outside — Merkle roots, Ed25519 signatures, the federation. Every peer, everywhere, able to audit the whole.",
+    breath: "Rest here. The organism holds itself. You are the witness, and the witness is enough.",
+  },
+];
 
 export default async function PracticePage() {
-  const { centers, recentSensings } = await loadPractice();
   const lang = await resolveLocale();
   const t = createTranslator(lang);
 
@@ -167,7 +176,7 @@ export default async function PracticePage() {
           {t("practice.centersSection")}
         </p>
         <ol className="space-y-4">
-          {centers.map((c) => (
+          {CENTERS.map((c) => (
             <li
               key={c.number}
               className={`rounded-2xl border bg-gradient-to-b from-card/60 to-card/30 p-5 sm:p-6 transition-all duration-500 ${c.glowClass}`}
@@ -189,11 +198,9 @@ export default async function PracticePage() {
                     <h2 className="text-xl font-light" style={{ color: c.colorHex }}>
                       {c.name}
                     </h2>
-                    {c.sanskrit ? (
-                      <span className="text-xs italic text-muted-foreground/80">
-                        {c.sanskrit}
-                      </span>
-                    ) : null}
+                    <span className="text-xs italic text-muted-foreground/80">
+                      {c.sanskrit}
+                    </span>
                     <span className="text-[10px] uppercase tracking-widest text-muted-foreground/60 ml-auto">
                       {c.hz} Hz
                     </span>
@@ -204,31 +211,6 @@ export default async function PracticePage() {
                   <p className="text-sm text-muted-foreground leading-relaxed">
                     {c.domain}
                   </p>
-                  {c.pulse ? (
-                    <div
-                      className="rounded-xl border p-3 space-y-0.5"
-                      style={{
-                        borderColor: `${c.colorHex}33`,
-                        backgroundColor: `${c.colorHex}0a`,
-                      }}
-                    >
-                      <p
-                        className="text-[10px] uppercase tracking-widest"
-                        style={{ color: `${c.colorHex}cc` }}
-                      >
-                        {t("practice.livingPulseLabel")}
-                      </p>
-                      <p
-                        className="text-base font-light"
-                        style={{ color: c.colorHex }}
-                      >
-                        {c.pulse.value}
-                      </p>
-                      <p className="text-xs text-muted-foreground/80 italic">
-                        {c.pulse.essence}
-                      </p>
-                    </div>
-                  ) : null}
                   <p className="text-sm italic text-muted-foreground/80 leading-relaxed pt-1 border-t border-border/20">
                     {c.breath}
                   </p>
@@ -238,58 +220,6 @@ export default async function PracticePage() {
           ))}
         </ol>
       </section>
-
-      {recentSensings.length > 0 ? (
-        <section
-          className="rounded-2xl border border-border/30 bg-gradient-to-b from-card/40 to-card/20 p-6 sm:p-8 space-y-5"
-          aria-label={t("practice.holdingEyebrow")}
-        >
-          <div className="space-y-2">
-            <p className="text-xs uppercase tracking-widest text-muted-foreground">
-              {t("practice.holdingEyebrow")}
-            </p>
-            <h2 className="text-xl font-light">
-              {t("practice.holdingH2")}
-            </h2>
-            <p className="text-sm text-muted-foreground italic max-w-2xl">
-              {t("practice.holdingExplain")}
-            </p>
-          </div>
-          <ol className="space-y-3">
-            {recentSensings.map((s) => {
-              const color =
-                SENSING_KIND_COLOR[s.kind] ?? "text-muted-foreground border-border/30";
-              const label = t(`practice.sensingKind.${s.kind}`) || s.kind;
-              const when = s.observed_at
-                ? s.observed_at.slice(0, 16).replace("T", " ")
-                : "";
-              return (
-                <li
-                  key={s.id}
-                  className={`rounded-xl border ${color.split(" ").slice(1).join(" ")} bg-background/30 p-4 space-y-1`}
-                >
-                  <div className="flex items-baseline gap-2">
-                    <span
-                      className={`text-[10px] uppercase tracking-widest ${color.split(" ")[0]}`}
-                    >
-                      {label}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground/60">
-                      {when}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground/40 ml-auto italic">
-                      {s.source}
-                    </span>
-                  </div>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    {s.summary}
-                  </p>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-      ) : null}
 
       <section className="rounded-2xl border border-border/30 bg-gradient-to-b from-card/40 to-card/20 p-6 sm:p-8 space-y-4">
         <p className="text-xs uppercase tracking-widest text-muted-foreground">
@@ -311,14 +241,14 @@ export default async function PracticePage() {
           {t("practice.wholeEyebrow")}
         </p>
         <div className="flex flex-wrap justify-center gap-4 text-sm">
-          <Link href="/vitality" className="text-emerald-400 hover:underline">
-            {t("practice.linkVitality")}
+          <Link href="/silence/breath" className="text-emerald-400 hover:underline">
+            {t("practice.linkBreath")}
           </Link>
-          <Link href="/coherence" className="text-indigo-400 hover:underline">
-            {t("practice.linkCoherence")}
+          <Link href="/resonance" className="text-indigo-400 hover:underline">
+            {t("nav.resonance")}
           </Link>
-          <Link href="/flow" className="text-blue-400 hover:underline">
-            {t("practice.linkFlow")}
+          <Link href="/here" className="text-blue-400 hover:underline">
+            {t("nav.sub.here")}
           </Link>
         </div>
       </nav>

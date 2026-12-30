@@ -29,47 +29,82 @@ const securityHeaders = [
   },
 ];
 
+// Addresses that were pages once, and the page that serves the same wish now.
+const retiredPages = [
+  { source: "/usage", destination: "/resonance" },
+  { source: "/runtime", destination: "/resonance" },
+  { source: "/remote-ops", destination: "/resonance" },
+  { source: "/pipeline", destination: "/resonance" },
+  { source: "/activity", destination: "/resonance" },
+  { source: "/coherence", destination: "/resonance" },
+  { source: "/vitality", destination: "/resonance" },
+  { source: "/today", destination: "/resonance" },
+  { source: "/signals", destination: "/resonance" },
+  { source: "/analytics", destination: "/resonance" },
+  { source: "/come-in", destination: "/join" },
+  { source: "/begin", destination: "/vision/join" },
+  { source: "/share", destination: "/vision/join" },
+  { source: "/verify", destination: "/join" },
+  { source: "/propose", destination: "/ideas/new" },
+  { source: "/contribute", destination: "/ideas/new" },
+  { source: "/contributions", destination: "/ideas" },
+  { source: "/invest", destination: "/ideas" },
+  { source: "/flow", destination: "/ideas" },
+  { source: "/dashboard", destination: "/ideas" },
+  { source: "/governance", destination: "/ideas" },
+  { source: "/lineage/:path*", destination: "/blog" },
+  { source: "/projects/:path*", destination: "/ideas" },
+  { source: "/specs/:path*", destination: "/ideas" },
+  { source: "/tasks/:path*", destination: "/ideas" },
+  { source: "/ideas/:id/resonance", destination: "/ideas/:id" },
+  { source: "/one-sheet", destination: "/silence" },
+  { source: "/weave", destination: "/silence" },
+  { source: "/breath", destination: "/silence" },
+  { source: "/stewardship/:path*", destination: "/with-us" },
+  { source: "/vision/economy", destination: "/vision/realize" },
+  { source: "/vision/:id(visual-.*)", destination: "/vision" },
+  { source: "/vision/:id/edit", destination: "/vision/:id" },
+  { source: "/explore/concept", destination: "/vision" },
+  { source: "/concepts/garden", destination: "/concepts" },
+  { source: "/ontology", destination: "/concepts" },
+  { source: "/ontology/contribute", destination: "/concepts" },
+  { source: "/ontology/stats", destination: "/concepts" },
+  { source: "/contributors", destination: "/people" },
+  { source: "/contributors/:id/portfolio/:path*", destination: "/people/:id" },
+  { source: "/profile/:id/:path*", destination: "/people/:id" },
+  { source: "/claim/:id", destination: "/people/:id/edit" },
+  { source: "/peers", destination: "/people" },
+  { source: "/assets/:path*", destination: "/presences" },
+  { source: "/graph/:path*", destination: "/presences" },
+  { source: "/graphs", destination: "/presences" },
+  { source: "/network/cells", destination: "/presences" },
+  { source: "/nodes", destination: "/presences" },
+  { source: "/nodes/:id", destination: "/people/:id" },
+  { source: "/identity", destination: "/identity/keys" },
+  { source: "/settings/:path*", destination: "/me" },
+  { source: "/portfolio", destination: "/me" },
+  { source: "/my-portfolio", destination: "/me" },
+  { source: "/me/aliases", destination: "/me" },
+  { source: "/me/work", destination: "/feed/you" },
+  { source: "/agent/:path*", destination: "/" },
+  { source: "/api-health", destination: "/" },
+  { source: "/automation", destination: "/" },
+  { source: "/beliefs", destination: "/" },
+  { source: "/demo", destination: "/" },
+  { source: "/federation", destination: "/" },
+  { source: "/meta", destination: "/" },
+  { source: "/substrate/:path*", destination: "/" },
+];
+
 const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: path.join(process.cwd(), ".."),
   turbopack: {
     root: path.join(process.cwd(), ".."),
   },
-  /**
-   * Routing-layer redirects for retired surfaces.
-   *
-   * /usage, /runtime, /remote-ops → /pipeline
-   *   Legacy ops pages were consolidated into /pipeline.
-   *
-   * /explore/concept → /vision
-   *   The "swipe deck" for concepts had no shareable per-concept URL,
-   *   no path back to the canonical /vision/lc-* page, and a tiny
-   *   image on desktop. /vision is the real concept surface and every
-   *   concept lives at a stable /vision/lc-* URL. The page-level
-   *   redirect() inside /explore/[entityType]/page.tsx is also there
-   *   as belt-and-suspenders, but the routing-layer redirect here
-   *   fires before any RSC renders and is bulletproof.
-   */
   async redirects() {
     return [
-      { source: "/usage", destination: "/pipeline", permanent: true },
-      { source: "/runtime", destination: "/pipeline", permanent: true },
-      { source: "/remote-ops", destination: "/pipeline", permanent: true },
-      { source: "/explore/concept", destination: "/vision", permanent: true },
-      // The ontology landing page used to point at two child pages that were
-      // never shipped. Keep those remembered URLs alive while converging on
-      // the working contribution form and the stats already rendered by the
-      // ontology garden.
-      {
-        source: "/ontology/contribute",
-        destination: "/concepts/garden#share",
-        permanent: true,
-      },
-      {
-        source: "/ontology/stats",
-        destination: "/ontology#contribution-stats",
-        permanent: true,
-      },
+      ...retiredPages.map((page) => ({ ...page, permanent: true })),
       // The body holds urs across two graph nodes that the migration
       // did not collapse: `contributor:urs` carries the woven story
       // (presence_content + the static /people/urs page); `contributor:

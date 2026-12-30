@@ -184,11 +184,11 @@ export default async function ConceptDetailPage({ params }: { params: Promise<{ 
           </section>
 
           {/* Related items */}
-          {related.total > 0 && (
+          {related.ideas.length > 0 && (
             <section className="rounded-xl border bg-card p-5">
               <h2 className="font-semibold mb-4">
                 Tagged In
-                <span className="ml-2 text-xs text-muted-foreground font-normal">({related.total})</span>
+                <span className="ml-2 text-xs text-muted-foreground font-normal">({related.ideas.length})</span>
               </h2>
               {related.ideas.length > 0 && (
                 <div className="mb-4">
@@ -200,21 +200,6 @@ export default async function ConceptDetailPage({ params }: { params: Promise<{ 
                       <Link key={ideaId} href={`/ideas/${ideaId}`}
                         className="text-xs px-2 py-1 rounded bg-muted hover:bg-muted/70 transition-colors font-mono">
                         {ideaId}
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {related.specs.length > 0 && (
-                <div>
-                  <h3 className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
-                    Specs ({related.specs.length})
-                  </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {related.specs.map((specId) => (
-                      <Link key={specId} href={`/specs/${specId}`}
-                        className="text-xs px-2 py-1 rounded bg-muted hover:bg-muted/70 transition-colors font-mono">
-                        {specId}
                       </Link>
                     ))}
                   </div>

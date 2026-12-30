@@ -27,7 +27,6 @@ describe("external presence profile page", () => {
 
   it("keeps the external source and graph node as first-class exits", () => {
     expect(source).toContain("identity.canonical_url");
-    expect(source).toContain("/nodes/");
   });
 
   it("labels concept portals cleanly when they render as presences", () => {

@@ -3,12 +3,9 @@ import { test, expect } from '@playwright/test';
 const PAGES_TO_CHECK = [
   '/',
   '/ideas',
-  '/specs',
-  '/contributors',
-  '/vitality',
-  '/governance',
-  '/ontology',
-  '/concepts/garden',
+  '/news',
+  '/people',
+  '/vision',
 ];
 
 // Allow generous time: each page may link to 20+ routes and the app is SSR,
