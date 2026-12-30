@@ -19,6 +19,7 @@ import { FeedTabs } from "@/components/FeedTabs";
  */
 
 import type { Metadata } from "next";
+import { MEETABLE_TYPES } from "@/lib/meetable";
 
 export const dynamic = "force-dynamic";
 
@@ -119,8 +120,10 @@ export default async function HerePage() {
     ),
   ]);
 
-  const presenceRows = presenceData?.top || [];
-  const recentReactions = (reactionsData?.reactions || []).slice(0, 8);
+  const presenceRows = (presenceData?.top || []).filter((row) => MEETABLE_TYPES.has(row.entity_type));
+  const recentReactions = (reactionsData?.reactions || [])
+    .filter((row) => MEETABLE_TYPES.has(row.entity_type))
+    .slice(0, 8);
   const recentVoices = (voicesData?.voices || []).slice(0, 6);
 
   // Shuffle the waiting pool so each visit feels fresh; pick 3 concepts that

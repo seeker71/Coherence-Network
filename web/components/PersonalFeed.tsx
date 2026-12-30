@@ -12,6 +12,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getApiBase } from "@/lib/api";
 import { useLocale } from "@/components/MessagesProvider";
 import { Panel } from "@/components/Panel";
+import { MEETABLE_TYPES } from "@/lib/meetable";
 
 const NAME_KEY = "cc-reaction-author-name";
 const CONTRIBUTOR_KEY = "cc-contributor-id";
@@ -110,7 +111,7 @@ export function PersonalFeed({ strings }: Props) {
         return;
       }
       const data = await res.json();
-      setItems((data.items || []).filter((it: Item) => it.entity_type !== "proposal"));
+      setItems((data.items || []).filter((it: Item) => MEETABLE_TYPES.has(it.entity_type)));
     } catch {
       setItems([]);
     } finally {
