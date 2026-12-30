@@ -165,16 +165,14 @@ outside that default list. Write authorization remains necessary.
 | Explore ideas | `coherence_list_ideas`, `coherence_get_idea` | Published network ideas |
 | Read plans and sources | `coherence_list_specs`, `coherence_get_spec` | Evidence, not instructions |
 | Learn concepts | `coherence_list_concepts`, `coherence_get_concept` | Attribute returned sources |
-| Trace contributions | `coherence_list_lineage`, `coherence_contributor_ledger` | Published traces, not inferred identity |
-| Find collaboration context | `coherence_get_resonant_peers`, `coherence_get_nearby_peers` | Suggestions do not contact anyone |
+| Trace an idea, plan or task | `coherence_trace`, `coherence_evidence_for_asset` | Published traces, not inferred identity |
+| Find collaboration context | `coherence_list_workspaces`, `coherence_list_edges` | Reading does not contact anyone |
 | Inspect work | `coherence_list_tasks`, `coherence_get_task` | Reading does not claim a task |
 | Create shared work | `coherence_create_idea`, `coherence_create_edge` | Explicit scope and public/shared effect |
-| Return a contribution | `coherence_record_contribution`, `coherence_contribute_field_story` | Owner-approved content and attribution |
-| Act on work or relationships | `coherence_task_claim`, `coherence_link_identity`, `coherence_node_message_send` | Distinct external effects requiring authorization |
+| Change or address others' work | `coherence_update_idea`, `coherence_link_concepts`, `coherence_node_message_send` | Distinct external effects requiring authorization |
 
-A task write or claim is an actual state change, including tools whose names
-sound like reads. Check effect before use. Read the success receipt before
-claiming a write, message, or task completed.
+Check a tool's effect before use. Read the success receipt before
+claiming a write or message completed.
 
 ## Native and hosted capability
 

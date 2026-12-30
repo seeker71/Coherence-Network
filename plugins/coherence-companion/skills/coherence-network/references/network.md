@@ -58,11 +58,10 @@ availability and live results decide what works in the connected installation.
 |---|---|
 | Explore public ideas | `coherence_list_ideas`, `coherence_get_idea` |
 | Read specifications | `coherence_list_specs`, `coherence_get_spec` |
-| Understand attribution and value flow | `coherence_list_lineage`, `coherence_lineage_valuation`, `coherence_contributor_ledger` |
-| Browse a requested workspace | `coherence_list_workspaces`, `coherence_get_workspace`, `coherence_get_workspace_activity` |
+| Trace an idea, plan or task | `coherence_trace` |
+| Browse a requested workspace | `coherence_list_workspaces`, `coherence_get_workspace` |
 | Create a deliberately shared idea | `coherence_create_idea`, `coherence_update_idea` |
-| Record authorized work and credit | `coherence_record_contribution` |
-| Coordinate an explicitly requested task | `coherence_list_tasks`, `coherence_get_task`, `coherence_task_claim`, `coherence_task_report` |
+| Read tasks | `coherence_list_tasks`, `coherence_get_task` |
 | Read or send requested messages | `coherence_get_inbox`, `coherence_send_message`, `coherence_node_messages`, `coherence_node_message_send` |
 
 Read operations can still disclose query terms or retrieve personal material.

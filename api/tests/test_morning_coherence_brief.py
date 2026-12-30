@@ -79,7 +79,7 @@ def test_render_text_includes_real_message_text() -> None:
                 "worktree": "/tmp/worktree",
                 "branch": "codex/example",
                 "collector": "scripts/morning_coherence_brief.py",
-                "mcp_spec": "specs/mcp-awareness-streaming.md",
+                "mcp_spec": "specs/retired/mcp-awareness-streaming.md",
             },
         }
     )

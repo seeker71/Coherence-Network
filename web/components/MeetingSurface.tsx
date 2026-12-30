@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { getApiBase } from "@/lib/api";
 import { useLocale } from "@/components/MessagesProvider";
+import { keepContributor } from "@/lib/identity";
 
 const CONTRIBUTOR_KEY = "cc-contributor-id";
 const NAME_KEY = "cc-reaction-author-name";
@@ -210,12 +211,7 @@ export function MeetingSurface({
       // Persist the minted contributor_id when the server auto-graduated.
       try {
         if (res.ok) {
-          const data = await res.json();
-          const newId: string | undefined = data?.reaction?.author_id;
-          if (newId && !contributorId) {
-            localStorage.setItem(CONTRIBUTOR_KEY, newId);
-            setContributorId(newId);
-          }
+          setContributorId(keepContributor(await res.json()) || null);
         }
       } catch { /* non-critical */ }
       triggerPulse();
@@ -275,16 +271,11 @@ export function MeetingSurface({
         });
         try {
           if (res.ok) {
-            const voice = await res.json();
-            const newId = voice?.author_id;
-            if (newId && !contributorId) {
-              localStorage.setItem(CONTRIBUTOR_KEY, newId);
-              setContributorId(newId);
-            }
+            setContributorId(keepContributor(await res.json()) || null);
           }
         } catch { /* non-critical */ }
       } else {
-        await fetch(`${base}/api/reactions/${entityType}/${entityId}`, {
+        const res = await fetch(`${base}/api/reactions/${entityType}/${entityId}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -292,8 +283,15 @@ export function MeetingSurface({
             comment: body,
             locale,
             author_id: contributorId,
+            device_fingerprint: fingerprint,
+            invited_by: invitedBy || undefined,
           }),
         });
+        try {
+          if (res.ok) {
+            setContributorId(keepContributor(await res.json()) || null);
+          }
+        } catch { /* non-critical */ }
       }
       setSayState("sent");
       setSayText("");

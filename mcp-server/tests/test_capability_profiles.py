@@ -40,7 +40,7 @@ def test_every_hidden_tool_is_denied_before_arguments_or_effects(name, monkeypat
     class UnreadArguments(dict):
         get = forbid
         __getitem__ = forbid
-    for operation in ("api_get", "api_post", "api_patch", "api_sse"):
+    for operation in ("api_get", "api_post", "api_patch"):
         monkeypatch.setattr(server, operation, forbid)
     monkeypatch.setattr(form_cli_tools, "catalog_capture", forbid)
     monkeypatch.setattr(form_cli_tools, "kernel_route", forbid)

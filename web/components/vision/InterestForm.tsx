@@ -8,6 +8,7 @@ import {
   CONTRIBUTOR_KEY,
   EMAIL_KEY,
   ensureFingerprint,
+  keepContributor,
 } from "@/lib/identity";
 import { INTEREST_CONSENT_DEFAULTS } from "@/lib/reception-policy";
 
@@ -124,9 +125,7 @@ export function InterestForm() {
         const emailTrimmed = form.email.trim();
         if (trimmed) localStorage.setItem(NAME_KEY, trimmed);
         if (emailTrimmed) localStorage.setItem(EMAIL_KEY, emailTrimmed);
-        if (data.contributor_id) {
-          localStorage.setItem(CONTRIBUTOR_KEY, data.contributor_id);
-        }
+        keepContributor(data);
         ensureFingerprint();
         // Signal other mounted components (the MeButton in the
         // header) that identity changed so they re-read without a

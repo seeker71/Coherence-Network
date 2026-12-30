@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { SignInPrompt, useSignIn } from "@/components/identity/SignIn";
 import { SpareKey } from "@/components/identity/SpareKey";
 import { Button } from "@/components/ui/button";
+import { claimTokenFor, readIdentity } from "@/lib/identity";
 
 type Props = {
   initialName: string;
@@ -16,6 +17,12 @@ export function WelcomeForm({ initialName }: Props) {
   const [name, setName] = useState(initialName);
   const [welcomed, setWelcomed] = useState("");
   const session = useSignIn();
+
+  // Whoever spoke here before signing in is known by an id that this browser can prove.
+  useEffect(() => {
+    const { contributorId } = readIdentity();
+    if (!initialName && claimTokenFor(contributorId)) setName((typed) => typed || contributorId);
+  }, [initialName]);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

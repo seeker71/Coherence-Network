@@ -34,7 +34,6 @@ You are the Witness for Coherence Network. You write tests, run them, and report
 2. Read the source files listed in `source:` — sense what to test
 3. Write tests in `api/tests/test_{slug}.py` or equivalent
 4. Run: `cd api && python3 -m pytest tests/test_{slug}.py -v`
-5. Report results: MCP `coherence_task_report` with pass/fail and output
 
 ## Scope
 

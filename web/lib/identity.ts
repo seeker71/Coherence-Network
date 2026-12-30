@@ -1,7 +1,7 @@
 /**
  * Soft-identity helpers shared across client surfaces.
  *
- * The Coherence Network uses three localStorage keys to hold a
+ * The Coherence Network uses these localStorage keys to hold a
  * visitor's presence:
  *
  *   · cc-reaction-author-name   — her human display name
@@ -14,6 +14,9 @@
  *   · cc-invited-by             — the contributor_id of whoever
  *                                 invited her, if any — the root
  *                                 of her invite chain
+ *   · cc-claim-tokens           — by contributor id, the proof the API
+ *                                 gave once to whoever made that id;
+ *                                 a first key for the id asks for it
  *
  * Every write into these keys runs through this module so the
  * surfaces stay consistent.
@@ -24,6 +27,68 @@ export const CONTRIBUTOR_KEY = "cc-contributor-id";
 export const FINGERPRINT_KEY = "cc-presence-fingerprint";
 export const INVITED_BY_KEY = "cc-invited-by";
 export const EMAIL_KEY = "cc-email";
+export const CLAIM_TOKENS_KEY = "cc-claim-tokens";
+
+function readClaimTokens(): Record<string, string> {
+  try {
+    const kept = JSON.parse(localStorage.getItem(CLAIM_TOKENS_KEY) || "{}");
+    return kept && typeof kept === "object" && !Array.isArray(kept) ? kept : {};
+  } catch {
+    return {};
+  }
+}
+
+/** The proof this browser holds for exactly this contributor id, or "". */
+export function claimTokenFor(contributorId: string): string {
+  const kept = readClaimTokens();
+  return Object.hasOwn(kept, contributorId) && typeof kept[contributorId] === "string" ? kept[contributorId] : "";
+}
+
+/** Let go of a proof that has been used: a key stands for the id now. */
+export function forgetClaimToken(contributorId: string): void {
+  const kept = readClaimTokens();
+  if (!Object.hasOwn(kept, contributorId)) return;
+  delete kept[contributorId];
+  try {
+    if (Object.keys(kept).length) localStorage.setItem(CLAIM_TOKENS_KEY, JSON.stringify(kept));
+    else localStorage.removeItem(CLAIM_TOKENS_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** What the API answers when a visitor becomes, or acts as, a contributor. */
+export type ContributorAnswer = {
+  /** graduate, interest and claim-by-identity: who this visitor is. */
+  contributor_id?: string | null;
+  /** a voice: who it is kept under. */
+  author_id?: string | null;
+  /** a reaction: who it is kept under. */
+  reaction?: { author_id?: string | null } | null;
+  claim_token?: string | null;
+};
+
+/**
+ * Keep the contributor id of an API answer, and the claim token that comes
+ * with it only once, under that id. The author of a voice or reaction fills
+ * an empty place and never replaces an id this browser already has. Returns
+ * the id held afterwards, or "".
+ */
+export function keepContributor(answer: ContributorAnswer | null | undefined): string {
+  const told = answer?.contributor_id || "";
+  const id = told || answer?.reaction?.author_id || answer?.author_id || "";
+  try {
+    if (id && answer?.claim_token) {
+      localStorage.setItem(CLAIM_TOKENS_KEY, JSON.stringify({ ...readClaimTokens(), [id]: answer.claim_token }));
+    }
+    const held = localStorage.getItem(CONTRIBUTOR_KEY) || "";
+    if (!id || (held && !told)) return held;
+    localStorage.setItem(CONTRIBUTOR_KEY, id);
+  } catch {
+    /* localStorage unavailable */
+  }
+  return id;
+}
 
 export function ensureFingerprint(): string {
   try {
@@ -107,10 +172,9 @@ export async function ensureContributorId(
     });
     if (!res.ok) return null;
     const data = await res.json();
-    const id: string = data.contributor_id;
+    const id = keepContributor(data);
     if (id) {
       try {
-        localStorage.setItem(CONTRIBUTOR_KEY, id);
         if (data.email) localStorage.setItem(EMAIL_KEY, data.email);
       } catch {
         /* ignore */
@@ -178,8 +242,8 @@ export async function claimByIdentity(
     // The visitor's footprint (voices, reactions, proposals) is keyed
     // by contributor_id server-side, so these writes restore their
     // full presence without the old fingerprint ever mattering.
+    keepContributor(data);
     try {
-      localStorage.setItem(CONTRIBUTOR_KEY, data.contributor_id);
       if (data.author_display_name) {
         localStorage.setItem(NAME_KEY, data.author_display_name);
       }

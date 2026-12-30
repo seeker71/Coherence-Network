@@ -690,7 +690,6 @@ function showHelp() {
   rest ... -q limit=10 -H "X-Custom: 1"   Query + extra headers
 
 \x1b[1m${t("help.sectionAgentPipeline")}\x1b[0m
-  agent invite            Shared AI-agent invitation and entry map
   agent visibility        What agents are doing now
 
 \x1b[1m${t("help.sectionAssets")}\x1b[0m

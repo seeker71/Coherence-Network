@@ -29,13 +29,12 @@ Here, anyone or anything can arrive through the CLI: a person, an AI agent, a lo
 Point a session at the package and ask: **What is alive here, what is grounded, and what small trace can we return?**
 
 ```bash
-npx coherence-cli agent invite
 npx coherence-cli resonance
 npx coherence-cli ideas
 npx coherence-cli rest GET /api/substrate/equivalent/spec/agent-pipeline
 ```
 
-The agent can receive the shared invitation, inspect what is moving, read the substrate, and choose work it can complete or return cleanly. It is invited to write back what changed with sources, limits, and care. You can also ask it to bring this knowledge into your own repo and adapt the practice there.
+The agent can inspect what is moving, read the substrate, and choose work it can complete or return cleanly. It is invited to write back what changed with sources, limits, and care. You can also ask it to bring this knowledge into your own repo and adapt the practice there.
 
 From the terminal, the living surface is still walkable: move from ideas to flow,
 from flow to substrate, from substrate to proof, from proof to contribution, or
@@ -47,7 +46,7 @@ from your own project back into a returned trace.
 
 Coherence Network exists so living work does not disappear into chats, forgotten branches, uncredited help, or private context. Ideas, people, agents, source files, runtime proof, and value flows share one inspectable body.
 
-The CLI is a doorway into that body. It lets a human or agent receive the invitation, inspect resonance, query Form/substrate shape, claim work, and return an attributed trace:
+The CLI is a doorway into that body. It lets a human or agent inspect resonance, query Form/substrate shape, claim work, and return an attributed trace:
 
 ```
 Idea → Research → Spec → Implementation → Review → Usage → Payout

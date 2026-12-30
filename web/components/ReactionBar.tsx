@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getApiBase } from "@/lib/api";
 import { useT, useLocale } from "@/components/MessagesProvider";
+import { keepContributor } from "@/lib/identity";
 
 type EntityType =
   | "concept"
@@ -169,12 +170,7 @@ export function ReactionBar({
       }
       // Persist minted contributor_id when the server auto-graduated us.
       try {
-        const data = await res.clone().json();
-        const newId: string | undefined = data?.reaction?.author_id;
-        if (newId && !contributorId) {
-          localStorage.setItem(CONTRIBUTOR_KEY, newId);
-          setIsContributor(true);
-        }
+        if (keepContributor(await res.json())) setIsContributor(true);
       } catch { /* non-critical */ }
       setThanked(true);
       setTimeout(() => setThanked(false), 2500);

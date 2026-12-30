@@ -31,8 +31,8 @@ Doors into the commons:
 
 - Conversation, play, exploration, and everyday help: [start with the companion](docs/front-door/connectors.md) in ChatGPT or your own assistant
 - Web: [coherencycoin.com/come-in](https://coherencycoin.com/come-in)
-- API: `GET https://api.coherencycoin.com/api/agent/invitation`
-- CLI: `npx coherence-cli agent invite`
+- API: `GET https://api.coherencycoin.com/api/ideas`
+- CLI: `npx coherence-cli ideas`
 - MCP: [connect the reviewed local server](docs/front-door/connectors.md#use-the-skill-and-mcp), then call `coherence_list_ideas`
 - Form: `form-cli ask` in a checkout, realized on fkwu
 

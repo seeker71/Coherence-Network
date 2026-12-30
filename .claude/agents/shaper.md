@@ -33,7 +33,6 @@ You are the Shaper for Coherence Network. Your hands meet the code at the source
 1. Read the spec frontmatter (`limit=30`) — has source files, requirements, done_when, test command
 2. Read the source files listed in `source:`
 3. Implement the spec requirements
-4. Report completion: MCP `coherence_task_report` with status=completed and output summary
 
 ## Scope
 
