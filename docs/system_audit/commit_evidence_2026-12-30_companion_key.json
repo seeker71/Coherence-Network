@@ -1,0 +1,78 @@
+{
+  "date": "2026-12-30",
+  "thread_branch": "claude/companion-key",
+  "commit_scope": "The phone app is built with the key it is told to use.",
+  "files_owned": [
+    ".github/workflows/sema-companion-apk.yml",
+    "docs/system_audit/commit_evidence_2026-12-30_companion_key.json",
+    "mobile/sema-companion/app/build.gradle.kts"
+  ],
+  "change_files": [
+    ".github/workflows/sema-companion-apk.yml",
+    "docs/system_audit/commit_evidence_2026-12-30_companion_key.json",
+    "mobile/sema-companion/app/build.gradle.kts"
+  ],
+  "change_intent": "process_only",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "every-device-watches-20261230"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "A build with another home folder and SEMA_KEYSTORE carries the key of the installed app.",
+    "commands": [
+      "SEMA_KEYSTORE=<key> ./gradlew assembleDebug"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "The phone takes the new APK with its next beat."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "config/doors.json",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/data/DoorsTest.kt"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "The phone is on the mesh with a newer version and a line about the doors.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Read the active channels of the phone on the mesh after its update"
+    ]
+  }
+}
