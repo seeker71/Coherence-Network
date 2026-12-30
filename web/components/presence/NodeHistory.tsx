@@ -91,7 +91,7 @@ export function ChangeList({
               {t("tending.before", { field: field.name })} {field.before}
             </p>
           ))}
-          {signedInAs && (
+          {signedInAs && change.canReturn && (
             <button
               type="button"
               disabled={busy}

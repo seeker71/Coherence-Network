@@ -90,7 +90,7 @@
   },
   "local_validation": {
     "status": "pass",
-    "summary": "Types are clean, 135 web tests and 10 CLI tests pass and the production build succeeds. The history was opened and a state brought back in a browser against a stand-in for the API, not against NUMS.",
+    "summary": "Types are clean, 136 web tests and 10 CLI tests pass and the production build succeeds. The history was opened and a state brought back in a browser against a stand-in for the API, not against NUMS.",
     "commands": [
       "cd web && npx tsc --noEmit",
       "cd web && npx vitest run",

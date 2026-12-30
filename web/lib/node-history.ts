@@ -10,6 +10,8 @@ export type NodeChange = {
   who: string;
   /** What changed, with how it stood before: a text, or "" for what is no plain text. */
   fields: { name: string; before: string }[];
+  /** Whether the state before is known, so it can come back. */
+  canReturn: boolean;
 };
 
 /** One change as `GET /api/graph/nodes/{id}/revisions` tells it. */
@@ -30,6 +32,7 @@ function changeOf(revision: Revision): NodeChange {
   return {
     number: revision.revision_number,
     when: revision.captured_at ?? "",
+    canReturn: revision.snapshot != null,
     who: (revision.author ?? "").replace(/^contributor:/, ""),
     fields: (revision.fields_changed ?? []).map((field) => {
       const name = field.replace(/^properties\./, "");

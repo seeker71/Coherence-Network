@@ -45,9 +45,10 @@ describe("what changed on a node", () => {
         number: 2,
         when: "2026-12-30T08:00:00Z",
         who: "maya-1",
+        canReturn: true,
         fields: [{ name: "tagline", before: "It flows" }, { name: "presences", before: "" }],
       },
-      { number: 1, when: "", who: "", fields: [{ name: "name", before: "Rivver" }] },
+      { number: 1, when: "", who: "", canReturn: true, fields: [{ name: "name", before: "Rivver" }] },
     ]);
 
     const list = html(createElement(ChangeList, { changes: changes!, onRestore: () => {} }), "de");
@@ -62,6 +63,12 @@ describe("what changed on a node", () => {
     upstream.mockResolvedValueOnce(Response.json([]));
     expect(await readHistory("x")).toEqual([]);
     expect(html(createElement(ChangeList, { changes: [], onRestore: () => {} }))).toContain("Nothing has changed");
+  });
+
+  it("says when the state before a change is not known", async () => {
+    vi.stubGlobal("fetch", upstream);
+    upstream.mockResolvedValue(Response.json({ items: [{ ...revisions[1], snapshot: null }] }));
+    expect(await readHistory("x")).toMatchObject([{ canReturn: false, fields: [{ name: "name", before: "" }] }]);
   });
 
   it("brings one state back", async () => {
