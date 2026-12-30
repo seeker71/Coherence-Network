@@ -593,8 +593,8 @@ PY
 cd "$COMPOSE_ROOT"
 
 # Sync the Dockerfile.api from the repo into the compose root. The api
-# image is built with the c-bootstrap fkwu at /app/form/fkwu so transmuted
-# endpoints (/api/utils/coherence_weight, ...) execute direct Form source on
+# image is built with the c-bootstrap fkwu at /app/form/fkwu so the grocery and
+# household recipes and the native-api service execute direct Form source on
 # the sole production kernel. The build context for
 # the api service stays the repo dir; only the Dockerfile path is sourced
 # from the repo so the compose root can keep referencing it as
@@ -686,10 +686,10 @@ services_to_rebuild() {
       # repaired runtime and stdlib instead of leaving its workers behind.
       form/runtime/*|form/form/form-stdlib/*|form/form/native/*|form/observe/*|form/.gitlink-diff-unavailable)
         need_api=1; need_pulse=1 ;;
-      # scripts/ is mounted as content but also copied into the api image
-      # at build time for the substrate ingester. Rebuild api when they change.
-      scripts/*.py)    need_api=1 ;;
-      scripts/*.sh)    need_api=1 ;;
+      # The one script the api image carries: the recipe runner.
+      scripts/fkwu_run.sh)      need_api=1 ;;
+      # The two docs trees the web image reads its pages from.
+      docs/stewardship/*|docs/field/urs/*) need_web=1 ;;
       # Anything else (deploy/, docs/, README.md, .github/, etc.) does not
       # require a service rebuild. The static-only path handled docs above;
       # if we're here, at least one change wasn't static-only — but it still
@@ -905,116 +905,6 @@ for svc in ${REBUILD_SERVICES}; do
   fi
 done
 
-
-sync_field_docs() {
-  if [[ ! -d "$REPO_DIR/docs/field" ]]; then
-    log "field docs: no docs/field directory found (skipped)"
-    return 0
-  fi
-
-  if ! wait_for_compose_service_running api 180; then
-    log "FATAL field docs: api container did not reach running before docs sync"
-    return 1
-  fi
-
-  # The api container may still be settling right after a force-recreate (exec races the fresh
-  # container and its exit code would fail a deploy whose site is already up — seen on f51a968).
-  # Retry briefly; fail honestly only if the sync truly cannot land.
-  local target_parent attempt ok
-  for target_parent in /app/docs /app/api/docs; do
-    log "field docs: syncing docs/field to api:${target_parent}/field"
-    ok=0
-    for attempt in 1 2 3; do
-      if docker compose exec -T api sh -lc "mkdir -p '${target_parent}' && rm -rf '${target_parent}/field'" \
-           2>&1 | tee -a "$LOG_FILE" \
-         && docker compose cp "$REPO_DIR/docs/field" "api:${target_parent}/field" \
-           2>&1 | tee -a "$LOG_FILE"; then
-        ok=1
-        break
-      fi
-      log "field docs: attempt ${attempt} failed (container may still be settling); retrying in 5s"
-      sleep 5
-    done
-    if [[ "$ok" != 1 ]]; then
-      log "FATAL field docs: sync to ${target_parent} failed after 3 attempts"
-      return 1
-    fi
-  done
-}
-
-sync_field_docs
-
-# Content resources for the compatibility readers. Retrieval projections are
-# explicit changed-source work owned by source_maintenance.bml, not release gates.
-# Runs AFTER wait_for_running api so the DB connection is stable.
-sync_substrate_content() {
-  log "substrate: syncing content + scripts into api container"
-  docker compose exec -T api sh -lc 'rm -rf /app/specs /app/ideas /app/scripts /app/docs/vision-kb /app/docs/presences /app/docs/lineage' \
-    2>&1 | tee -a "$LOG_FILE" || true
-  docker compose cp "$REPO_DIR/scripts" api:/app/scripts 2>&1 | tee -a "$LOG_FILE"
-  docker compose cp "$REPO_DIR/specs" api:/app/specs 2>&1 | tee -a "$LOG_FILE"
-  docker compose cp "$REPO_DIR/ideas" api:/app/ideas 2>&1 | tee -a "$LOG_FILE"
-  if [[ -d "$REPO_DIR/docs/vision-kb" ]]; then
-    docker compose cp "$REPO_DIR/docs/vision-kb" api:/app/docs/vision-kb 2>&1 | tee -a "$LOG_FILE"
-  fi
-  if [[ -d "$REPO_DIR/docs/presences" ]]; then
-    docker compose cp "$REPO_DIR/docs/presences" api:/app/docs/presences 2>&1 | tee -a "$LOG_FILE"
-  fi
-  if [[ -d "$REPO_DIR/docs/lineage" ]]; then
-    docker compose cp "$REPO_DIR/docs/lineage" api:/app/docs/lineage 2>&1 | tee -a "$LOG_FILE"
-  fi
-  if [[ -d "$REPO_DIR/docs/breath" ]]; then
-    docker compose cp "$REPO_DIR/docs/breath" api:/app/docs/breath 2>&1 | tee -a "$LOG_FILE"
-  fi
-  # Single-file evidence the registry-submissions endpoint reads at import
-  # time. Without this copy /app/docs/registry-submissions.json is missing
-  # and the endpoint returns items:[] (core_requirement_met:false) even
-  # though the file is healthy at the repo root.
-  if [[ -f "$REPO_DIR/docs/registry-submissions.json" ]]; then
-    docker compose exec -T api sh -lc 'mkdir -p /app/docs' \
-      2>&1 | tee -a "$LOG_FILE" || true
-    docker compose cp "$REPO_DIR/docs/registry-submissions.json" \
-      api:/app/docs/registry-submissions.json 2>&1 | tee -a "$LOG_FILE"
-  fi
-
-  # Registry submission assets the validator checks per-item. The body
-  # already carries glama.json, server.json, smithery.yaml, pulsemcp.json,
-  # the MCP package README, SKILL.md, .cursor/, the root README,
-  # and docs/shared/ecosystem-table.md at the repo root. Inside the api
-  # container these surfaces live under /app/, where the validator
-  # resolves repo-root via parents[2]. Sync them so the live endpoint
-  # sees the same readiness the local validator sees.
-  docker compose exec -T api sh -lc 'rm -rf /app/mcp-server /app/skills /app/.cursor/skills /app/docs/shared' \
-    2>&1 | tee -a "$LOG_FILE" || true
-  if [[ -d "$REPO_DIR/mcp-server" ]]; then
-    docker compose cp "$REPO_DIR/mcp-server" api:/app/mcp-server 2>&1 | tee -a "$LOG_FILE"
-  fi
-  if [[ -d "$REPO_DIR/skills" ]]; then
-    docker compose cp "$REPO_DIR/skills" api:/app/skills 2>&1 | tee -a "$LOG_FILE"
-  fi
-  if [[ -d "$REPO_DIR/.cursor" ]]; then
-    docker compose cp "$REPO_DIR/.cursor" api:/app 2>&1 | tee -a "$LOG_FILE"
-  fi
-  if [[ -d "$REPO_DIR/docs/shared" ]]; then
-    docker compose cp "$REPO_DIR/docs/shared" api:/app/docs/shared 2>&1 | tee -a "$LOG_FILE"
-  fi
-  if [[ -f "$REPO_DIR/README.md" ]]; then
-    docker compose cp "$REPO_DIR/README.md" api:/app/README.md 2>&1 | tee -a "$LOG_FILE"
-  fi
-  # The registry inventory references the MCP entry point at its repo-
-  # relative path (api/mcp_server.py). Inside the container the file
-  # lives at /app/mcp_server.py because the api directory is the
-  # container root. Mirror it under /app/api/ so the validator's
-  # source_paths check resolves the same in both layouts.
-  if [[ -f "$REPO_DIR/api/mcp_server.py" ]]; then
-    docker compose exec -T api sh -lc 'mkdir -p /app/api' \
-      2>&1 | tee -a "$LOG_FILE" || true
-    docker compose cp "$REPO_DIR/api/mcp_server.py" api:/app/api/mcp_server.py \
-      2>&1 | tee -a "$LOG_FILE"
-  fi
-}
-
-
 # Wait for both containers to reach the "running" state in docker compose.
 # The deeper health check is left to the workflow's Verify Public Deployment
 # step, which curls the real public domain through the full request path
@@ -1048,8 +938,6 @@ fi
 
 retire_sibling_kernel_routers || exit 1
 verify_api_public_host_route || exit 1
-
-sync_substrate_content
 
 # Post-deploy assertion: the api container's /api/health must now report
 # TARGET_SHA. If it doesn't, the deploy is silently stuck — either the

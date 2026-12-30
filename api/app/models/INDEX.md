@@ -4,40 +4,8 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 33
+**Total files**: 1
 
 | File | Purpose |
 |---|---|
-| [activity.py](activity.py) | Activity event models for workspace activity feeds. |
-| [agent.py](agent.py) | Agent orchestration models. |
-| [asset.py](asset.py) | _no top-of-file purpose_ |
-| [audit_ledger.py](audit_ledger.py) | Pydantic models for the Transparent Audit Ledger -- spec 123. |
-| [automation_usage.py](automation_usage.py) | Models for provider automation usage, capacity, and alerts. |
-| [belief.py](belief.py) | Belief system models — per-contributor worldview, interests, and concept preferences. |
-| [cc_economics.py](cc_economics.py) | Pydantic models for CC Economics and Value Coherence (spec cc-economics-and-value-coherence). |
-| [coherence_credit.py](coherence_credit.py) | Coherence Credit (CC) — internal unit of account for the Coherence Network. |
-| [contribution.py](contribution.py) | _no top-of-file purpose_ |
-| [contributor.py](contributor.py) | _no top-of-file purpose_ |
-| [error.py](error.py) | _no top-of-file purpose_ |
-| [evidence.py](evidence.py) | Evidence models — implementation evidence for assets, per story-protocol-integration R9. |
-| [federation.py](federation.py) | Federation models for cross-instance data exchange. |
-| [friction.py](friction.py) | Friction event and report models. |
-| [geolocation.py](geolocation.py) | Geolocation models — city-level privacy-first contributor location sharing. |
-| [github_contributor.py](github_contributor.py) | GitHub Contributor model — spec 029. |
-| [github_organization.py](github_organization.py) | GitHub Organization model — spec 029. |
-| [governance.py](governance.py) | Governance and review models for change requests and voting. |
 | [graph.py](graph.py) | Universal Node + Edge data model. |
-| [idea.py](idea.py) | Idea portfolio models for federated prioritization. |
-| [identity_fields.py](identity_fields.py) | Request field types shared by the identity and key routes. |
-| [lens_translation.py](lens_translation.py) | Pydantic models for worldview lens registry and translations (spec-181). |
-| [meta.py](meta.py) | Models for metadata self-discovery - endpoint, module, and type concept nodes. |
-| [pagination.py](pagination.py) | _no top-of-file purpose_ |
-| [portfolio.py](portfolio.py) | Portfolio Pydantic models — contributor personal view (spec 174). |
-| [project.py](project.py) | Project models for graph/store — spec 008, 019. |
-| [renderer.py](renderer.py) | Renderer and render-event models for the asset-renderer-plugin spec. |
-| [runtime.py](runtime.py) | Runtime telemetry models for endpoint-level tracking. |
-| [settlement.py](settlement.py) | Settlement models — daily batch settlement per story-protocol-integration R8. |
-| [spec_registry.py](spec_registry.py) | Spec registry models for contributor-authored specs. |
-| [value_lineage.py](value_lineage.py) | Models for idea->spec->implementation->usage->payout lineage. |
-| [workspace.py](workspace.py) | Workspace / tenant primitive. |
-| [workspace_project.py](workspace_project.py) | Workspace Project models — grouping primitive for ideas within a workspace. |

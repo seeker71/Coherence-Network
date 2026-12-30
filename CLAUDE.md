@@ -88,8 +88,6 @@ Ask the body before a rented mind:
   carries the fkwu Metal lane (today: the Mac), `model_server_calls 0`; on any
   other host, continue down this order.
 - `fsh-main.fk` and shell grammar for native scripted search and orchestration.
-- `scripts/coh_substrate.py form` only while the public lattice bridge remains
-  outside the native application host.
 
 A grounded, sufficient native answer stops the search. A miss or bounded
 failure opens the rented reasoning lane. Report the path honestly with `path`,
@@ -143,7 +141,7 @@ Validation follows the changed claim:
 - Retired bootstrap comparisons and routine broad kernel validation rest; the
   changed claim earns its own observation.
 - A pull request that touches `api/`, the `form` gitlink or the image recipe
-  carries the API suite in CI (`cd api && pytest -q --ignore=tests/holdout`);
+  carries the API suite in CI (`cd api && pytest -q`);
   routes the native host owns are proven by the native observations instead.
 
 Issues are work. Preserve the exact failure and repair its cause. An error keeps

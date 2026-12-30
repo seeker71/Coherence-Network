@@ -4,7 +4,6 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORKFLOW="$ROOT_DIR/.github/workflows/hostinger-auto-deploy.yml"
 DEPLOY_SCRIPT="$ROOT_DIR/deploy/hostinger/auto-deploy.sh"
-SUBSTRATE_HOOK="$ROOT_DIR/scripts/substrate_post_merge_hook.sh"
 DOCKERFILE="$ROOT_DIR/Dockerfile.api"
 WORKTREE_QUICKSTART="$ROOT_DIR/docs/WORKTREE-QUICKSTART.md"
 PROMPT_GATE="$ROOT_DIR/scripts/prompt_entry_gate.sh"
@@ -258,10 +257,7 @@ SUPER_V3="$(git -C "$SUPER_REPO" rev-parse HEAD)"
 [[ "$(services_to_rebuild "$SUPER_V2" "$SUPER_V3")" == "web" ]] \
   || fail "a root Dockerfile.web change does not route to a web rebuild"
 
-unset -f changed_paths_between
-eval "$(extract_shell_function sync_pinned_submodules "$SUBSTRATE_HOOK")"
-eval "$(extract_shell_function changed_paths_between "$SUBSTRATE_HOOK")"
-eval "$(extract_shell_function changed_path_routes "$SUBSTRATE_HOOK")"
+eval "$(extract_shell_function sync_pinned_submodules "$DEPLOY_SCRIPT")"
 
 # The first migration can leave ignored build outputs in the formerly tracked
 # form/ directory. Preserve those local artifacts, then initialize the gitlink.
@@ -298,41 +294,29 @@ preserved_cache="$(find "$TRANSITION_REPO/.cache" -path '*/form-pre-submodule-*/
 [[ -n "$preserved_cache" && -f "$preserved_cache" ]] \
   || fail "tracked-tree transition did not preserve ignored form artifacts"
 
-# A post-merge hook sees the new superproject pin while the submodule checkout
-# still points at the old commit. The hook itself must close that gap before it
-# reads or ingests Form tissue.
+# The deploy sees the new superproject pin while the submodule checkout still
+# points at the old commit. It must close that gap before it builds.
 git -C "$SUPER_REPO/form" checkout -q "$KERNEL_V1"
 mkdir -p "$SUPER_REPO/scripts"
 cp "$ROOT_DIR/scripts/prepare_form_submodule.py" "$SUPER_REPO/scripts/"
 [[ "$(git -C "$SUPER_REPO/form" rev-parse HEAD)" == "$KERNEL_V1" ]] \
-  || fail "stale post-merge fixture did not start at the old kernel pin"
+  || fail "stale checkout fixture did not start at the old kernel pin"
 (cd "$SUPER_REPO" && GIT_ALLOW_PROTOCOL=file sync_pinned_submodules)
 [[ "$(git -C "$SUPER_REPO/form" rev-parse HEAD)" == "$KERNEL_V2" ]] \
-  || fail "post-merge hook did not hydrate the new pinned kernel before ingest"
+  || fail "deploy did not hydrate the new pinned kernel before the build"
 printf '%s\n' 'tracked dirt' >>"$SUPER_REPO/form/form/form-stdlib/kernel-band.fk"
-if (cd "$SUPER_REPO" && GIT_ALLOW_PROTOCOL=file sync_pinned_submodules); then
-  fail "post-merge hook accepts tracked changes inside the form checkout"
-fi
-git -C "$SUPER_REPO/form" restore form/form-stdlib/kernel-band.fk
+(cd "$SUPER_REPO" && GIT_ALLOW_PROTOCOL=file sync_pinned_submodules)
+git -C "$SUPER_REPO/form" diff --quiet \
+  || fail "deploy keeps tracked changes inside the form checkout"
 printf '%s\n' 'new unreviewed kernel source' >"$SUPER_REPO/form/form/form-stdlib/unreviewed-band.fk"
 if (cd "$SUPER_REPO" && GIT_ALLOW_PROTOCOL=file sync_pinned_submodules); then
-  fail "post-merge hook accepts untracked source inside the form checkout"
+  fail "deploy accepts untracked source inside the form checkout"
 fi
 rm "$SUPER_REPO/form/form/form-stdlib/unreviewed-band.fk"
 mkdir -p "$SUPER_REPO/form/.cache"
 printf '%s\n' 'disposable crash report' >"$SUPER_REPO/form/.cache/crash.json"
 (cd "$SUPER_REPO" && GIT_ALLOW_PROTOCOL=file sync_pinned_submodules) \
-  || fail "post-merge hook rejects allowlisted form cache output"
-hook_paths="$(cd "$SUPER_REPO" && changed_paths_between "$SUPER_V1" "$SUPER_V2")"
-hook_routes="$(changed_path_routes "$hook_paths")"
-grep -Fxq blueprint <<<"$hook_routes" \
-  || fail "Blueprint projection does not recognize an internal registry change"
-if grep -Fxq training <<<"$hook_routes"; then
-  fail "consumer hook tries to capture coherence-kernel commits from a superproject range"
-fi
-grep -Fxq rag <<<"$hook_routes" \
-  || fail "RAG healing does not recognize an internal Form recipe change"
-
+  || fail "deploy rejects allowlisted form cache output"
 # Simulate a shallow submodule that has the new pin but not the old one. The
 # helper must conservatively enumerate the full new snapshot, not lose routing.
 rm -rf "$SUPER_REPO/form" "$SUPER_REPO/.git/modules/form"
@@ -343,14 +327,6 @@ fi
 fallback_paths="$(cd "$SUPER_REPO" && changed_paths_between "$SUPER_V1" "$SUPER_V2")"
 grep -Fxq 'form/form/form-stdlib/kernel-band.fk' <<<"$fallback_paths" \
   || fail "missing old gitlink commit does not fall back to the full new snapshot"
-fallback_routes="$(changed_path_routes "$fallback_paths")"
-grep -Fxq blueprint <<<"$fallback_routes" \
-  || fail "full-snapshot fallback does not preserve Blueprint routing"
-if grep -Fxq training <<<"$fallback_routes"; then
-  fail "full-snapshot fallback routes coherence-kernel sources through superproject training"
-fi
-grep -Fxq rag <<<"$fallback_routes" \
-  || fail "full-snapshot fallback does not preserve RAG routing"
 
 cleanup_routing_fixture
 trap - EXIT

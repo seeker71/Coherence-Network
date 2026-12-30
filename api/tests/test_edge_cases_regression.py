@@ -1,47 +1,19 @@
-"""Edge-case and regression tests that catch tricky bugs flow tests miss.
-
-Covers: concurrency, schema init, pipeline edge cases, security boundaries,
-release/PR gates, task ownership, audit integrity, API error handling, and
-data integrity.
-"""
+"""Edge cases of the service's middleware and of the repository's release and PR gates."""
 
 from __future__ import annotations
 
-import importlib
 import importlib.util
 import json
 import subprocess
 import sys
 import tomllib
 from pathlib import Path
-from typing import Any
 from uuid import uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy.exc import OperationalError
 
 from app.main import app
-from app.services import pipeline_advance_service as pas
-
-AUTH_HEADERS = {"X-API-Key": "dev-key"}
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# Helpers
-# ═══════════════════════════════════════════════════════════════════════════════
-
-
-def _unique_idea_payload(suffix: str = "") -> dict:
-    uid = uuid4().hex[:12]
-    return {
-        "id": f"regr-{uid}{suffix}",
-        "name": f"Regression {uid}",
-        "description": f"Edge case regression test idea {uid}.",
-        "potential_value": 10.0,
-        "estimated_cost": 5.0,
-        "confidence": 0.5,
-    }
 
 
 def _load_script_module(name: str):
@@ -53,315 +25,6 @@ def _load_script_module(name: str):
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     return module
-
-
-# Pipeline helpers (from test_flow_pipeline.py pattern)
-
-def _task(
-    *,
-    id: str = "t-regr-001",
-    task_type: str = "code-review",
-    status: str = "completed",
-    output: str = "CODE_REVIEW_PASSED: all good",
-    idea_id: str = "idea-regr",
-    retry_count: int = 0,
-    extra_context: dict[str, Any] | None = None,
-) -> dict[str, Any]:
-    ctx: dict[str, Any] = {"idea_id": idea_id, "retry_count": retry_count}
-    if extra_context:
-        ctx.update(extra_context)
-    return {
-        "id": id,
-        "task_type": task_type,
-        "status": status,
-        "output": output,
-        "direction": f"Direction for {task_type}",
-        "model": "claude-test",
-        "context": ctx,
-    }
-
-
-def _stub_no_existing_tasks(monkeypatch: pytest.MonkeyPatch) -> None:
-    from app.services import agent_service as _as
-    monkeypatch.setattr(_as, "list_tasks", lambda **_k: ([], 0, 0))
-    monkeypatch.setattr(pas, "_find_spec_file", lambda *_: "specs/test-regr.md")
-
-
-def _stub_create_task(monkeypatch: pytest.MonkeyPatch) -> list[dict]:
-    created: list[dict] = []
-
-    def _create(payload: Any) -> dict[str, Any]:
-        d = {
-            "id": f"created-{uuid4().hex[:8]}",
-            "task_type": payload.task_type.value if hasattr(payload.task_type, "value") else str(payload.task_type),
-            "direction": payload.direction,
-            "context": payload.context or {},
-            "status": "pending",
-        }
-        created.append(d)
-        return d
-
-    from app.services import agent_service as _as
-    monkeypatch.setattr(_as, "create_task", _create)
-    return created
-
-
-def _stub_idea_service(monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
-    updates: dict[str, str] = {}
-
-    def _update(idea_id: str, **kwargs: Any) -> None:
-        updates[idea_id] = kwargs.get("manifestation_status", "")
-
-    from app.services import idea_service as _is
-    monkeypatch.setattr(_is, "update_idea", _update)
-    return updates
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# 1. Concurrency & Race Conditions (4 tests)
-# ═══════════════════════════════════════════════════════════════════════════════
-
-
-@pytest.mark.asyncio
-async def test_concurrent_idea_writes_no_data_loss() -> None:
-    """5 threads each create a unique idea via POST /api/ideas simultaneously.
-    Every request must return 201 or 409 (never 500). All unique IDs that got
-    201 must be retrievable."""
-    results: list[tuple[str, int]] = []
-
-    async def _create_one(client: AsyncClient, suffix: str) -> None:
-        payload = _unique_idea_payload(suffix)
-        r = await client.post("/api/ideas", json=payload)
-        results.append((payload["id"], r.status_code))
-
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        import asyncio
-        await asyncio.gather(*[_create_one(client, f"-t{i}") for i in range(5)])
-
-        for idea_id, code in results:
-            assert code in (201, 409), f"idea {idea_id} returned {code}"
-
-        created_ids = [iid for iid, code in results if code == 201]
-        for iid in created_ids:
-            r = await client.get(f"/api/ideas/{iid}")
-            assert r.status_code == 200, f"GET {iid} failed: {r.text}"
-
-
-@pytest.mark.asyncio
-async def test_concurrent_idea_updates() -> None:
-    """5 concurrent PATCHes of the same idea with different confidence values.
-    All must return 200. Final value must be a valid float 0.0-1.0."""
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        payload = _unique_idea_payload("-cupd")
-        r = await client.post("/api/ideas", json=payload)
-        assert r.status_code == 201, r.text
-        idea_id = payload["id"]
-
-        import asyncio
-
-        async def _patch(conf: float) -> int:
-            rr = await client.patch(
-                f"/api/ideas/{idea_id}",
-                json={"confidence": conf},
-                headers=AUTH_HEADERS,
-            )
-            return rr.status_code
-
-        codes = await asyncio.gather(*[_patch(0.1 * (i + 1)) for i in range(5)])
-        for c in codes:
-            assert c == 200, f"PATCH returned {c}"
-
-        r = await client.get(f"/api/ideas/{idea_id}")
-        assert r.status_code == 200
-        conf = r.json()["confidence"]
-        assert 0.0 <= conf <= 1.0
-
-
-@pytest.mark.asyncio
-async def test_read_write_race() -> None:
-    """4 readers + 4 writers running simultaneously. All responses must have
-    valid status codes (200, 201, 409 -- never 500)."""
-    import asyncio
-
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        codes: list[int] = []
-
-        async def _reader() -> None:
-            r = await client.get("/api/ideas")
-            codes.append(r.status_code)
-
-        async def _writer(i: int) -> None:
-            r = await client.post("/api/ideas", json=_unique_idea_payload(f"-rw{i}"))
-            codes.append(r.status_code)
-
-        await asyncio.gather(
-            *[_reader() for _ in range(4)],
-            *[_writer(i) for i in range(4)],
-        )
-        for c in codes:
-            assert c in (200, 201, 409), f"Unexpected status code: {c}"
-
-
-@pytest.mark.asyncio
-async def test_concurrent_task_claims() -> None:
-    """Create one task, 5 workers try to claim it simultaneously.
-    At most one gets 200/accepted, the rest get 409 (or 200 for idempotent re-claim).
-    None should get 500."""
-    import asyncio
-
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        # Create a task
-        task_r = await client.post("/api/agent/tasks", json={
-            "direction": "Regression test task for concurrent claims.",
-            "task_type": "impl",
-        })
-        assert task_r.status_code == 201, task_r.text
-        task_id = task_r.json()["id"]
-
-        async def _claim(worker_id: str) -> int:
-            rr = await client.patch(
-                f"/api/agent/tasks/{task_id}",
-                json={"status": "running", "worker_id": worker_id},
-            )
-            return rr.status_code
-
-        codes = await asyncio.gather(*[_claim(f"worker-{i}") for i in range(5)])
-        for c in codes:
-            assert c in (200, 409), f"Unexpected claim status: {c}"
-
-        # At least one must succeed
-        assert any(c == 200 for c in codes), "No worker successfully claimed the task"
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# 2. Schema & Startup (2 tests)
-# ═══════════════════════════════════════════════════════════════════════════════
-
-
-def test_schema_init_race(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Monkeypatch unified_db to simulate 'table already exists' OperationalError.
-    ensure_schema should not crash."""
-    module = importlib.import_module("app.services.unified_db")
-    calls = {"create_all": 0}
-    sentinel_engine = object()
-
-    monkeypatch.setattr(module, "_SCHEMA_INITIALIZED", {})
-    monkeypatch.setattr(module, "database_url", lambda: "sqlite+pysqlite:////tmp/regr-schema-race.db")
-    monkeypatch.setattr(module, "engine", lambda: sentinel_engine)
-
-    def _fake_create_all(*, bind, checkfirst):
-        assert bind is sentinel_engine
-        assert checkfirst is True
-        calls["create_all"] += 1
-        raise OperationalError(
-            "CREATE TABLE graph_nodes (...)", (), Exception("table already exists")
-        )
-
-    monkeypatch.setattr(module.Base.metadata, "create_all", _fake_create_all)
-
-    # Must not raise
-    module.ensure_schema()
-
-    assert calls["create_all"] == 1
-    assert module._SCHEMA_INITIALIZED["sqlite+pysqlite:////tmp/regr-schema-race.db"] is True
-
-
-@pytest.mark.asyncio
-async def test_health_after_schema_init() -> None:
-    """GET /api/health returns 200 with schema_ok field."""
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        r = await client.get("/api/health")
-        assert r.status_code == 200, r.text
-        data = r.json()
-        assert "schema_ok" in data
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# 3. Pipeline Edge Cases (4 tests)
-# ═══════════════════════════════════════════════════════════════════════════════
-
-
-def test_verify_failed_creates_hotfix_not_forward_advance(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """VERIFY_FAILED in output creates a hotfix task but does NOT advance
-    the pipeline forward (returns None from maybe_advance)."""
-    _stub_no_existing_tasks(monkeypatch)
-    created = _stub_create_task(monkeypatch)
-    _stub_idea_service(monkeypatch)
-
-    task = _task(
-        task_type="verify-production",
-        status="completed",
-        output="VERIFY_FAILED: /api/health returned 500 instead of 200.",
-        idea_id="idea-regr-verify-fail",
-    )
-    result = pas.maybe_advance(task)
-
-    # maybe_advance returns None (no forward advance)
-    assert result is None
-
-    # A hotfix task should be created
-    hotfix_tasks = [t for t in created if t.get("context", {}).get("hotfix") is True]
-    assert len(hotfix_tasks) >= 1, "No hotfix task was created"
-    hotfix = hotfix_tasks[0]
-    assert hotfix["task_type"] == "impl"
-    assert hotfix["context"]["priority"] == "urgent"
-
-    # No forward-advance tasks (no reflect or anything else)
-    non_hotfix = [t for t in created if not t.get("context", {}).get("hotfix")]
-    assert non_hotfix == [], f"Unexpected non-hotfix tasks created: {non_hotfix}"
-
-
-def test_pipeline_exception_swallowed(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Monkeypatch agent_service.create_task to raise RuntimeError during
-    pipeline advancement. The maybe_advance call itself should not propagate
-    the exception -- it returns None gracefully."""
-    _stub_no_existing_tasks(monkeypatch)
-
-    from app.services import agent_service as _as
-    monkeypatch.setattr(
-        _as, "create_task",
-        lambda _payload: (_ for _ in ()).throw(RuntimeError("boom")),
-    )
-
-    task = _task(
-        task_type="code-review",
-        status="completed",
-        output="CODE_REVIEW_PASSED: LGTM.",
-    )
-    # Should not propagate the exception
-    result = pas.maybe_advance(task)
-    assert result is None
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# 4. Security Boundaries (5 tests)
-# ═══════════════════════════════════════════════════════════════════════════════
-
-
-@pytest.mark.asyncio
-async def test_protected_endpoints_require_api_key() -> None:
-    """PATCH /api/ideas/{id}, POST /api/ideas/select, POST /api/ideas/{id}/advance
-    all return 401 without X-API-Key header."""
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        # Create an idea to test against
-        payload = _unique_idea_payload("-auth")
-        r = await client.post("/api/ideas", json=payload)
-        assert r.status_code == 201, r.text
-        idea_id = payload["id"]
-
-        # PATCH ideas/{id} — no key
-        r = await client.patch(f"/api/ideas/{idea_id}", json={"confidence": 0.9})
-        assert r.status_code == 401, f"Expected 401, got {r.status_code}: {r.text}"
-
-        # POST ideas/select — no key
-        r = await client.post("/api/ideas/select")
-        assert r.status_code == 401, f"Expected 401, got {r.status_code}: {r.text}"
-
-        # POST ideas/{id}/advance — no key
-        r = await client.post(f"/api/ideas/{idea_id}/advance")
-        assert r.status_code == 401, f"Expected 401, got {r.status_code}: {r.text}"
 
 
 @pytest.mark.asyncio
@@ -380,7 +43,7 @@ async def test_cors_not_wildcard() -> None:
     """OPTIONS request verify allow-methods is not wildcard '*'."""
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         r = await client.options(
-            "/api/health",
+            "/api/ping",
             headers={
                 "Origin": "http://localhost:3000",
                 "Access-Control-Request-Method": "GET",
@@ -391,33 +54,11 @@ async def test_cors_not_wildcard() -> None:
 
 
 @pytest.mark.asyncio
-async def test_views_ping_allows_attribution_headers_cors_preflight() -> None:
-    """Browser read pings need attribution headers allowed by CORS."""
-    requested_headers = (
-        "content-type,x-contributor-id,x-session-fingerprint,"
-        "x-referrer-contributor-id"
-    )
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        r = await client.options(
-            "/api/views/ping",
-            headers={
-                "Origin": "http://localhost:3000",
-                "Access-Control-Request-Method": "POST",
-                "Access-Control-Request-Headers": requested_headers,
-            },
-        )
-        assert r.status_code == 200, r.text
-        allow_headers = r.headers.get("access-control-allow-headers", "").lower()
-        for header in requested_headers.split(","):
-            assert header in allow_headers
-
-
-@pytest.mark.asyncio
 async def test_request_id_propagated() -> None:
     """Send X-Request-ID header, verify it is echoed back."""
     req_id = f"test-{uuid4().hex[:12]}"
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        r = await client.get("/api/health", headers={"X-Request-ID": req_id})
+        r = await client.get("/api/ping", headers={"X-Request-ID": req_id})
         assert r.status_code == 200
         assert r.headers.get("x-request-id") == req_id
 
@@ -426,16 +67,11 @@ async def test_request_id_propagated() -> None:
 async def test_error_response_rfc7807() -> None:
     """404 response includes type, title, status, detail fields (RFC 7807 structure)."""
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        r = await client.get(f"/api/ideas/nonexistent-{uuid4().hex[:8]}")
+        r = await client.get(f"/api/grocery/nonexistent-{uuid4().hex[:8]}")
         assert r.status_code == 404
         data = r.json()
         # FastAPI produces {"detail": "..."} — verify the key is present
         assert "detail" in data, f"Missing 'detail' in 404 response: {data}"
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# 5. Release & PR Gates (5 tests)
-# ═══════════════════════════════════════════════════════════════════════════════
 
 
 def test_local_environment_setup_handles_pre_thread_detached_head(tmp_path: Path) -> None:
@@ -819,268 +455,13 @@ def test_commit_evidence_gate(tmp_path: Path) -> None:
     )
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# 6. Task Ownership (3 tests)
-# ═══════════════════════════════════════════════════════════════════════════════
-
-
-@pytest.mark.asyncio
-async def test_claim_and_block_other_workers() -> None:
-    """worker-a claims task (200), worker-b tries (409), worker-a re-claims
-    idempotently (200)."""
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        task_r = await client.post("/api/agent/tasks", json={
-            "direction": "Ownership regression test.",
-            "task_type": "impl",
-        })
-        assert task_r.status_code == 201, task_r.text
-        task_id = task_r.json()["id"]
-
-        # worker-a claims
-        r_a = await client.patch(
-            f"/api/agent/tasks/{task_id}",
-            json={"status": "running", "worker_id": "manual:worker-a"},
-        )
-        assert r_a.status_code == 200, f"worker-a claim failed: {r_a.text}"
-
-        # worker-b tries -- expect 409
-        r_b = await client.patch(
-            f"/api/agent/tasks/{task_id}",
-            json={"status": "running", "worker_id": "manual:worker-b"},
-        )
-        assert r_b.status_code == 409, f"Expected 409 for worker-b, got {r_b.status_code}: {r_b.text}"
-
-        # worker-a re-claims idempotently -- expect 200
-        r_a2 = await client.patch(
-            f"/api/agent/tasks/{task_id}",
-            json={"status": "running", "worker_id": "manual:worker-a"},
-        )
-        assert r_a2.status_code == 200, f"worker-a idempotent re-claim failed: {r_a2.text}"
-
-
-@pytest.mark.asyncio
-async def test_completed_task_cannot_be_reclaimed() -> None:
-    """Complete a task, then try to claim -- rejected."""
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        task_r = await client.post("/api/agent/tasks", json={
-            "direction": "Complete then claim regression.",
-            "task_type": "spec",
-        })
-        assert task_r.status_code == 201, task_r.text
-        task_id = task_r.json()["id"]
-
-        # Claim and complete
-        await client.patch(
-            f"/api/agent/tasks/{task_id}",
-            json={"status": "running", "worker_id": "manual:worker-x"},
-        )
-        await client.patch(
-            f"/api/agent/tasks/{task_id}",
-            json={
-                "status": "completed",
-                "output": "A " * 60 + "spec completed with enough output.",
-            },
-        )
-
-        # Try to reclaim
-        r = await client.patch(
-            f"/api/agent/tasks/{task_id}",
-            json={"status": "running", "worker_id": "manual:worker-y"},
-        )
-        assert r.status_code in (409, 400), f"Expected rejection, got {r.status_code}: {r.text}"
-
-
-@pytest.mark.asyncio
-async def test_failed_task_can_be_retried() -> None:
-    """Fail a task, then patch back to pending or running."""
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        task_r = await client.post("/api/agent/tasks", json={
-            "direction": "Fail then retry regression.",
-            "task_type": "impl",
-        })
-        assert task_r.status_code == 201, task_r.text
-        task_id = task_r.json()["id"]
-
-        # Claim, then fail
-        await client.patch(
-            f"/api/agent/tasks/{task_id}",
-            json={"status": "running", "worker_id": "manual:worker-f"},
-        )
-        await client.patch(
-            f"/api/agent/tasks/{task_id}",
-            json={"status": "failed", "output": "Something went wrong."},
-        )
-
-        # Retry -- patch back to pending
-        r = await client.patch(
-            f"/api/agent/tasks/{task_id}",
-            json={"status": "pending"},
-        )
-        assert r.status_code == 200, f"Retry failed: {r.text}"
-        assert r.json()["status"] == "pending"
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# 7. Audit Integrity (2 tests)
-# ═══════════════════════════════════════════════════════════════════════════════
-
-
-def test_audit_chain_append_and_verify() -> None:
-    """Append entries to audit ledger, verify_chain returns verified=True."""
-    from app.models.audit_ledger import AuditEntryType, AuditEntryCreate
-    from app.services import audit_ledger_service, unified_db
-
-    unified_db.ensure_schema()
-
-    # Clear ledger
-    with unified_db.session() as session:
-        from app.services.audit_ledger_service import AuditEntryRecord, AuditSnapshotRecord
-        session.query(AuditEntryRecord).delete()
-        session.query(AuditSnapshotRecord).delete()
-        session.commit()
-
-    entry1 = audit_ledger_service.append_entry(
-        AuditEntryCreate(
-            entry_type=AuditEntryType.CC_MINTED,
-            sender_id="SYSTEM",
-            receiver_id="regr_user_1",
-            amount_cc=42.0,
-            reason="Regression test mint",
-        )
-    )
-    entry2 = audit_ledger_service.append_entry(
-        AuditEntryCreate(
-            entry_type=AuditEntryType.CC_TRANSFER,
-            sender_id="regr_user_1",
-            receiver_id="regr_user_2",
-            amount_cc=10.0,
-            reason="Regression transfer",
-        )
-    )
-    assert entry2.previous_hash == entry1.hash
-
-    res = audit_ledger_service.verify_chain()
-    assert res.verified is True
-    assert res.entries_checked == 2
-
-
-def test_audit_tamper_detection() -> None:
-    """Append, tamper with DB row, verify_chain returns verified=False."""
-    from app.models.audit_ledger import AuditEntryType, AuditEntryCreate
-    from app.services import audit_ledger_service, unified_db
-
-    unified_db.ensure_schema()
-
-    with unified_db.session() as session:
-        from app.services.audit_ledger_service import AuditEntryRecord, AuditSnapshotRecord
-        session.query(AuditEntryRecord).delete()
-        session.query(AuditSnapshotRecord).delete()
-        session.commit()
-
-    audit_ledger_service.append_entry(
-        AuditEntryCreate(
-            entry_type=AuditEntryType.CC_MINTED,
-            sender_id="SYSTEM",
-            receiver_id="regr_tamper_user",
-            amount_cc=100.0,
-            reason="Regression tamper test",
-        )
-    )
-
-    # Tamper directly in DB
-    with unified_db.session() as session:
-        from app.services.audit_ledger_service import AuditEntryRecord
-        record = session.query(AuditEntryRecord).first()
-        record.amount_cc = 999.0
-        session.commit()
-
-    res = audit_ledger_service.verify_chain()
-    assert res.verified is False
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# 8. API Error Handling (4 tests)
-# ═══════════════════════════════════════════════════════════════════════════════
-
-
 @pytest.mark.asyncio
 async def test_invalid_json_returns_422() -> None:
-    """POST /api/ideas with malformed JSON."""
+    """POST with malformed JSON."""
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         r = await client.post(
-            "/api/ideas",
+            "/api/household/members",
             content=b"this is not json {{{",
             headers={"Content-Type": "application/json"},
         )
         assert r.status_code == 422, f"Expected 422, got {r.status_code}: {r.text}"
-
-
-@pytest.mark.asyncio
-async def test_empty_patch_returns_400() -> None:
-    """PATCH /api/ideas/{id} with empty body (no fields) returns 400."""
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        payload = _unique_idea_payload("-emptypatch")
-        r = await client.post("/api/ideas", json=payload)
-        assert r.status_code == 201, r.text
-        idea_id = payload["id"]
-
-        r = await client.patch(
-            f"/api/ideas/{idea_id}",
-            json={},
-            headers=AUTH_HEADERS,
-        )
-        assert r.status_code == 400, f"Expected 400, got {r.status_code}: {r.text}"
-
-
-@pytest.mark.asyncio
-async def test_nonexistent_task_returns_404() -> None:
-    """GET /api/agent/tasks/nonexistent returns 404."""
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        r = await client.get(f"/api/agent/tasks/nonexistent-{uuid4().hex[:8]}")
-        assert r.status_code == 404, r.text
-
-
-@pytest.mark.asyncio
-async def test_delete_nonexistent_federation_node() -> None:
-    """DELETE /api/federation/nodes/nonexistent returns 404."""
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        r = await client.delete(f"/api/federation/nodes/nonexistent-{uuid4().hex[:8]}")
-        assert r.status_code == 404, r.text
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# 9. Data Integrity (2 tests)
-# ═══════════════════════════════════════════════════════════════════════════════
-
-
-@pytest.mark.asyncio
-async def test_idea_slug_rename_preserves_history() -> None:
-    """PATCH /api/ideas/{id}/slug, verify old slug in slug_history."""
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        payload = _unique_idea_payload("-slugtest")
-        r = await client.post("/api/ideas", json=payload)
-        assert r.status_code == 201, r.text
-        idea_id = payload["id"]
-
-        # Get current slug
-        r = await client.get(f"/api/ideas/{idea_id}")
-        assert r.status_code == 200
-        original_slug = r.json().get("slug", "")
-
-        # Rename slug
-        new_slug = f"renamed-{uuid4().hex[:8]}"
-        r = await client.patch(
-            f"/api/ideas/{idea_id}/slug",
-            json={"slug": new_slug},
-            headers=AUTH_HEADERS,
-        )
-        assert r.status_code == 200, r.text
-        data = r.json()
-        assert data["slug"] == new_slug
-
-        # Old slug should be in history
-        history = data.get("slug_history", [])
-        if original_slug:
-            assert original_slug in history, (
-                f"Old slug '{original_slug}' not in slug_history: {history}"
-            )

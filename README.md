@@ -258,7 +258,7 @@ Validation follows the changed claim and stays small.
 
 A pull request carries one standing proof: when it touches `api/`, the `form`
 gitlink, `Dockerfile.api` or `scripts/fkwu_run.sh`, the Test workflow runs the
-API suite (`cd api && pytest -q --ignore=tests/holdout`, ~400 tests, under a
+API suite (`cd api && pytest -q`, under a
 minute) on the PR, after building the kernel seed the suite runs recipes on;
 when it touches `web/`, the web build and test. Routes the native host owns
 (`api/config/native_api.json`) are not read by that suite — their proof is the
@@ -420,7 +420,7 @@ curl -s https://api.coherencycoin.com/api/contributions/record \
 git clone --recurse-submodules https://github.com/seeker71/Coherence-Network.git
 cd Coherence-Network
 pip install -e api/.[dev]
-python3 -m pytest api/tests/ -x -q    # 813+ tests
+python3 -m pytest api/tests/ -x -q
 ```
 
 The workflow is: **Spec → Test → Implement → CI → Review → Merge**. Specs live in `specs/`. Tests are written before implementation. Review is invited before merge when another set of eyes would improve care, clarity, or trust.

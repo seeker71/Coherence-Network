@@ -4,82 +4,9 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 75
+**Total files**: 2
 
 | File | Purpose |
 |---|---|
-| [activity.py](activity.py) | Activity feed routes — read-only workspace activity streams. |
-| [agent.py](agent.py) | Agent orchestration API routes. Composes the task, activity, question and usage routers. |
-| [agent_helpers.py](agent_helpers.py) | Shared helpers for agent router and sub-routers. No routes. |
-| [agent_question_routes.py](agent_question_routes.py) | Agent question routes — sub-agent questions with SSE answers. |
-| [agent_relationship.py](agent_relationship.py) | Agent relationship API — the runtime invocation surface. |
-| [agent_task_log_routes.py](agent_task_log_routes.py) | Agent task log route. |
-| [agent_tasks_routes.py](agent_tasks_routes.py) | Agent task CRUD and list routes. |
-| [agent_usage_routes.py](agent_usage_routes.py) | Agent usage, visibility, orchestration guidance, and integration routes. |
-| [assets.py](assets.py) | Assets router — backed by graph_nodes (type=asset). |
-| [auth_keys.py](auth_keys.py) | Per-contributor API key management. |
-| [automation_usage.py](automation_usage.py) | Automation provider usage and capacity endpoints. |
-| [beliefs.py](beliefs.py) | Beliefs router — per-contributor worldview, interests, and concept preferences. |
-| [coherence.py](coherence.py) | Coherence score endpoint — real-time computed coherence signal depth. |
-| [concepts.py](concepts.py) | Concepts router — CRUD for the ontology. All data lives in graph DB. |
-| [contributions.py](contributions.py) | Contributions router — backed by graph_nodes + graph_edges. |
-| [contributor_identity.py](contributor_identity.py) | Contributor Identity endpoints — link accounts, verify via OAuth/signature. |
-| [contributors.py](contributors.py) | Contributors router — backed by graph_nodes (type=contributor). |
-| [contributors_portfolio.py](contributors_portfolio.py) | Contributor Portfolio API routes (spec 174). |
-| [deployment_observer.py](deployment_observer.py) | GitHub-OIDC-authenticated public deployment observation endpoints. |
-| [edges.py](edges.py) | Dedicated edges router — /api/edges and /api/entities/{id}/edges. |
-| [entity_views.py](entity_views.py) | Generic entity-views router — one API for language views of any entity type. |
-| [evidence.py](evidence.py) | Evidence router — implementation evidence for asset CC-multiplier bonus. |
-| [federation.py](federation.py) | Federation API routes for cross-instance data exchange. |
-| [field_stories.py](field_stories.py) | Field story router — source-backed narrative and frequency artifacts. |
-| [friction.py](friction.py) | Friction ledger API routes. |
-| [gates.py](gates.py) | Release/public gate API routes for machine access. |
-| [gatherings.py](gatherings.py) | Gatherings router — a presence carries the events where it happens. |
-| [governance.py](governance.py) | Governance review and voting API routes. |
-| [graph.py](graph.py) | Graph router — generic CRUD for nodes and edges. |
 | [grocery.py](grocery.py) | Grocery — the shopping ledger for a Light Hub manager. |
-| [hati_mesh.py](hati_mesh.py) | Hati mesh sensing-organ presence routes. |
-| [health.py](health.py) | Health check endpoint (spec 001). |
 | [household.py](household.py) | Household — the resident-service nervous system for a Light Hub. |
-| [ideas.py](ideas.py) | Idea portfolio API routes. |
-| [inspired_by.py](inspired_by.py) | Inspired-by router — post a name, a subgraph appears. |
-| [interest.py](interest.py) | Interest registration API — privacy-first community gathering. |
-| [inventory.py](inventory.py) | Unified system inventory routes. |
-| [kernel_breath.py](kernel_breath.py) | Transmuted /api/utils entropy / breath-balance endpoints (bodies run as Form recipes). |
-| [kernel_nodeid.py](kernel_nodeid.py) | Transmuted /api/utils NodeID + coherence-weight endpoints (bodies run as Form recipes). |
-| [kernel_shared.py](kernel_shared.py) | Shared scaffolding for the transmuted kernel-served /api/utils endpoints. |
-| [lenses.py](lenses.py) | Worldview lens registry — spec-181. |
-| [live.py](live.py) | What changed: marks to compare, and a stream that tells when they change. |
-| [locales.py](locales.py) | Locales router — list supported languages and their coverage. |
-| [mcp_remote.py](mcp_remote.py) | No-auth remote MCP endpoint for connector clients. |
-| [meetings.py](meetings.py) | Meeting endpoint — the felt state of a viewer meeting an entity. |
-| [meta.py](meta.py) | Metadata self-discovery API routes. |
-| [models.py](models.py) | What the recorded model runs teach: GET /api/models/learning-dashboard. |
-| [news.py](news.py) | News feed, resonance matching, and source configuration API routes. |
-| [offerings.py](offerings.py) | Offerings — services and belongings woven into the network. |
-| [peers.py](peers.py) | Peers router — contributor discovery via resonance and proximity. |
-| [personal_feed.py](personal_feed.py) | Personal feed — your corner of the organism. |
-| [places.py](places.py) | Places router — where presences are rooted. |
-| [practice.py](practice.py) | The organism's daily practice, served as a first-class endpoint. |
-| [presence.py](presence.py) | Presence — soft heartbeat + read endpoints. |
-| [presence_resonance.py](presence_resonance.py) | Presence ↔ vision-concept resonance threads. |
-| [proposals.py](proposals.py) | Proposals — light governance via the meeting gesture. |
-| [provider_stats.py](provider_stats.py) | Provider measurement stats endpoint. |
-| [reactions.py](reactions.py) | Reactions router — emoji + comment on any entity. |
-| [render_events.py](render_events.py) | Render Events Router — log a render, attribute CC, aggregate analytics. |
-| [renderers.py](renderers.py) | Renderer Router — pluggable asset renderer registry. |
-| [resonance.py](resonance.py) | Resonance router — structural cross-domain concept attraction endpoints. |
-| [runtime.py](runtime.py) | Runtime telemetry API routes. |
-| [sensings.py](sensings.py) | Sensings — the organism's moments of noticing, stored in the living graph. |
-| [service_registry_router.py](service_registry_router.py) | Service registry introspection endpoints. |
-| [spec_registry.py](spec_registry.py) | Spec registry API routes. |
-| [substrate.py](substrate.py) | Coherence-substrate REST API. |
-| [task_activity_routes.py](task_activity_routes.py) | Task activity endpoints — live task visibility and SSE streaming. |
-| [translations.py](translations.py) | Translations router — POST submitted or generated translations for any entity. |
-| [utils.py](utils.py) | _no top-of-file purpose_ |
-| [value_lineage.py](value_lineage.py) | API routes for value lineage and payout attribution. |
-| [verification.py](verification.py) | Verification router — public endpoints for auditing CC flows. |
-| [views.py](views.py) | Views router — per-contributor view tracking and analytics. |
-| [vision.py](vision.py) | Vision content routes backed by graph records. |
-| [workspace_projects.py](workspace_projects.py) | Workspace Project routes — group ideas within a workspace. |
-| [workspaces.py](workspaces.py) | Workspace CRUD routes — the tenant primitive. |

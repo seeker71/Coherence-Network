@@ -35,7 +35,7 @@ class TestRecipeResolution:
     """Bare recipe names resolve against the application-owned Form home."""
 
     def test_app_recipe_resolves_from_api_owned_home(self):
-        name = "endpoint_reaction_resonance.fk"
+        name = "endpoint_request_progress.fk"
         resolved = resolve_recipe_path(name)
 
         assert resolved == app_recipes_dir() / name

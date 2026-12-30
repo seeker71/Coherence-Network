@@ -475,8 +475,7 @@ TOOLS: list[Tool] = [
         name="coherence_canonical_families",
         description=(
             "List every interned cross-modal canonical recipe shape with its "
-            "family members. Returns the seven canonical shapes from "
-            "scripts/intern_modality_blueprints.py "
+            "family members. Returns the seven canonical shapes "
             "(R_ObserverConditionedActualization, R_Recovery, R_SustainedTension, "
             "R_ResolutionToSilence, R_MeetThenShift, R_SkipTheIntermediate, "
             "R_ReturnFromEdge), each with the per-modality cells sharing its "

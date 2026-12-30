@@ -96,17 +96,9 @@ The VPS's former five-minute redeploy cron is retired too. The Form/BML
 and removes only the recurring deploy entry. Other schedules stay with their
 owners.
 
-Retrieval/index maintenance follows changed sources. The former post-rollout
-Python bootstrap and text-format grounding gate have retired: they duplicated
-the content migration and asserted the released host CLI's output contract.
-Keep retrieval findings as native Form work with their source and owner.
-`api/app/form_recipes/source_maintenance.bml` accepts explicit changed source
-coordinates. Each child owns a separate input file; a Docker child cannot consume
-the remaining paths of an inherited shell loop. The existing Python ARTIFACT/DB
-projection and RAG coordinator remain named retiring migration doors, not release
-requirements. BML owns the maintenance sequence and care; embedding runs on fkwu.
-The former automatic shell ingest/heal release stage is retired. A stale binding
-earns repair at its source, without relabeling a completed application rollout.
+The API image carries the groceries and household service (`/api/grocery/*`,
+`/api/household/*`, `/api/ping`) and the native API recipes, nothing else. A
+release copies no content into the running container.
 
 Public deployment completes with the serving revision and API/web route
 observation. Independent reproducibility and authenticated witness work remain
@@ -192,26 +184,6 @@ rendering. The ending boundary waits out in-flight publication and re-enters a
 crossed version before a response can leave. Observe independent health/document
 progress beside a long archive read when this dispatch or ownership changes.
 
-Ordinary runtime telemetry invalidates its own event view, not provider facts.
-The retired cross-service flush took the provider-refresh lock on the API event
-loop, stalled `/api/ping`, and caused Docker/Traefik to withdraw the API route.
-Provider collection keeps its own refresh and invalidation. Follow a new latency
-finding with `pulse/trace.bml`: one native parallel HTTP wave retains private
-bodies/headers and reports total and serving runtime time separately. The curl
-trace is retired; unexposed DNS/connect/first-byte timestamps are not inferred.
-The retiring HTTP membrane gives synchronous readiness, contention, idea reads
-and vitality calls to its existing synchronous dispatch rather than claiming the
-event loop. No extra pool or second implementation sits beside Form. Native
-`runtime_read_care.bml` declares the worker-history source/time access path and
-builds its PostgreSQL index online; a fresh store or changed read shape gives
-that schema care work, not a recurring full-table scan on every release.
-Anonymous meeting summaries follow the same shape: `anonymous_trace_query.bml`
-owns the ordered, source-point-bound read; the existing Form/SQL membrane only
-passes bound values and rows. The matching native schema blueprint indexes the
-source expression and update order. This retains full same-browser history and
-the global view without loading every event for each meeting write. The source
-carrier enters fkwu normally so its native grammar discovery carries BML; the
-obsolete raw-reader forcing flag has retired.
 Keep the image's native source home coherent: `/app/form/form/form-stdlib`,
 `/app/form/control` and `/app/form/runtime` retain the pinned checkout layout.
 The image owns these resources; the transitional live-copy repair is retired.

@@ -11,9 +11,8 @@ Covers the spec's named requirements where they live in pure code:
 """
 from __future__ import annotations
 
-import time
 
-from app.services import release_gate_service as rgs
+from scripts import release_gate_service as rgs
 
 
 # ---------------------------------------------------------------------------

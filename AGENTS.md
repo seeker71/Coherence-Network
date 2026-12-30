@@ -204,8 +204,8 @@ python3 scripts/worktree_pr_guard.py --mode all --branch "$(git rev-parse --abbr
 # Spec quality gate (run when changing specs)
 python3 scripts/validate_spec_quality.py --base origin/main --head HEAD
 
-# Tests — the same suite a pull request runs in CI (api/, form, Dockerfile.api, scripts/fkwu_run.sh); holdout stays out
-cd api && pytest -q --ignore=tests/holdout
+# Tests — the same suite a pull request runs in CI (api/, form, Dockerfile.api, scripts/fkwu_run.sh)
+cd api && pytest -q
 ```
 
 ## Full Pipeline for Codex Work
@@ -228,7 +228,6 @@ Pattern: `~/.coherence-network/config.json` → `api/config/api.json` → sensib
 
 ### Other Conventions
 
-- **Holdout tests** — `api/tests/holdout/` stay out of agent context and of the PR suite; run them by hand when a change asks
 - **Spec cross-links** — specs have "See also" sections
 - **Ruff** — `ruff check .` in api/; per-file ignores in pyproject.toml
 
@@ -297,6 +296,6 @@ curl -X PATCH http://localhost:8000/api/agent/tasks/{task_id} \
 - `ruff` is not listed in `pyproject.toml` dev dependencies and `make lint` needs it in the API venv.
 - `cd web && npm run lint` runs ESLint 9 directly over `web/eslint.config.mjs` (Next 16 ships no `next lint`); it runs without a prompt and reads the web as it is: 0 errors and 60 warnings on 2026-11-06 under the contract stated in that file, a reading rather than a merge gate. `next build` carries the type reading.
 - No external databases (PostgreSQL) are required for local dev or tests; the API falls back to an in-memory store with optional JSON persistence.
-- Tests run with: `cd api && .venv/bin/pytest -v --ignore=tests/holdout`
+- Tests run with: `cd api && .venv/bin/pytest -v`
 - Lint runs with: `cd api && .venv/bin/ruff check .`
-- The API reads `~/.coherence-network/config.json` → `api/config/api.json` (provider keys, database, defaults); `api/.env.example` only feeds external CLIs such as Cursor. The web carrier takes `NEXT_PUBLIC_API_URL=http://localhost:8000` in `web/.env.local` for a local API.
+- The API reads `~/.coherence-network/config.json` → `api/config/api.json` (database, defaults). The web carrier takes `NEXT_PUBLIC_API_URL=http://localhost:8000` in `web/.env.local` for a local API.

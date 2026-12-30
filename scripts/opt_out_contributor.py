@@ -88,7 +88,7 @@ API_ROOT = os.path.join(REPO_ROOT, "api")
 if API_ROOT not in sys.path:
     sys.path.insert(0, API_ROOT)
 
-from sqlalchemy import or_  # noqa: E402
+from sqlalchemy import text  # noqa: E402
 
 log = logging.getLogger("opt_out_contributor")
 logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -115,51 +115,39 @@ def _human(n: int) -> str:
 # ---------------------------------------------------------------------------
 
 def count_hot_events(contributor_id: str) -> dict:
-    from app.services.unified_db import session, ensure_schema
-    from app.services.read_tracking_service import AssetViewEvent
-    ensure_schema()
+    from app.services.unified_db import session
     with session() as s:
-        as_contributor = (
-            s.query(AssetViewEvent)
-            .filter(AssetViewEvent.contributor_id == contributor_id)
-            .count()
-        )
-        as_referrer = (
-            s.query(AssetViewEvent)
-            .filter(AssetViewEvent.referrer_contributor_id == contributor_id)
-            .count()
-        )
+        as_contributor = s.execute(
+            text("SELECT count(*) FROM asset_view_events WHERE contributor_id = :id"),
+            {"id": contributor_id},
+        ).scalar_one()
+        as_referrer = s.execute(
+            text("SELECT count(*) FROM asset_view_events WHERE referrer_contributor_id = :id"),
+            {"id": contributor_id},
+        ).scalar_one()
     return {"as_contributor": as_contributor, "as_referrer": as_referrer}
 
 
 def anonymize_hot_events(contributor_id: str, *, apply: bool) -> int:
-    from app.services.unified_db import session, ensure_schema
-    from app.services.read_tracking_service import AssetViewEvent
-    ensure_schema()
+    from app.services.unified_db import session
     if not apply:
         return 0
     with session() as s:
-        n_c = (
-            s.query(AssetViewEvent)
-            .filter(AssetViewEvent.contributor_id == contributor_id)
-            .update(
-                {
-                    AssetViewEvent.contributor_id: None,
-                    AssetViewEvent.session_fingerprint: None,
-                    AssetViewEvent.source_page: None,
-                },
-                synchronize_session=False,
-            )
-        )
-        n_r = (
-            s.query(AssetViewEvent)
-            .filter(AssetViewEvent.referrer_contributor_id == contributor_id)
-            .update(
-                {AssetViewEvent.referrer_contributor_id: None},
-                synchronize_session=False,
-            )
-        )
-        s.commit()
+        n_c = s.execute(
+            text(
+                "UPDATE asset_view_events SET contributor_id = NULL, "
+                "session_fingerprint = NULL, source_page = NULL "
+                "WHERE contributor_id = :id"
+            ),
+            {"id": contributor_id},
+        ).rowcount
+        n_r = s.execute(
+            text(
+                "UPDATE asset_view_events SET referrer_contributor_id = NULL "
+                "WHERE referrer_contributor_id = :id"
+            ),
+            {"id": contributor_id},
+        ).rowcount
     return (n_c or 0) + (n_r or 0)
 
 
@@ -168,33 +156,26 @@ def anonymize_hot_events(contributor_id: str, *, apply: bool) -> int:
 # ---------------------------------------------------------------------------
 
 def count_ledger_rows(contributor_id: str) -> int:
-    from app.services.unified_db import session, ensure_schema
-    from app.services.contribution_ledger_service import ContributionLedgerRecord
-    ensure_schema()
+    from app.services.unified_db import session
     with session() as s:
-        return (
-            s.query(ContributionLedgerRecord)
-            .filter(ContributionLedgerRecord.contributor_id == contributor_id)
-            .count()
-        )
+        return s.execute(
+            text("SELECT count(*) FROM contribution_ledger WHERE contributor_id = :id"),
+            {"id": contributor_id},
+        ).scalar_one()
 
 
 def redact_ledger_rows(contributor_id: str, *, apply: bool) -> int:
-    from app.services.unified_db import session, ensure_schema
-    from app.services.contribution_ledger_service import ContributionLedgerRecord
-    ensure_schema()
+    from app.services.unified_db import session
     if not apply:
         return 0
     with session() as s:
-        n = (
-            s.query(ContributionLedgerRecord)
-            .filter(ContributionLedgerRecord.contributor_id == contributor_id)
-            .update(
-                {ContributionLedgerRecord.contributor_id: REDACTED_SENTINEL},
-                synchronize_session=False,
-            )
-        )
-        s.commit()
+        n = s.execute(
+            text(
+                "UPDATE contribution_ledger SET contributor_id = :redacted "
+                "WHERE contributor_id = :id"
+            ),
+            {"id": contributor_id, "redacted": REDACTED_SENTINEL},
+        ).rowcount
     return n or 0
 
 
@@ -225,7 +206,7 @@ def _make_event_transform(contributor_id: str):
 def find_archived_days_with_contributor(contributor_id: str) -> list:
     """Walk every tombstone, fetch its archive, return the days that
     contain the contributor. Cached locally so re-walks are cheap."""
-    from app.services import view_events_archive_service as vea
+    import view_events_archive as vea
     days = vea.list_archived_days()
     affected = []
     for d in days:
@@ -245,7 +226,7 @@ def find_archived_days_with_contributor(contributor_id: str) -> list:
 
 
 def rewrite_cold_tier(contributor_id: str, *, apply: bool, repo: str) -> list:
-    from app.services import view_events_archive_service as vea
+    import view_events_archive as vea
     affected = find_archived_days_with_contributor(contributor_id)
     log.info("  cold-tier days touched: %s", len(affected))
     if not apply:

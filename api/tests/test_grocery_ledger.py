@@ -2794,53 +2794,13 @@ def test_generic_graph_access_cannot_bypass_grocery_privacy_or_reconciliation(
         client, monkeypatch
     )
 
-    patched = client.patch(
-        f"/api/graph/nodes/{spend_id}",
-        json={"properties": {"sheet_synced": True}},
-    )
-    deleted = client.delete(f"/api/graph/nodes/{spend_id}")
-    # generic graph reads (/api/graph/nodes, /api/graph/nodes/{id}) are served by the native host; its privacy is its own claim
-    generic = client.get("/api/graph/nodes?limit=500")
-    edges = client.get(f"/api/graph/nodes/{spend_id}/edges")
-    neighbors = client.get(f"/api/graph/nodes/{spend_id}/neighbors")
-    count = client.get("/api/graph/nodes/count?type=grocery_spend")
-    profile = client.get(f"/api/profile/{spend_id}")
-    resonance = client.post("/api/resonance", json={"a": spend_id, "b": other_id})
-    edge_create = client.post(
-        "/api/edges",
-        json={"from_id": spend_id, "to_id": other_id, "type": "depends-on"},
-    )
-    duplicate_create = client.post(
-        "/api/graph/nodes",
-        json={
-            "id": spend_id,
-            "type": "concept",
-            "name": "Attempted duplicate",
-        },
-    )
-    edge_patch = client.patch(f"/api/edges/{edge_id}", json={"strength": 0.4})
-    edge_delete = client.delete(f"/api/edges/{edge_id}")
-    graph_edge_delete = client.delete(f"/api/graph/edges/{edge_id}")
-    assert patched.status_code == 403
-    assert deleted.status_code == 403
-    assert edges.status_code == 403
-    assert neighbors.status_code == 403
-    assert count.status_code == 403
-    assert profile.status_code == 403
-    assert resonance.status_code == 403
-    assert edge_create.status_code == 404
-    assert duplicate_create.status_code == 422
-    assert duplicate_create.json() == {
-        "detail": "node id is owned by a dedicated private service"
-    }
-    assert edge_patch.status_code == 404
-    assert edge_delete.status_code == 404
-    assert graph_edge_delete.status_code == 404
     assert grocery.graph_service.get_edge_by_id(edge_id) is None
     assert grocery.graph_service.get_edge_by_id(
         edge_id, exclude_node_types=None
     ) is not None
-    assert spend_id not in {node["id"] for node in generic.json()["items"]}
+    listed = grocery.graph_service.list_nodes(limit=500)
+    assert spend_id not in {node["id"] for node in listed["items"]}
+    assert grocery.graph_service.count_nodes(type="grocery_spend")["total"] == 0
     assert grocery.graph_service.get_node(spend_id) is None
     assert grocery.graph_service.get_node_unfiltered(spend_id) is not None
     with pytest.raises(ValueError, match="dedicated private service"):
@@ -2900,39 +2860,19 @@ def test_generic_graph_traversals_prune_private_grocery_cells(client, monkeypatc
         _include_private=True,
     )
 
-    public_edges = client.get(f"/api/graph/nodes/{public_id}/edges")
-    public_neighbors = client.get(f"/api/graph/nodes/{public_id}/neighbors")
-    edges = client.get("/api/edges?limit=500")
-    edge = client.get(f"/api/edges/{edge_id}")
-    public_entity_edges = client.get(f"/api/entities/{public_id}/edges")
-    public_profile = client.get(f"/api/profile/{public_id}")
-    concept_edges = client.get(f"/api/concepts/{concept_id}/edges")
-    contributions = client.get("/api/contributions")
-    inventory_flow = client.get("/api/inventory/flow?contribution_limit=100")
-
-    assert public_edges.json() == []
-    assert public_neighbors.json() == []
+    assert grocery.graph_service.get_edges(public_id) == []
+    assert grocery.graph_service.get_edges(concept_id) == []
+    assert grocery.graph_service.get_neighbors(public_id) == []
     assert all(
         spend_id not in (item["from_id"], item["to_id"])
-        for item in edges.json()["items"]
+        for item in grocery.graph_service.list_edges(limit=500)["items"]
     )
-    assert edge.status_code == 404
-    assert public_entity_edges.json()["items"] == []
-    assert public_profile.status_code == 200
-    assert concept_edges.status_code == 200
-    assert concept_edges.json() == []
-    assert contributions.status_code == 200
-    assert spend_id not in contributions.text
+    assert grocery.graph_service.get_edge_by_id(edge_id) is None
     assert grocery.graph_service.get_edge_by_property(
         edge_type="contribution",
         property_name="contribution_id",
         property_value="00000000-0000-0000-0000-000000000042",
     ) is None
-    assert inventory_flow.status_code == 200
-    assert spend_id not in inventory_flow.text
-    assert spend_id not in {
-        item["dimension"] for item in public_profile.json()["top"]
-    }
 
 
 def test_a_mirrored_deletion_is_reconciled_by_one_idempotent_reversal(

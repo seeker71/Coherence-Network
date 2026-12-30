@@ -21,7 +21,6 @@ START_SERVERS=0
 AUTO_HEAL=0
 SHOW_PORTS=0
 DB_URL="${DB_URL:-${DATABASE_URL:-sqlite+pysqlite:///${ROOT_DIR}/.cache/local-instance/coherence_local.db}}"
-ADMIN_KEY=""
 
 THREAD_RUNTIME_HELPER="${ROOT_DIR}/scripts/thread_runtime_ports.sh"
 if [[ -f "${THREAD_RUNTIME_HELPER}" ]]; then
@@ -170,59 +169,11 @@ http_ok() {
 }
 
 api_ready() {
-  http_ok "${API_BASE}/api/health"
+  http_ok "${API_BASE}/api/ping"
 }
 
 web_ready() {
   http_ok "${WEB_BASE}/"
-}
-
-resolve_admin_key() {
-  python3 - "${ROOT_DIR}" <<'PY'
-import json
-import sys
-from pathlib import Path
-
-root = Path(sys.argv[1])
-merged = {}
-for path in (root / "api" / "config" / "api.json", Path.home() / ".coherence-network" / "config.json"):
-    if not path.exists():
-        continue
-    try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        continue
-    if isinstance(payload, dict):
-        merged.update(payload)
-auth = merged.get("auth") or {}
-if isinstance(auth, dict) and str(auth.get("admin_key") or "").strip():
-    print(str(auth["admin_key"]).strip())
-else:
-    print("dev-admin")
-PY
-}
-
-seed_local_verification_concepts() {
-  local concept_id="lc-pulse"
-  if http_ok "${API_BASE}/api/concepts/${concept_id}"; then
-    return 0
-  fi
-
-  if [[ ! -f "${ROOT_DIR}/docs/vision-kb/concepts/${concept_id}.md" ]]; then
-    echo "FAIL: local verification concept source missing: docs/vision-kb/concepts/${concept_id}.md"
-    return 1
-  fi
-
-  echo "Seeding local verification concept: ${concept_id}"
-  if ! python3 "${ROOT_DIR}/scripts/sync_kb_to_db.py" "${concept_id}" --api-url "${API_BASE}" --api-key "${ADMIN_KEY}" >/dev/null; then
-    echo "FAIL: could not seed local verification concept: ${concept_id}"
-    return 1
-  fi
-
-  if ! http_ok "${API_BASE}/api/concepts/${concept_id}"; then
-    echo "FAIL: seeded local verification concept is still unavailable: ${concept_id}"
-    return 1
-  fi
 }
 
 prepare_runtime_home() {
@@ -307,40 +258,6 @@ check_url() {
   echo "PASS"
 }
 
-check_web_api_route_provenance() {
-  check_url "Web API proxy health provenance seed" "${WEB_BASE}/api/health" "\"status\""
-  sleep 1
-  python3 - "${API_BASE}" <<'PY'
-import json
-import sys
-import urllib.parse
-import urllib.request
-
-base = sys.argv[1].rstrip("/")
-query = urllib.parse.urlencode({"seconds": 3600, "limit": 50, "source": "web_api"})
-url = f"{base}/api/runtime/endpoints/summary?{query}"
-with urllib.request.urlopen(url, timeout=10) as response:
-    payload = json.load(response)
-
-if payload.get("source") != "web_api":
-    raise SystemExit(f"runtime summary source filter not active: {payload.get('source')!r}")
-
-endpoints = payload.get("endpoints", [])
-health_rows = [
-    row for row in endpoints
-    if isinstance(row, dict) and row.get("endpoint") == "/api/health"
-]
-if not health_rows:
-    raise SystemExit("web_api runtime summary missing /api/health after web proxy request")
-
-by_source = health_rows[0].get("by_source", {})
-if not isinstance(by_source, dict) or int(by_source.get("web_api") or 0) < 1:
-    raise SystemExit(f"/api/health row missing by_source.web_api count: {by_source!r}")
-
-print("PASS: web_api runtime summary includes /api/health")
-PY
-}
-
 check_static_url() {
   local name="$1"
   local url="$2"
@@ -368,164 +285,6 @@ check_web_static_asset() {
   local relative_path
   relative_path="${sample_asset#${WEB_DIR}/.next/static/}"
   check_static_url "Web static asset" "${WEB_BASE}/_next/static/${relative_path}"
-}
-
-sample_contributor_id() {
-  python3 - "${API_BASE}" <<'PY'
-import json
-import sys
-import urllib.request
-
-base = sys.argv[1].rstrip("/")
-url = f"{base}/api/contributors?limit=1"
-try:
-    with urllib.request.urlopen(url, timeout=5) as response:
-        payload = json.load(response)
-except Exception:
-    print("")
-    raise SystemExit(0)
-
-items = payload.get("items", []) if isinstance(payload, dict) else payload
-if items:
-    print(items[0].get("id", ""))
-else:
-    print("")
-PY
-}
-
-sample_contributor_task_id() {
-  local contributor_id="$1"
-  python3 - "${API_BASE}" "${contributor_id}" <<'PY'
-import json
-import sys
-import urllib.request
-
-base = sys.argv[1].rstrip("/")
-contributor_id = sys.argv[2]
-url = f"{base}/api/contributors/{contributor_id}/tasks?status=completed&limit=1"
-try:
-    with urllib.request.urlopen(url, timeout=5) as response:
-        payload = json.load(response)
-except Exception:
-    print("")
-    raise SystemExit(0)
-
-items = payload.get("items", []) if isinstance(payload, dict) else payload
-if items:
-    print(items[0].get("task_id", ""))
-else:
-    print("")
-PY
-}
-
-sample_contributor_idea_id() {
-  local contributor_id="$1"
-  python3 - "${API_BASE}" "${contributor_id}" <<'PY'
-import json
-import sys
-import urllib.request
-
-base = sys.argv[1].rstrip("/")
-contributor_id = sys.argv[2]
-url = f"{base}/api/contributors/{contributor_id}/idea-contributions?limit=1"
-try:
-    with urllib.request.urlopen(url, timeout=5) as response:
-        payload = json.load(response)
-except Exception:
-    print("")
-    raise SystemExit(0)
-
-items = payload.get("items", []) if isinstance(payload, dict) else payload
-if items:
-    print(items[0].get("idea_id", ""))
-else:
-    print("")
-PY
-}
-
-sample_contributor_stake_id() {
-  local contributor_id="$1"
-  python3 - "${API_BASE}" "${contributor_id}" <<'PY'
-import json
-import sys
-import urllib.request
-
-base = sys.argv[1].rstrip("/")
-contributor_id = sys.argv[2]
-url = f"{base}/api/contributors/{contributor_id}/stakes?limit=1"
-try:
-    with urllib.request.urlopen(url, timeout=5) as response:
-        payload = json.load(response)
-except Exception:
-    print("")
-    raise SystemExit(0)
-
-items = payload.get("items", []) if isinstance(payload, dict) else payload
-if items:
-    print(items[0].get("stake_id", ""))
-else:
-    print("")
-PY
-}
-
-sample_spec_id() {
-  python3 - "${API_BASE}" <<'PY'
-import json
-import time
-import sys
-import urllib.request
-
-base = sys.argv[1].rstrip("/")
-urls = [
-    f"{base}/api/inventory/system-lineage?runtime_window_seconds=86400",
-    f"{base}/api/spec-registry",
-]
-for url in urls:
-    for _ in range(3):
-        try:
-            with urllib.request.urlopen(url, timeout=5) as response:
-                payload = json.load(response)
-            break
-        except Exception:
-            payload = None
-            time.sleep(1)
-    if payload is None:
-        continue
-
-    if isinstance(payload, dict):
-        specs = ((payload.get("specs") or {}).get("items")) or []
-        if specs:
-            print(specs[0].get("spec_id", ""))
-            raise SystemExit(0)
-    if isinstance(payload, list) and payload:
-        print(payload[0].get("spec_id", ""))
-        raise SystemExit(0)
-
-print("")
-PY
-}
-
-sample_asset_id() {
-  python3 - "${API_BASE}" <<'PY'
-import json
-import sys
-import urllib.request
-
-base = sys.argv[1].rstrip("/")
-url = f"{base}/api/assets?limit=1"
-try:
-    with urllib.request.urlopen(url, timeout=5) as response:
-        payload = json.load(response)
-except Exception:
-    print("")
-    raise SystemExit(0)
-
-items = payload.get("items", []) if isinstance(payload, dict) else payload
-if items:
-    print(items[0].get("id", ""))
-else:
-    print("")
-PY
 }
 
 configure_ports() {
@@ -577,8 +336,6 @@ start_api_if_needed() {
   (
     cd "${API_DIR}"
     HOME="${RUNTIME_HOME}" \
-    AGENT_TASKS_PERSIST=0 \
-    RUNTIME_TELEMETRY_ENABLED=0 \
     API_URL="${API_URL}" \
     DATABASE_URL="${DATABASE_URL}" \
     DB_URL="${DB_URL}" \
@@ -588,7 +345,7 @@ start_api_if_needed() {
   API_STARTED=1
   trap cleanup EXIT
 
-  wait_for_url "API health" "${API_BASE}/api/health" 90
+  wait_for_url "API health" "${API_BASE}/api/ping" 90
   echo "API ready."
 }
 
@@ -668,92 +425,17 @@ cleanup() {
 trap cleanup EXIT
 
 run_validations() {
-  check_url "API health" "${API_BASE}/api/health"
-  check_url "API ideas" "${API_BASE}/api/ideas"
-  check_url "API tasks" "${API_BASE}/api/agent/tasks"
-  check_url "API system lineage" "${API_BASE}/api/inventory/system-lineage"
-  check_url "API endpoint runtime summary" "${API_BASE}/api/runtime/endpoints/summary"
-  python3 "${ROOT_DIR}/scripts/validate_local_api_matrix.py" --api-base "${API_BASE}"
-  (
-    cd "${WEB_DIR}"
-    API_BASE="${API_BASE}" node scripts/check_api_parity.js
-  )
-  sleep 2
+  check_url "Household service ping" "${API_BASE}/api/ping" '"pong":true'
+  check_url "Grocery categories" "${API_BASE}/api/grocery/categories"
 
-  check_url "Web root" "${WEB_BASE}/" "/ideas"
-  check_web_api_route_provenance
-  check_url "Web root nav resonance" "${WEB_BASE}/" "/resonance"
-  check_url "Web root nav pipeline" "${WEB_BASE}/" "/pipeline"
-  check_url "Web root nav nodes" "${WEB_BASE}/" "/nodes"
-  check_url "Web root nav contribute" "${WEB_BASE}/" "/contribute"
+  check_url "Web root" "${WEB_BASE}/"
   check_web_static_asset
-  check_url "Web ideas" "${WEB_BASE}/ideas"
-  check_url "Web specs" "${WEB_BASE}/specs"
-  local spec_id
-  spec_id="$(sample_spec_id)"
-  if [[ -n "${spec_id}" ]]; then
-    check_url "Web spec detail" "${WEB_BASE}/specs/${spec_id}" "${spec_id}"
-  fi
-  check_url "Web flow" "${WEB_BASE}/flow"
-  check_url "Web tasks" "${WEB_BASE}/tasks"
-  check_url "Web assets" "${WEB_BASE}/assets" "Assets"
-  local asset_id
-  asset_id="$(sample_asset_id)"
-  if [[ -n "${asset_id}" ]]; then
-    check_url "Web asset detail" "${WEB_BASE}/assets/${asset_id}" "${asset_id}"
-  fi
-  check_url "Web contributions" "${WEB_BASE}/contributions" "Contributions"
-  check_url "Web contributors" "${WEB_BASE}/contributors" "Contributors"
-  check_url \
-    "Web stewardship registry" \
-    "${WEB_BASE}/stewardship/registry" \
-    "Stewardship Registry"
-  check_url \
-    "Web Tesla stewardship record" \
-    "${WEB_BASE}/stewardship/onboarded-assets/2026-04-29-tesla-model-3-longmont" \
-    "Tesla Model 3"
-  local contributor_id
-  contributor_id="$(sample_contributor_id)"
-  if [[ -n "${contributor_id}" ]]; then
-    check_url \
-      "Web contributor portfolio" \
-      "${WEB_BASE}/contributors/${contributor_id}/portfolio" \
-      "Loading portfolio for"
-    local contributor_idea_id
-    contributor_idea_id="$(sample_contributor_idea_id "${contributor_id}")"
-    if [[ -n "${contributor_idea_id}" ]]; then
-      check_url \
-        "Web contributor portfolio idea detail" \
-        "${WEB_BASE}/contributors/${contributor_id}/portfolio/ideas/${contributor_idea_id}" \
-        "Loading"
-    fi
-    local contributor_stake_id
-    contributor_stake_id="$(sample_contributor_stake_id "${contributor_id}")"
-    if [[ -n "${contributor_stake_id}" ]]; then
-      check_url \
-        "Web contributor portfolio stake detail" \
-        "${WEB_BASE}/contributors/${contributor_id}/portfolio/stakes/${contributor_stake_id}" \
-        "Loading stake detail"
-    fi
-    local contributor_task_id
-    contributor_task_id="$(sample_contributor_task_id "${contributor_id}")"
-    if [[ -n "${contributor_task_id}" ]]; then
-      check_url \
-        "Web contributor portfolio task detail" \
-        "${WEB_BASE}/contributors/${contributor_id}/portfolio/tasks/${contributor_task_id}" \
-        "Loading"
-    fi
-  fi
-  check_url "Web contribute" "${WEB_BASE}/contribute"
-  check_url "Web API health page" "${WEB_BASE}/api-health"
-  check_url \
-    "Web bounded health proxy" \
-    "${WEB_BASE}/api/health-proxy" \
-    '"native_runtime_observation":null'
+  check_url "Web Hati Suci" "${WEB_BASE}/hati-suci"
+  check_url "Web groceries" "${WEB_BASE}/grocery"
+  check_url "Web proxy to the household service" "${WEB_BASE}/api/grocery/categories"
 }
 
 parse_args "$@"
-ADMIN_KEY="$(resolve_admin_key)"
 configure_ports
 maybe_dump_thread_ports
 
@@ -787,7 +469,6 @@ else
   exit 1
 fi
 
-seed_local_verification_concepts
 run_validations
 echo
 echo "Local worktree web validation passed."

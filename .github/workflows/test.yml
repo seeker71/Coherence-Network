@@ -1,8 +1,8 @@
 name: Test
 
-# The API suite is a proof a pull request carries when it touches the compatibility host or the
+# The API suite is a proof a pull request carries when it touches the household service or the
 # kernel it runs on. It runs on the PR, not on every push to main (a merge deploys; the proof
-# belongs before it). The web build runs when the web changes. tests/holdout stays out, as locally.
+# belongs before it). The web build runs when the web changes.
 on:
   pull_request:
     paths:
@@ -67,7 +67,7 @@ jobs:
       - name: Workflow file references
         run: python3 scripts/validate_workflow_references.py
       - name: API suite
-        run: cd api && pytest -q -p no:cacheprovider --ignore=tests/holdout
+        run: cd api && pytest -q -p no:cacheprovider
 
   cli:
     name: CLI tests

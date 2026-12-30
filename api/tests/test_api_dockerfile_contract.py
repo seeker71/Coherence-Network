@@ -19,6 +19,9 @@ _APP_RECIPE_DIR_REL = "api/app/form_recipes"
 _APP_ENDPOINT_RECIPES = (
     "endpoint_gathering_head_value.fk",
     "endpoint_gathering_visible.fk",
+    "endpoint_grocery_amount.fk",
+    "endpoint_grocery_reconcile_selection.fk",
+    "endpoint_grocery_remaining.fk",
     "endpoint_household_advance.fk",
     "endpoint_ical_allday.fk",
     "endpoint_ical_field.fk",
@@ -26,10 +29,7 @@ _APP_ENDPOINT_RECIPES = (
     "endpoint_membership_lookup_status.fk",
     "endpoint_place_distance.fk",
     "endpoint_placeholder_name.fk",
-    "endpoint_reaction_resonance.fk",
     "endpoint_request_progress.fk",
-    "endpoint_vedic_chat.fk",
-    "endpoint_vedic_chart.fk",
 )
 
 
@@ -187,31 +187,28 @@ def test_api_server_reads_internal_proxy_trust_from_file_backed_config(monkeypat
     assert "--forwarded-allow-ips=*" not in dockerfile
 
 
-def test_release_runs_no_substrate_maintenance_and_form_owns_changed_source_work() -> None:
-    # since #4088 the release script carries no ingest or RAG heal of its own (the shell gate that
-    # re-ingested on every rollout is retired); a changed source is maintained on request by the
-    # Form owner, which runs the projection and the heal inside the serving container as explicit steps
+def test_api_image_carries_only_what_the_service_and_native_api_read() -> None:
+    dockerfile = (REPO_ROOT / "Dockerfile.api").read_text(encoding="utf-8")
+    runtime = dockerfile.split("# Stage 2 — Python runtime", 1)[1]
+    from_checkout = re.findall(r"^COPY (?!--from)(\S+) ", runtime, re.MULTILINE)
+
+    assert from_checkout == [
+        "api/requirements.txt",
+        "form/runtime",
+        "form/control",
+        "api/",
+        "scripts/fkwu_run.sh",
+    ]
+
+
+def test_release_copies_nothing_into_the_running_api_container() -> None:
     deploy = (REPO_ROOT / "deploy" / "hostinger" / "auto-deploy.sh").read_text(
         encoding="utf-8"
     )
-    owner = (
-        REPO_ROOT / "api" / "app" / "form_recipes" / "source_maintenance.bml"
-    ).read_text(encoding="utf-8")
 
-    assert "run_substrate_ingest" not in deploy
-    assert "coh_substrate.py bootstrap" not in deploy
-    assert "form_cli_rag.py heal" not in deploy
+    assert "docker compose cp" not in deploy
     assert "--cpus" not in deploy
     assert "--memory" not in deploy
-    assert "source_maintenance.bml" in deploy
-    assert '"scripts/coh_substrate.py","ingest-paths"' in owner
-    assert '"scripts/form_cli_rag.py","heal"' in owner
-
-
-def test_eager_startup_cache_warm_is_disabled_by_file_configuration() -> None:
-    config = json.loads((REPO_ROOT / "api" / "config" / "api.json").read_text())
-
-    assert config["server"]["startup_cache_warm_enabled"] is False
 
 
 def test_native_form_shell_carriers_are_file_backed_configuration() -> None:
@@ -222,12 +219,6 @@ def test_native_form_shell_carriers_are_file_backed_configuration() -> None:
         "posix_bash_path": "/bin/bash",
         "windows_bash_path": r"C:\Program Files\Git\bin\bash.exe",
     }
-
-
-def test_api_runtime_carries_the_process_inspector_used_by_dialogue_reaping() -> None:
-    dockerfile = (REPO_ROOT / "Dockerfile.api").read_text(encoding="utf-8")
-
-    assert re.search(r"^\s+procps \\$", dockerfile, re.MULTILINE) is not None
 
 
 def test_app_endpoint_recipes_are_git_tracked() -> None:

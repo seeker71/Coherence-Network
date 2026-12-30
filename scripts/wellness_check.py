@@ -890,70 +890,6 @@ def _metabolic_groups_for_files(paths: list[Path]) -> list[dict[str, object]]:
     )
 
 
-def sense_substrate_surprise() -> list[str]:
-    """Names structural twins of recently-touched cells that haven't been
-    looked at yet.
-
-    Delegates to api/app/services/substrate/sense_surprise.py so the
-    `coh substrate sense --surprise` CLI surfaces the same data through
-    one shared organ. Previously this logic lived inline and `sense`
-    didn't see it — they gave different answers about the same body.
-
-    Silent when there's nothing surprising.
-    """
-    api_dir = ROOT / "api"
-    if not api_dir.is_dir():
-        return ["  (api/ not present; skipping)"]
-    if str(api_dir) not in sys.path:
-        sys.path.insert(0, str(api_dir))
-
-    try:
-        from app.services.unified_db import session as session_scope
-        from app.services.substrate.sense_surprise import (
-            find_unseen_twins, format_for_wellness,
-        )
-    except Exception:
-        return ["  (substrate not importable; skipping)"]
-
-    try:
-        with session_scope() as session:
-            touched_count, ranked = find_unseen_twins(
-                session, ROOT, since="14.days.ago"
-            )
-    except Exception as exc:
-        return [f"  (substrate session failed: {type(exc).__name__})"]
-    return format_for_wellness(touched_count, ranked)
-
-
-def sense_edge_categories() -> list[str]:
-    """Name repeated edge categories across concepts, ideas, specs, and files.
-
-    This is the edge-reputation complement to substrate surprise: instead of
-    asking which structural twin appeared unexpectedly, it asks which repeated
-    relations are already present in source tissue and should be visible as
-    named clusters.
-    """
-    api_dir = ROOT / "api"
-    if not api_dir.is_dir():
-        return ["  (api/ not present; skipping)"]
-    if str(api_dir) not in sys.path:
-        sys.path.insert(0, str(api_dir))
-
-    try:
-        from app.services.substrate.sense_edge_categories import (
-            format_edge_categories_for_wellness,
-            observe_edge_categories,
-        )
-    except Exception:
-        return ["  (edge category sensor not importable; skipping)"]
-
-    try:
-        report = observe_edge_categories(ROOT)
-    except Exception as exc:
-        return [f"  (edge category scan failed: {type(exc).__name__})"]
-    return format_edge_categories_for_wellness(report)
-
-
 def sense_contracts() -> list[str]:
     """How are the CI contracts breathing the last 7 days?
 
@@ -1120,33 +1056,6 @@ def sense_cells() -> list[str]:
     findings.append("  " + " · ".join(summary_bits))
     findings.extend(soft)
 
-    # Dispatch wiring — does every name in the api map resolve to a cell?
-    executor_path = ROOT / "api" / "app" / "services" / "agent_service_executor.py"
-    if executor_path.exists():
-        exec_text = executor_path.read_text()
-        dispatched: set[str] = set()
-        for block_pat in (
-            r"AGENT_BY_TASK_TYPE[^=]*=\s*\{(.*?)\n\}",
-            r"GUARD_AGENTS_BY_TASK_TYPE[^=]*=\s*\{(.*?)\n\}",
-        ):
-            block_m = re.search(block_pat, exec_text, re.DOTALL)
-            if block_m:
-                for s in re.findall(r'"([a-z][a-z\-]+)"', block_m.group(1)):
-                    dispatched.add(s)
-        present_stems = {p.stem for p in agent_files}
-        missing = sorted(dispatched - present_stems)
-        if missing:
-            findings.append("")
-            findings.append("  dispatch wiring drift (api → .claude/agents/):")
-            for name in missing:
-                findings.append(
-                    f"  · '{name}' dispatched but no .claude/agents/{name}.md"
-                )
-        elif dispatched:
-            findings.append(
-                f"  dispatch wiring coherent ({len(dispatched)} names → .claude/agents/)"
-            )
-
     # Cursor parallel — every .cursor/skills/{name}/ that mirrors a Claude
     # cell should agree on its name in frontmatter.
     cursor_dir = ROOT / ".cursor" / "skills"
@@ -1257,7 +1166,7 @@ def sense_witness_trace() -> list[str]:
     grows linearly with traffic; the daily aggregate stays bounded.
     This sense reads /api/views/health and reports the writer's
     latency band, the table's size band, and the growth band — plus
-    any flags that mean it's time to run scripts/trim_view_events.py.
+    any flags the reading raises.
 
     Silent when all bands are calm. Speaks the moment any band
     crosses budget.
@@ -1519,8 +1428,6 @@ def main() -> int:
         ("Locale parity — does the body speak the same body in every tongue?", sense_locale_parity()),
         ("Locale surfaces — do web, API, and CLI carry the same tongues?", sense_locale_surfaces()),
         ("Chain — does idea→spec→code→test reach end to end?", sense_chain()),
-        ("Edge categories — which repeated relations are becoming named clusters?", sense_edge_categories()),
-        ("Substrate surprise — structural twins of recent work, unread", sense_substrate_surprise()),
         ("Cells — are the cells themselves breathing?", sense_cells()),
         ("Contracts — are the CI gates breathing? (last 7d)", sense_contracts()),
         ("Substrate shape — do cell CTORs carry composition or flat type-markers?", sense_substrate_shape()),

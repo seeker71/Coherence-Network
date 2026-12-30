@@ -95,7 +95,7 @@ coh rest GET /api/substrate/equivalent/spec/agent-pipeline
 coh rest POST /api/substrate/form --body '{"expression":"@memory(presences_of_the_field) |> @presence"}'
 ```
 
-The REST substrate is read-only by design. To author cells, edit the source file and ingest it locally with `python3 scripts/coh_substrate.py ingest <path>` or let the post-merge hook ingest after merge.
+The REST substrate is read-only by design.
 
 ### Contribute
 
