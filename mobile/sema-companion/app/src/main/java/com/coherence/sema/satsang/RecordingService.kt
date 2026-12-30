@@ -6,15 +6,18 @@ package com.coherence.sema.satsang
 // from the foreground (the Circle screen) so the OS permits it. Stopping the service
 // finalizes the recording and writes a receipt.
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import androidx.core.content.ContextCompat
 import org.json.JSONObject
 import java.io.File
 import java.text.SimpleDateFormat
@@ -26,7 +29,12 @@ class RecordingService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForegroundMic()
+        // Started again by Android in the background, it may not have the microphone.
+        try { startForegroundMic() } catch (e: Exception) {
+            android.util.Log.w("sema-satsang", "may not record now: $e")
+            stopSelf()
+            return START_NOT_STICKY
+        }
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val file = SatsangRecorder.start(this, stamp)
         if (file == null) {
@@ -82,8 +90,12 @@ class RecordingService : Service() {
         private const val NOTIF_ID = 73
 
         fun start(context: Context) {
+            if (!may(context)) return
             context.startForegroundService(Intent(context, RecordingService::class.java))
         }
+
+        fun may(context: Context) = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
         fun stop(context: Context) {
             context.stopService(Intent(context, RecordingService::class.java))

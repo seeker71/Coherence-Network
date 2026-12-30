@@ -30,6 +30,9 @@ import android.net.Network
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
+import android.content.pm.ServiceInfo
+import android.util.Log
+import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.coherence.sema.BuildConfig
 import com.coherence.sema.core.DeviceIdentity
@@ -97,7 +100,7 @@ class PresenceService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        startForeground(NOTIF_ID, notification())
+        if (!stand()) return
         worker = HandlerThread("sema-presence").also { it.start() }
         handler = Handler(worker!!.looper)
 
@@ -124,13 +127,30 @@ class PresenceService : Service() {
         )
     }
 
+    // Android grants the camera only while the app is on screen; after an update or a restart it
+    // refuses it with a SecurityException. Presence needs no eye, so it stands without one, and
+    // the next start from the screen (MainActivity) gives the eye back.
+    private fun stand(): Boolean {
+        val eye = if (com.coherence.sema.sense.CameraEye.granted(this)) ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA else 0
+        val shown = notification()
+        for (types in setOf(ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC or eye, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)) {
+            try {
+                ServiceCompat.startForeground(this, NOTIF_ID, shown, types)
+                return true
+            } catch (e: Exception) { Log.w("sema-presence", "may not stand with types $types: $e") }
+        }
+        stopSelf()   // the worker and the Doze alarm carry presence until the app is opened
+        return false
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Armed first: the alarm carries presence where the service may not stand.
+        PresencePulse.scheduleNextBeat(this)
+        if (!stand()) return START_NOT_STICKY
         handler?.removeCallbacks(beat)
         handler?.post(beat)
         handler?.removeCallbacks(eye)
         handler?.postDelayed(eye, cameraIntervalMs)
-        // Arm the deep-Doze layer: the allow-while-idle alarm the Handler loop above cannot be.
-        PresencePulse.scheduleNextBeat(this)
         return START_STICKY
     }
 
@@ -176,7 +196,8 @@ class PresenceService : Service() {
         private const val NOTIF_ID = 71
 
         fun start(context: Context) {
-            context.startForegroundService(Intent(context, PresenceService::class.java))
+            try { context.startForegroundService(Intent(context, PresenceService::class.java)) }
+            catch (e: Exception) { Log.w("sema-presence", "may not start now: $e") }
         }
 
         fun stop(context: Context) {
