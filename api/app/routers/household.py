@@ -175,6 +175,7 @@ def _all_members(*, _deadline: float | None = None) -> list[dict]:
             type=_MEMBER_TYPE,
             limit=1000,
             _deadline=_deadline,
+            exclude_types=None,
         )
         nodes = response.get("items", []) if isinstance(response, dict) else (response or [])
     except Exception as exc:
@@ -242,6 +243,7 @@ def _create_member(name: str, role: str, *, write_access: bool, status: str,
         name=name,
         description=f"{role} of the household",
         properties=properties,
+        _include_private=True,
     )
 
 
@@ -316,7 +318,7 @@ async def whoami(
     if claimed and _is_placeholder_name(node.get("name", "")):
         kwargs["name"] = claimed[:80]
     if kwargs:
-        node = graph_service.update_node(node["id"], **kwargs) or node
+        node = graph_service.update_node(node["id"], **kwargs, _include_private=True) or node
     return _member_private(node)
 
 
@@ -400,10 +402,10 @@ async def grant_write(member_id: str, body: GrantBody) -> MemberPublic:
     actor = _member_by_token(body.actor_token)
     if not actor or actor.get("role") != "resident":
         raise HTTPException(status_code=403, detail="only a resident can grant write access")
-    node = graph_service.get_node(member_id)
+    node = graph_service.get_node_unfiltered(member_id)
     if not node or node.get("type") != _MEMBER_TYPE:
         raise HTTPException(status_code=404, detail="member not found")
-    node = graph_service.update_node(member_id, properties={"write_access": True}) or node
+    node = graph_service.update_node(member_id, properties={"write_access": True}, _include_private=True) or node
     return _member_public(node)
 
 
@@ -506,7 +508,7 @@ def _node_to_request(node: dict) -> RequestResponse:
 
 
 def _load_request(request_id: str) -> dict:
-    node = graph_service.get_node(request_id)
+    node = graph_service.get_node_unfiltered(request_id)
     if not node or node.get("type") != _REQUEST_TYPE:
         raise HTTPException(status_code=404, detail=f"request {request_id!r} not found")
     return node
@@ -514,7 +516,7 @@ def _load_request(request_id: str) -> dict:
 
 def _apply(request_id: str, updates: dict[str, Any]) -> RequestResponse:
     updates["updated_at"] = _now()
-    node = graph_service.update_node(request_id, properties=updates)
+    node = graph_service.update_node(request_id, properties=updates, _include_private=True)
     if node is None:
         raise HTTPException(status_code=404, detail=f"request {request_id!r} not found")
     return _node_to_request(node)
@@ -576,6 +578,7 @@ async def create_request(body: RequestCreate) -> RequestResponse:
     node = graph_service.create_node(
         id=request_id, type=_REQUEST_TYPE, name=body.detail[:120],
         description=body.detail, properties=properties,
+        _include_private=True,
     )
     return _node_to_request(node)
 
@@ -592,7 +595,7 @@ async def list_requests(
 ) -> list[RequestResponse]:
     _require_member(token)        # see open-to active-member
     try:
-        response = graph_service.list_nodes(type=_REQUEST_TYPE, limit=500)
+        response = graph_service.list_nodes(type=_REQUEST_TYPE, limit=500, exclude_types=None)
         nodes = response.get("items", []) if isinstance(response, dict) else (response or [])
     except Exception:
         nodes = []
@@ -936,7 +939,7 @@ def _node_to_gathering(node: dict, viewer_id: str) -> GatheringResponse:
 
 
 def _load_gathering(gathering_id: str) -> dict:
-    node = graph_service.get_node(gathering_id)
+    node = graph_service.get_node_unfiltered(gathering_id)
     if not node or node.get("type") != _GATHERING_TYPE:
         raise HTTPException(status_code=404, detail=f"gathering {gathering_id!r} not found")
     return node
@@ -974,6 +977,7 @@ async def create_gathering(body: GatheringCreate) -> GatheringResponse:
     node = graph_service.create_node(
         id=gid, type=_GATHERING_TYPE, name=body.text[:120],
         description=body.text, properties=properties,
+        _include_private=True,
     )
     return _node_to_gathering(node, actor.get("id", ""))
 
@@ -990,7 +994,7 @@ async def list_gatherings(token: str = Query(..., min_length=1)) -> list[Gatheri
     vid = viewer.get("id", "")
     vrole = viewer.get("role", "member")
     try:
-        response = graph_service.list_nodes(type=_GATHERING_TYPE, limit=500)
+        response = graph_service.list_nodes(type=_GATHERING_TYPE, limit=500, exclude_types=None)
         nodes = response.get("items", []) if isinstance(response, dict) else (response or [])
     except Exception:
         nodes = []
@@ -1034,6 +1038,7 @@ async def answer_gathering(gathering_id: str, body: AnswerBody) -> GatheringResp
     updated = graph_service.update_node(
         gathering_id,
         properties={"responses_json": json.dumps(responses), "updated_at": _now()},
+        _include_private=True,
     )
     if updated is None:
         raise HTTPException(status_code=404, detail=f"gathering {gathering_id!r} not found")
@@ -1114,7 +1119,7 @@ def _node_to_place(node: dict) -> PlaceResponse:
 
 def _all_places() -> list[dict]:
     try:
-        response = graph_service.list_nodes(type=_PLACE_TYPE, limit=500)
+        response = graph_service.list_nodes(type=_PLACE_TYPE, limit=500, exclude_types=None)
         nodes = response.get("items", []) if isinstance(response, dict) else (response or [])
     except Exception:
         nodes = []
@@ -1140,6 +1145,7 @@ async def seed_places(body: ActorBody) -> list[PlaceResponse]:
             id=pid, type=_PLACE_TYPE, name=name,
             description=f"{name} — a {kind} cell at Hati Suci",
             properties={"name": name, "kind": kind, "created_at": created},
+            _include_private=True,
         )
     return [_node_to_place(n) for n in sorted(_all_places(), key=lambda n: n.get("name", ""))]
 
@@ -1164,13 +1170,13 @@ async def pin_place(place_id: str, body: PinBody) -> PlaceResponse:
     actor = _require_writer(body.actor_token)
     if actor.get("role") != "resident":
         raise HTTPException(status_code=403, detail="only a resident pins a place")
-    node = graph_service.get_node(place_id)
+    node = graph_service.get_node_unfiltered(place_id)
     if not node or node.get("type") != _PLACE_TYPE:
         raise HTTPException(status_code=404, detail=f"place {place_id!r} not found")
     updates: dict[str, Any] = {"lat": int(body.lat), "lon": int(body.lon), "updated_at": _now()}
     if body.wifi is not None:
         updates["wifi"] = body.wifi
-    updated = graph_service.update_node(place_id, properties=updates) or node
+    updated = graph_service.update_node(place_id, properties=updates, _include_private=True) or node
     return _node_to_place(updated)
 
 
@@ -1217,14 +1223,14 @@ async def set_presence(body: PresenceBody) -> MemberPublic:
     member = _member_by_token(body.actor_token)
     if not member:
         raise HTTPException(status_code=401, detail="register or open your invite link first")
-    place = graph_service.get_node(body.place_id)
+    place = graph_service.get_node_unfiltered(body.place_id)
     if not place or place.get("type") != _PLACE_TYPE:
         raise HTTPException(status_code=404, detail=f"place {body.place_id!r} not found")
     updated = graph_service.update_node(member["id"], properties={
         "at_place": body.place_id,
         "at_place_name": place.get("name", "") or body.place_id,
         "at_place_since": _now(),
-    }) or member
+    }, _include_private=True) or member
     return _member_public(updated)
 
 
@@ -1239,7 +1245,7 @@ async def clear_presence(body: ActorBody) -> MemberPublic:
         raise HTTPException(status_code=401, detail="register or open your invite link first")
     updated = graph_service.update_node(member["id"], properties={
         "at_place": "", "at_place_name": "", "at_place_since": "",
-    }) or member
+    }, _include_private=True) or member
     return _member_public(updated)
 
 

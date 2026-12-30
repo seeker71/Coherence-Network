@@ -1,7 +1,7 @@
 {
   "port": 8110,
   "page_size": 50,
-  "private_graph_types": ["grocery_spend"],
+  "private_graph_types": ["grocery_spend","household_gathering","household_member","household_place","service_request"],
   "existing_route_sources": ["../api/app/routers/ideas.py", "../api/app/routers/graph.py"],
   "existing_route_prefix": "/api",
   "contention_care": {"transaction_attention_seconds":25,"lock_waiter_attention_count":2},
