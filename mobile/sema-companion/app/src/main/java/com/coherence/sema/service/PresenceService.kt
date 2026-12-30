@@ -129,7 +129,7 @@ class PresenceService : Service() {
 
     // Android grants the camera only while the app is on screen; after an update or a restart it
     // refuses it with a SecurityException. Presence needs no eye, so it stands without one, and
-    // the next start from the screen (MainActivity) gives the eye back.
+    // each return to the screen (MainActivity) gives the eye back.
     private fun stand(): Boolean {
         val eye = if (com.coherence.sema.sense.CameraEye.granted(this)) ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA else 0
         val shown = notification()

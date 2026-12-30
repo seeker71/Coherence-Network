@@ -51,6 +51,11 @@ class AppState(app: Application) : AndroidViewModel(app) {
 
     val organId: String = DeviceIdentity.organId(app)
     val displayName: String = DeviceIdentity.displayName(app)
+    val version: String = BuildConfig.VERSION_NAME
+    // When Android last put a version of this app here, by hand or by itself; null if it won't say.
+    val updatedAt: Long? = try { app.packageManager.getPackageInfo(app.packageName, 0).lastUpdateTime } catch (e: Exception) { null }
+    fun updated(pattern: String): String =
+        updatedAt?.let { java.text.SimpleDateFormat(pattern, java.util.Locale.getDefault()).format(java.util.Date(it)) } ?: "unknown"
     val nativeKernel: Boolean = NativeFormCli.available(app)
 
     private val _messages = MutableStateFlow<List<ChatMessage>>(emptyList())

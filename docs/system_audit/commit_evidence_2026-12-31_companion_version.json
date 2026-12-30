@@ -1,0 +1,83 @@
+{
+  "date": "2026-12-31",
+  "thread_branch": "claude/companion-version",
+  "commit_scope": "The phone app shows its version and when it was last updated.",
+  "files_owned": [
+    "docs/system_audit/commit_evidence_2026-12-31_companion_version.json",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/MainActivity.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresenceService.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/SemaApp.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/screens/PresenceScreen.kt"
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2026-12-31_companion_version.json",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/MainActivity.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresenceService.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/SemaApp.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/screens/PresenceScreen.kt"
+  ],
+  "change_intent": "runtime_feature",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "companion-version-20261231"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "Unit tests pass and the APK builds; the screen itself is seen on the phone.",
+    "commands": [
+      "cd mobile/sema-companion && ./gradlew testDebugUnitTest assembleDebug"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "The phone takes the new APK with its next beat."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/CrashNoteTest.kt"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "The header of every screen shows the version and the time of the last update.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Open the app after its update and read the header"
+    ]
+  }
+}

@@ -56,6 +56,8 @@ fun PresenceScreen(state: AppState) {
                     color = if (mesh.announced) SemaColors.Body else SemaColors.InkDim,
                 )
                 Spacer(Modifier.height(6.dp))
+                KeyValueRow("version", state.version)
+                KeyValueRow("last updated", state.updated("d MMM yyyy, HH:mm"))
                 KeyValueRow("organ", state.organId, SemaColors.InkFaint)
                 KeyValueRow("seam", "voice rented · body native", SemaColors.Witness)
                 mesh.lastError?.let { KeyValueRow("edge", it, SemaColors.Edge) }
