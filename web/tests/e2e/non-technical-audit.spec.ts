@@ -14,8 +14,8 @@ const TECHNICAL_JARGON = [
 const PUBLIC_PAGES = [
   { path: '/', name: 'Home' },
   { path: '/ideas', name: 'Ideas' },
-  { path: '/vitality', name: 'Vitality' },
-  { path: '/contribute', name: 'Contribute' },
+  { path: '/news', name: 'News' },
+  { path: '/join', name: 'Join' },
 ];
 
 // Pages may be slow under parallel test load — give them extra headroom.

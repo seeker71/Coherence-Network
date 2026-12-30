@@ -207,11 +207,7 @@ python scripts/local_runner.py --timeout 300`}</code></pre>
         </div>
 
         <p>
-          The data is at{" "}
-          <a href={`${_WEB_UI}/automation`} className="text-amber-600 dark:text-amber-400 hover:underline">
-            coherencycoin.com/automation
-          </a>
-          . The ideas are at{" "}
+          The ideas are at{" "}
           <a href={`${_WEB_UI}/ideas`} className="text-amber-600 dark:text-amber-400 hover:underline">
             coherencycoin.com/ideas
           </a>
@@ -228,7 +224,7 @@ python scripts/local_runner.py --timeout 300`}</code></pre>
         <div className="flex justify-center gap-6 text-sm">
           <Link href="/ideas" className="text-amber-600 dark:text-amber-400 hover:underline">Explore ideas</Link>
           <Link href="/resonance" className="text-amber-600 dark:text-amber-400 hover:underline">Resonance feed</Link>
-          <Link href="/invest" className="text-amber-600 dark:text-amber-400 hover:underline">Invest</Link>
+          <Link href="/news" className="text-amber-600 dark:text-amber-400 hover:underline">News</Link>
         </div>
       </section>
     </main>

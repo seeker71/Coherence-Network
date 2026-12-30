@@ -1,11 +1,7 @@
 import { cookies } from "next/headers";
 
-import { getApiBase } from "@/lib/api";
 import { ActiveNavLink } from "./active_nav_link";
-import {
-  AttributedExternalLink,
-  AttributedInternalLink,
-} from "@/components/content/AttributedExternalLink";
+import { AttributedInternalLink } from "@/components/content/AttributedExternalLink";
 import { ThemeToggle } from "./theme-toggle";
 import { ModeSwitcher } from "./mode-switcher";
 import { WorkspacePicker } from "./workspace-picker";
@@ -33,22 +29,17 @@ const PRIMARY_NAV: NavItemKey[] = [
 ];
 
 // Secondary surfaces — kept in "More" because a new visitor doesn't
-// need them on the first surface. These are the practical doorways a
-// curious arrival might actually want: field kit, playground, garden,
-// blog, and the API for builders.
+// need them on the first surface: the recipes, the news and the blog.
 const SECONDARY_NAV: NavItemKey[] = [
   { href: "/vision/recipes", labelKey: "nav.recipes" },
-  { href: "/invest", labelKey: "nav.invest" },
+  { href: "/news", labelKey: "nav.news" },
   { href: "/blog", labelKey: "nav.blog" },
 ];
 
-// One welcome doorway — collapsed from six because a new visitor
-// shouldn't have to choose between Silence / One sheet / Come in /
-// With us / Begin / Share to find the front door. The /come-in page
-// itself carries the journey through those surfaces; the nav offers
-// one threshold.
+// One welcome doorway, so a new visitor does not have to choose between
+// several to find the front door.
 const DOORWAY_NAV: NavItemKey[] = [
-  { href: "/come-in", labelKey: "nav.entry.comeIn" },
+  { href: "/join", labelKey: "nav.entry.comeIn" },
 ];
 
 function HeartbeatIcon() {
@@ -61,7 +52,6 @@ function HeartbeatIcon() {
 }
 
 export default async function SiteHeader() {
-  const apiBase = getApiBase();
   const cookieStore = await cookies();
   const cookieLang = cookieStore.get("NEXT_LOCALE")?.value;
   const lang: LocaleCode = isSupportedLocale(cookieLang) ? cookieLang : DEFAULT_LOCALE;
@@ -161,15 +151,6 @@ export default async function SiteHeader() {
                         {t(n.labelKey)}
                       </AttributedInternalLink>
                     ))}
-                    <AttributedExternalLink
-                      href={`${apiBase}/docs`}
-                      entityId="api-docs"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="rounded-lg border border-border/30 px-2.5 py-1 text-sm text-muted-foreground hover:text-foreground hover:bg-accent/60 hover:border-border/60 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-ring"
-                    >
-                      {t("nav.apiDocs")}
-                    </AttributedExternalLink>
                   </div>
                 </div>
               </div>
@@ -236,15 +217,6 @@ export default async function SiteHeader() {
                     {t(n.labelKey)}
                   </AttributedInternalLink>
                 ))}
-                <AttributedExternalLink
-                  href={`${apiBase}/docs`}
-                  entityId="api-docs"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block rounded-lg px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-accent/60 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-ring"
-                >
-                  {t("nav.apiDocs")}
-                </AttributedExternalLink>
               </div>
             </nav>
           </details>

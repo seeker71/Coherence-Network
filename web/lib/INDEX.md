@@ -4,17 +4,14 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 43
+**Total files**: 30
 
 | File | Purpose |
 |---|---|
-| [ago.ts](ago.ts) | _no top-of-file purpose_ |
 | [api.ts](api.ts) | _no top-of-file purpose_ |
 | [app-config.ts](app-config.ts) | _no top-of-file purpose_ |
-| [asset-types.ts](asset-types.ts) | Pure helpers for asset types — kept out of any component file so |
 | [attribution-ping-dedupe.ts](attribution-ping-dedupe.ts) | _no top-of-file purpose_ |
 | [attribution-target.ts](attribution-target.ts) | _no top-of-file purpose_ |
-| [automation-page-data.ts](automation-page-data.ts) | _no top-of-file purpose_ |
 | [contained-surface.ts](contained-surface.ts) | Contained surfaces — routes that render as their own self-contained app, |
 | [contributor-session.ts](contributor-session.ts) | _no top-of-file purpose_ |
 | [contributor-sign-in.ts](contributor-sign-in.ts) | _no top-of-file purpose_ |
@@ -25,29 +22,19 @@
 | [hati-grocery-balance.ts](hati-grocery-balance.ts) | Token-silent resilience policy for the private Hati grocery Sheet balance. |
 | [hati-grocery-handoff.ts](hati-grocery-handoff.ts) | _no top-of-file purpose_ |
 | [home-presence-traces.ts](home-presence-traces.ts) | _no top-of-file purpose_ |
-| [html-entities.ts](html-entities.ts) | Many imported asset descriptions arrive carrying WordPress HTML |
 | [humanize.ts](humanize.ts) | _no top-of-file purpose_ |
 | [i18n.ts](i18n.ts) | Locale-text-as-data helpers. |
 | [identity.ts](identity.ts) | Soft-identity helpers shared across client surfaces. |
 | [lineage-works.ts](lineage-works.ts) | lineage-works — chronological order of the load-bearing works in |
-| [live.ts](live.ts) | _no top-of-file purpose_ |
-| [live_refresh.ts](live_refresh.ts) | _no top-of-file purpose_ |
-| [living-signal.ts](living-signal.ts) | _no top-of-file purpose_ |
 | [locale-fetch.ts](locale-fetch.ts) | Server-side helper for locale-aware API fetches. |
 | [locales.ts](locales.ts) | _no top-of-file purpose_ |
 | [named-lineage.ts](named-lineage.ts) | named-lineage — slugs of the load-bearing humans in the lineage, |
 | [presence-node.ts](presence-node.ts) | Shared canonical-id, slug, and alias resolution for presence routes. |
 | [public-config.ts](public-config.ts) | _no top-of-file purpose_ |
 | [reception-policy.ts](reception-policy.ts) | reception-policy.ts — the frozen (ice) projection of the body's |
-| [render-session.ts](render-session.ts) | Render session — tracks lifecycle of one asset render. |
-| [renderer-resolver.ts](renderer-resolver.ts) | Renderer resolver — given a MIME type, find the renderer to use. |
-| [renderer-sdk.ts](renderer-sdk.ts) | Renderer SDK — the public interface for building compatible asset renderers. |
 | [request-locale.ts](request-locale.ts) | _no top-of-file purpose_ |
-| [stewardship-documents.ts](stewardship-documents.ts) | Bounded reader and link rewriter for the repository's public stewardship corpus. |
-| [tasks.ts](tasks.ts) | _no top-of-file purpose_ |
-| [use-paged-list.ts](use-paged-list.ts) | Reusable hook for surfaces that read a paginated list endpoint |
 | [utils.ts](utils.ts) | _no top-of-file purpose_ |
 | [vision-utils.ts](vision-utils.ts) | Shared utilities for Living Collective vision pages. |
-| [visitor.ts](visitor.ts) | visitor — every visitor is a provisional contributor, from their |
+| [visitor.ts](visitor.ts) | _no top-of-file purpose_ |
 | [workspace-server.ts](workspace-server.ts) | Workspace scope — server-only helpers. |
 | [workspace.ts](workspace.ts) | Workspace scope — tenant identity for the web UI. |

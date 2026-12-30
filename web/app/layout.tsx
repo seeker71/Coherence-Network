@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import "./globals.css";
-import RuntimeBeacon from "@/components/runtime-beacon";
-import { SubstrateBadge } from "@/components/SubstrateBadge";
 import { AnonymousMeetingTrace } from "@/components/AnonymousMeetingTrace";
 
 import SiteHeader from "@/components/site_header";
-import LiveUpdatesController from "@/components/live_updates_controller";
 import { RouteEditablePageContent } from "@/components/content/RouteEditablePageContent";
 import { RouteReadPing } from "@/components/content/RouteReadPing";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -130,21 +127,18 @@ export default async function RootLayout({
         >
           {t("common.skipToContent")}
         </a>
-        <RuntimeBeacon />
         <MessagesProvider lang={lang} messages={messages} fallback={fallback}>
           <AnonymousMeetingTrace />
           <RouteReadPing />
           <ThemeProvider>
             <ExpertModeProvider>
               <ChromeGate contained={containedByHost}><SiteHeader /></ChromeGate>
-              <LiveUpdatesController />
               <main id="main-content" className="pb-16 md:pb-0">
                 {children}
                 <RouteEditablePageContent />
               </main>
               <ChromeGate contained={containedByHost}>
                 <MobileBottomNav />
-                <SubstrateBadge />
               </ChromeGate>
             </ExpertModeProvider>
           </ThemeProvider>

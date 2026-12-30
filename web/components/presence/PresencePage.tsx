@@ -437,7 +437,6 @@ function PresenceOverview({
   t: Translator;
 }) {
   const canonicalDisplay = compactUrl(identity.canonical_url);
-  const graphHref = `/nodes/${encodeURIComponent(identity.id)}`;
   const surfaces = [
     ...(identity.canonical_url
       ? [{ provider: identity.provider || "web", url: identity.canonical_url }]
@@ -565,12 +564,6 @@ function PresenceOverview({
               {t("presence.officialSource")}
             </a>
           )}
-          <Link
-            href={graphHref}
-            className="block rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-white/80 hover:bg-white/[0.07]"
-          >
-            {t("presence.graphNode")}
-          </Link>
         </div>
       </div>
     </section>
@@ -702,7 +695,7 @@ function HeldOpen({
           {t("presence.heldOpenBody", { name: identity.name })}
         </p>
         <Link
-          href={`/claim/${encodeURIComponent(identity.id)}`}
+          href={`/people/${encodeURIComponent(identity.id)}/edit`}
           className="mt-3 inline-flex items-center gap-1 text-sm font-medium"
           style={{ color: accent.bg }}
         >

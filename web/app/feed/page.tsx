@@ -117,10 +117,8 @@ function entityHref(entity_type: string, entity_id: string): string {
       return `/vision/${entity_id}`;
     case "idea":
       return `/ideas/${entity_id}`;
-    case "spec":
-      return `/specs/${entity_id}`;
     case "contributor":
-      return `/contributors/${entity_id}/portfolio`;
+      return `/people/${encodeURIComponent(entity_id)}`;
     case "community":
       return `/vision/aligned/${entity_id}`;
     default:
@@ -249,10 +247,10 @@ export default async function FeedPage() {
           {t("explore.exploreMore")} →
         </Link>
         <Link
-          href="/propose"
+          href="/ideas/new"
           className="rounded-full bg-[hsl(var(--chart-2))] hover:opacity-90 text-[hsl(var(--primary-foreground))] px-3 py-1 font-medium"
         >
-          {t("propose.heading")} +
+          {t("ideas.shareIt")} +
         </Link>
         <Link href="/vision/join" className="hover:text-[hsl(var(--chart-2))]">
           {t("feed.stepIn")}

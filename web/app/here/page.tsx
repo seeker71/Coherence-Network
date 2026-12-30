@@ -314,8 +314,8 @@ export default async function HerePage() {
         <Link href="/vision" className="hover:text-[hsl(var(--primary))]">
           {t("here.goExplore")}
         </Link>
-        <Link href="/propose" className="hover:text-[hsl(var(--chart-2))]">
-          {t("here.goPropose")}
+        <Link href="/ideas/new" className="hover:text-[hsl(var(--chart-2))]">
+          {t("ideas.shareIt")}
         </Link>
       </footer>
     </main>

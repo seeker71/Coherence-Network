@@ -8,7 +8,7 @@ import { AttributedInternalLink } from "@/components/content/AttributedExternalL
  * MobileBottomNav — thumb-zone nav for phones.
  *
  * Hidden on surfaces where the page owns its own bottom UI (meeting
- * gestures, propose form submit, explore advance button). Visible as
+ * gestures). Visible as
  * a light shelf with the organism's primary spine everywhere else.
  *
  * The five tabs mirror the desktop primary header so a visitor moving
@@ -31,10 +31,7 @@ const BOTTOM_NAV = [
 // Surfaces where the page draws its own lower-fold controls and the
 // bottom nav would collide with them. The nav simply disappears; scroll
 // still works and the header still carries the "Me" door.
-const HIDDEN_ON_PREFIXES = [
-  "/meet/",
-  "/propose",
-];
+const HIDDEN_ON_PREFIXES = ["/meet/"];
 
 export function MobileBottomNav() {
   const pathname = usePathname() || "";

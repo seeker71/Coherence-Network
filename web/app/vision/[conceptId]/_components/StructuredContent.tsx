@@ -297,7 +297,7 @@ export function StructuredContent({
                 No ideas have been tagged with this concept yet. Be the first to contribute.
               </p>
             )}
-            <Link href={`/contribute?tags=living-collective,${conceptId}`}
+            <Link href="/ideas/new"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300/90 hover:bg-amber-500/20 hover:border-amber-500/30 transition-all text-sm font-medium">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <path d="M12 5v14m-7-7h14" />

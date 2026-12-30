@@ -4,7 +4,6 @@ import { cookies } from "next/headers";
 
 import { EditablePageIntro } from "@/components/content/EditablePageContent";
 import { getApiBase } from "@/lib/api";
-import { formatUsd } from "@/lib/humanize";
 import { createTranslator, type Translator } from "@/lib/i18n";
 import { DEFAULT_LOCALE, isSupportedLocale, type LocaleCode } from "@/lib/locales";
 
@@ -34,7 +33,6 @@ type FallbackIdea = {
   id: string;
   name: string;
   manifestation_status: string;
-  value_gap: number;
   free_energy_score: number;
 };
 
@@ -267,8 +265,8 @@ export default async function ResonancePage() {
         <p className="text-xs text-muted-foreground/80 uppercase tracking-wider">{t("ideas.whereNext")}</p>
         <div className="flex flex-wrap justify-center gap-4 text-sm">
           <Link href="/ideas" className="text-amber-600 dark:text-amber-400 hover:underline">{t("nav.ideas")}</Link>
-          <Link href="/contribute" className="text-amber-600 dark:text-amber-400 hover:underline">{t("nav.contribute")}</Link>
-          <Link href="/invest" className="text-amber-600 dark:text-amber-400 hover:underline">{t("nav.invest")}</Link>
+          <Link href="/news" className="text-amber-600 dark:text-amber-400 hover:underline">{t("nav.news")}</Link>
+          <Link href="/feed" className="text-amber-600 dark:text-amber-400 hover:underline">{t("nav.sub.feed")}</Link>
         </div>
       </nav>
     </main>
@@ -285,7 +283,7 @@ async function FallbackIdeasSection({ lang, t }: { lang: LocaleCode; t: Translat
           {t("resonance.quiet")}
         </p>
         <Link
-          href="/"
+          href="/ideas/new"
           className="text-primary hover:text-foreground transition-colors underline underline-offset-4"
         >
           {t("ideas.shareArrow")}
@@ -314,8 +312,6 @@ async function FallbackIdeasSection({ lang, t }: { lang: LocaleCode; t: Translat
                 {statusIcon(idea.manifestation_status)} {idea.name}
               </Link>
               <div className="mt-1 flex items-center gap-3 text-sm text-muted-foreground">
-                <span>{t("resonance.growthPotential", { amount: formatUsd(idea.value_gap) })}</span>
-                <span>&middot;</span>
                 <span>{idea.manifestation_status}</span>
               </div>
             </div>

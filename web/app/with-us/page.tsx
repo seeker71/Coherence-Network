@@ -489,9 +489,9 @@ export default async function WithUsPage() {
             <ProseLine text={t("withUs.invitationLead")} />
           </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 not-prose pt-2">
+          <div className="not-prose pt-2 grid">
             <Link
-              href="/begin"
+              href="/vision/join"
               className="rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 p-5 transition-colors"
             >
               <p className="text-xs uppercase tracking-widest text-amber-400 mb-1">
@@ -502,20 +502,6 @@ export default async function WithUsPage() {
               </p>
               <p className="text-xs text-muted-foreground mt-2">
                 {t("withUs.doorBeginBody")}
-              </p>
-            </Link>
-            <Link
-              href="/share"
-              className="rounded-xl border border-border/40 bg-card/30 hover:bg-card/50 p-5 transition-colors"
-            >
-              <p className="text-xs uppercase tracking-widest text-amber-400 mb-1">
-                {t("withUs.doorShareEyebrow")}
-              </p>
-              <p className="text-base text-stone-100">
-                {t("withUs.doorShareLabel")}
-              </p>
-              <p className="text-xs text-muted-foreground mt-2">
-                {t("withUs.doorShareBody")}
               </p>
             </Link>
           </div>

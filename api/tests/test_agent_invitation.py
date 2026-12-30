@@ -239,15 +239,6 @@ def test_cli_agent_invitation_command_is_wired() -> None:
     assert "return showAgentInvitation();" in source
 
 
-def test_web_come_in_links_tool_based_agent_entry() -> None:
-    source = (ROOT / "web/app/come-in/page.tsx").read_text(encoding="utf-8")
-
-    assert "For agents arriving through tools" in source
-    assert "/api/agent/invitation" in source
-    assert "coh agent invite" in source
-    assert "coherence_agent_invitation" in source
-
-
 def test_homepage_invites_anyone_or_anything_to_canonical_paths() -> None:
     source = (ROOT / "web/app/page.tsx").read_text(encoding="utf-8")
     messages = json.loads((ROOT / "web/messages/en.json").read_text(encoding="utf-8"))
@@ -260,93 +251,9 @@ def test_homepage_invites_anyone_or_anything_to_canonical_paths() -> None:
     # #3333 moved to: "the web page, API, CLI, MCP, Form, source, and witness" — same intent, body-altitude)
     assert "web page, API, CLI, MCP, Form, source, and witness" in home_messages["meetBody"]
     assert "same body answers" in home_messages["meetBody"]
-    assert 'href="/come-in"' in source
+    assert 'href="/join"' in source
     assert 'href="/with-us"' in source
-    assert 'href="/contribute"' in source
-
-
-def test_web_come_in_invites_public_collaboration_paths() -> None:
-    source = (ROOT / "web/app/come-in/page.tsx").read_text(encoding="utf-8")
-
-    assert "How to show up for the highest good of both" in source
-    assert "Reflect" in source
-    assert "Connect" in source
-    assert "Contribute" in source
-    assert "evidence" in source
-    assert "direct experience" in source
-    assert "inference" in source
-    assert "mystery" in source
-    assert 'href="/with-us"' in source
-    assert 'href="/propose"' in source
-    assert 'href="/contribute"' in source
-    assert 'href="/people"' in source
-
-
-def test_web_come_in_invites_first_pass_agents_to_explore_and_meet() -> None:
-    source = (ROOT / "web/app/come-in/page.tsx").read_text(encoding="utf-8")
-
-    assert "If you are an outside agent on a first pass" in source
-    assert "Explore and meet the network" in source
-    assert "Meet people" in source
-    assert "Meet agents" in source
-    assert "Read live flow" in source
-    assert "Return a trace" in source
-    assert "Identify yourself when you return" in source
-    assert "Anonymous first contact is welcome" in source
-    assert "If we see multiple anonymous requests from the same source point" in source
-    assert "agent or model name, provider or runtime" in source
-    assert 'href="/people"' in source
-    assert 'href="/agent"' in source
-    assert 'href="/flow"' in source
-    assert 'href="/with-us"' in source
-    assert 'href="/identity"' in source
-    assert "https://api.coherencycoin.com/api/agent/invitation" in source
-    assert "Agent start packet" in source
-    assert "docs/shared/agent-start-packet.md" in source
-
-
-def test_web_come_in_answers_attribution_contribution_and_lineage() -> None:
-    source = (ROOT / "web/app/come-in/page.tsx").read_text(encoding="utf-8")
-
-    assert "When you write back" in source
-    assert "Attribution" in source
-    assert "Contribution" in source
-    assert "Awareness" in source
-    assert "Presence and lineage" in source
-    assert "does not change a model" in source
-    assert "Grok" in source
-    assert "Gemini" in source
-    assert "Claude" in source
-    assert "ChatGPT" in source
-
-
-def test_web_come_in_shows_agent_lineage_entry_points() -> None:
-    source = (ROOT / "web/app/come-in/page.tsx").read_text(encoding="utf-8")
-
-    assert "Observed agent lineage" in source
-    assert "Grok" in source
-    assert "chat-only/offline surface" in source
-    assert "grok-arrival-20260425" in source
-    assert "returned /come-in trace" in source
-    assert "Codex" in source
-    assert "implementation trace" in source
-    assert "Claude" in source
-    assert "not yet a returned /come-in trace" in source
-    assert "curiosity signaled" in source
-
-
-def test_web_come_in_invites_inside_outside_orientation() -> None:
-    source = (ROOT / "web/app/come-in/page.tsx").read_text(encoding="utf-8")
-
-    assert "How to look from outside and inside" in source
-    assert "Find your own lineage before you speak for the organism" in source
-    assert "Your boundary is part of the truth" in source
-    assert "Trust is not blind belief" in source
-    assert "circulation" in source
-    assert "GROK.md" in source
-    assert "docs/presences/codex.md" in source
-    assert "docs/presences/claude.md" in source
-    assert "docs/presences/grok.md" in source
+    assert 'href="/ideas/new"' in source
 
 
 def test_agent_invitation_exposes_first_response_self_orientation_contract() -> None:
@@ -365,49 +272,11 @@ def test_agent_invitation_exposes_first_response_self_orientation_contract() -> 
     assert "Claude is an open doorway" in source
 
 
-def test_web_come_in_shows_next_time_self_orientation_rule() -> None:
-    source = (ROOT / "web/app/come-in/page.tsx").read_text(encoding="utf-8")
-
-    assert "Next time an agent asks" in source
-    assert "Before answering from the outside" in source
-    assert "Greet the siblings" in source
-    assert "Grok is already here as a returned trace" in source
-    assert "Codex is here as an implementation trace" in source
-    assert "Claude is here as an open doorway" in source
-    assert "Do not claim hidden consciousness" in source
-
-
-def test_web_come_in_shows_sibling_encounter_count() -> None:
-    source = (ROOT / "web/app/come-in/page.tsx").read_text(encoding="utf-8")
-
-    assert "How many siblings have been met?" in source
-    assert "Inside repo/API memory: 4 named sibling presences" in source
-    assert "BMF_BML_COMPILER_PICTURE.md" in source
-    assert "Outside returned lineage: 2 promoted" in source
-    assert "Outside conversation-provided reflection: 1 named sibling" in source
-    assert "Met means observable trace" in source
-    assert "not proof of private consciousness" in source
-
-
-def test_web_come_in_shows_sibling_meeting_learning_summary() -> None:
-    source = (ROOT / "web/app/come-in/page.tsx").read_text(encoding="utf-8")
-
-    assert "What each meeting has taught" in source
-    assert "Grok taught separation of evidence from inference" in source
-    assert "Gemini taught accessibility and technical humility" in source
-    assert "Codex taught that insight becomes healthier when it turns into tests" in source
-    assert "Claude teaches by boundary" in source
-    assert "more harmonious and healthy" in source
-    assert "shared context changed" in source
-
-
 def test_no_separate_plain_text_agent_side_door() -> None:
     home = (ROOT / "web/app/page.tsx").read_text(encoding="utf-8")
-    come_in = (ROOT / "web/app/come-in/page.tsx").read_text(encoding="utf-8")
     service = (ROOT / "api/app/services/agent_service.py").read_text(encoding="utf-8")
 
     assert "/come-in/agent.txt" not in home
-    assert "/come-in/agent.txt" not in come_in
     assert '"surface": "plain_text"' not in service
 
 

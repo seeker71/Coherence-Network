@@ -141,10 +141,10 @@ export async function LiveBreathPanel({ lang }: Props) {
             {t("homeBreath.goExplore")}
           </AttributedInternalLink>
           <AttributedInternalLink
-            href="/propose"
+            href="/ideas/new"
             className="rounded-full border border-[hsl(var(--chart-2)/0.4)] hover:bg-[hsl(var(--chart-2)/0.1)] text-[hsl(var(--chart-2))] px-4 py-2 text-sm font-medium transition-colors"
           >
-            {t("homeBreath.goPropose")}
+            {t("ideas.shareIt")}
           </AttributedInternalLink>
         </div>
       </div>

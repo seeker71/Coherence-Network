@@ -209,7 +209,7 @@ const FALLBACK_HUB: VisionHubContent = {
     ],
   },
   blueprints: [
-    { title: "Economy", concept_id: "lc-economy", href: "/vision/economy", desc: "Energy in social form. Visible circulation, contribution, vitality buffers, and repurposed-now transformations.", tag: "0" },
+    { title: "Economy", concept_id: "lc-economy", href: "/vision/lc-economy", desc: "Energy in social form. Visible circulation, contribution, vitality buffers, and repurposed-now transformations.", tag: "0" },
     { title: "Space", concept_id: "lc-space", href: "/vision/lc-space", desc: "Common houses, private nests, workshops. Cob, timber, rammed earth.", tag: "7" },
     { title: "Nourishment", concept_id: "lc-nourishment", href: "/vision/lc-nourishment", desc: "Food forests, community kitchens, fermentation. Permaculture plans.", tag: "8" },
     { title: "Land", concept_id: "lc-land", href: "/vision/lc-land", desc: "Keyline design, regeneration, and water harvesting systems.", tag: "8" },
@@ -373,7 +373,7 @@ function localizeFallbackHub(hub: VisionHubContent, lang: LocaleCode): VisionHub
     "A Traveler Arrives": "Ein Reisender kommt an",
   };
   const cardText: Record<string, Partial<HubCard>> = {
-    "/vision/economy": { title: "Ökonomie", desc: "Energie in sozialer Form. Sichtbare Zirkulation, Beitrag, Lebendigkeits-Puffer und Verwandlung dessen, was jetzt da ist." },
+    "/vision/lc-economy": { title: "Ökonomie", desc: "Energie in sozialer Form. Sichtbare Zirkulation, Beitrag, Lebendigkeits-Puffer und Verwandlung dessen, was jetzt da ist." },
     "/vision/lc-space": { title: "Raum", desc: "Gemeinschaftshäuser, private Nester, Werkstätten. Lehm, Holz, Stampflehm." },
     "/vision/lc-nourishment": { title: "Nahrung", desc: "Nahrungswälder, Gemeinschaftsküchen, Fermentation und Permakulturpläne." },
     "/vision/lc-land": { title: "Land", desc: "Keyline-Design, Regeneration und Systeme zur Wasserernte." },

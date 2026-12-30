@@ -3,11 +3,9 @@ import { test, expect } from '@playwright/test';
 const PAGES_TO_CHECK = [
   '/',
   '/ideas',
-  '/specs',
-  '/contributors',
-  '/vitality',
-  '/governance',
-  '/ontology',
+  '/news',
+  '/people',
+  '/vision',
   '/concepts/garden',
 ];
 

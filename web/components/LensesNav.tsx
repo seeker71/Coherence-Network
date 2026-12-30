@@ -4,9 +4,7 @@ import Link from "next/link";
  * LensesNav — surfaces the same body through different perspectives.
  *
  * The network has multiple ways to look at "who is here": the
- * directory (every presence by kind), contributors (paged by
- * registration), peers (resonance-matched to your frequency), the
- * guided presence walk.
+ * directory (every presence by kind) and the guided presence walk.
  * Each is a different lens on the same field, not a duplicate.
  *
  * Per Urs's directive on the doorway-walk: these lenses stay; what
@@ -24,8 +22,6 @@ export type LensKey =
   // Legacy alias kept for surfaces still using "people" as the lens
   // identifier — they still highlight the directory lens correctly.
   | "people"
-  | "contributors"
-  | "peers"
   | "presence-walk";
 
 const LENSES: Array<{
@@ -39,18 +35,6 @@ const LENSES: Array<{
     href: "/presences",
     label: "Presences",
     desc: "Every cell, place, gathering, practice, and work the body holds",
-  },
-  {
-    key: "contributors",
-    href: "/contributors",
-    label: "Contributors",
-    desc: "Paged through the body's registration",
-  },
-  {
-    key: "peers",
-    href: "/peers",
-    label: "Peers",
-    desc: "Resonance-matched to your frequency",
   },
   {
     key: "presence-walk",

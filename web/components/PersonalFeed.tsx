@@ -45,12 +45,8 @@ function entityHref(entity_type: string, entity_id: string): string {
       return `/vision/${enc}`;
     case "idea":
       return `/ideas/${enc}`;
-    case "spec":
-      return `/specs/${enc}`;
     case "contributor":
-      return `/contributors/${enc}/portfolio`;
-    case "proposal":
-      return `/meet/proposal/${enc}`;
+      return `/people/${enc}`;
     default:
       return `/meet/${entity_type}/${enc}`;
   }
@@ -77,18 +73,12 @@ function iconForReason(reason: string): string {
       return "🌱";
     case "i_reacted":
       return "💬";
-    case "i_proposed":
-      return "📜";
     case "i_supported":
       return "💛";
     case "replied_to_me":
       return "↩️";
     case "reaction_on_my_voice":
       return "✨";
-    case "lifted_from_my_proposal":
-      return "🌾";
-    case "lifted_from_proposal_i_supported":
-      return "🌾";
     default:
       return "•";
   }
@@ -120,7 +110,7 @@ export function PersonalFeed({ strings }: Props) {
         return;
       }
       const data = await res.json();
-      setItems(data.items || []);
+      setItems((data.items || []).filter((it: Item) => it.entity_type !== "proposal"));
     } catch {
       setItems([]);
     } finally {
