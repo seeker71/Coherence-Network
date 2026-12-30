@@ -186,15 +186,6 @@ def _default_config() -> dict[str, Any]:
                 "http://localhost:3001",
             ]
         },
-        "translator": {
-            "backend": "libretranslate",
-            "libretranslate_url": "http://libretranslate:5000",
-            "libretranslate_key": None,
-            "anthropic_api_key": None,
-            "anthropic_api_url": "https://api.anthropic.com/v1/messages",
-            "anthropic_model": "claude-haiku-4-5-20251001",
-            "timeout_seconds": 120,
-        },
         "news": {
             "sources_path": "config/news-sources.json",
             "cache_ttl_seconds": 900,

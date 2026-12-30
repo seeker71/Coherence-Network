@@ -187,7 +187,7 @@ def test_api_server_reads_internal_proxy_trust_from_file_backed_config(monkeypat
     assert "--forwarded-allow-ips=*" not in dockerfile
 
 
-def test_api_image_carries_only_what_the_service_and_native_api_read() -> None:
+def test_api_image_carries_only_what_the_service_reads() -> None:
     dockerfile = (REPO_ROOT / "Dockerfile.api").read_text(encoding="utf-8")
     runtime = dockerfile.split("# Stage 2 — Python runtime", 1)[1]
     from_checkout = re.findall(r"^COPY (?!--from)(\S+) ", runtime, re.MULTILINE)

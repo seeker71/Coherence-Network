@@ -149,7 +149,8 @@ with tempfile.TemporaryDirectory() as raw_tmp:
     rendered = compose_path.read_text(encoding="utf-8")
     required = (
         'existing.api: "kept"',
-        'traefik.http.routers.coherence-api.rule: "Host(`api.coherencycoin.com`)"',
+        'traefik.http.routers.coherence-api.rule: "Host(`api.coherencycoin.com`) && (PathPrefix(`/api/grocery`) || PathPrefix(`/api/household`))"',
+        'traefik.http.routers.coherence-api.priority: "400"',
         'traefik.http.routers.coherence-api.service: "coherence-api"',
         'traefik.http.services.coherence-api.loadbalancer.server.port: "8000"',
         '- "existing.web=kept"',
@@ -188,7 +189,7 @@ if verify <= retire:
     raise SystemExit("running API labels are not verified after sibling ingress retires")
 
 aligned_start = source.index(
-    'if [[ "$OLD_SHA" == "$TARGET_SHA" && "$RUNNING_SHA" == "$TARGET_SHA" ]]; then'
+    'if [[ "$OLD_SHA" == "$TARGET_SHA" && "$RUNNING_API_SHA" == "$TARGET_SHA" && "$RUNNING_WEB_SHA" == "$TARGET_SHA" ]]; then'
 )
 aligned_end = source.index("\nfi\n", aligned_start)
 aligned = source[aligned_start:aligned_end]
@@ -201,7 +202,7 @@ if not aligned_retire < aligned_verify < aligned_exit:
     raise SystemExit("already-aligned recovery can exit before ingress authority is retired and verified")
 PY
 
-# Exercise gitlink-aware routing in isolated local repositories. These fixtures
+# Exercise submodule hydration in isolated local repositories. These fixtures
 # never invoke Docker, deploy, or the network; Docker/log are shell stubs.
 ROUTING_FIXTURE="$(mktemp -d)"
 cleanup_routing_fixture() {
@@ -236,26 +237,6 @@ git -C "$SUPER_REPO/form" checkout -q "$KERNEL_V2"
 git -C "$SUPER_REPO" add form
 git -C "$SUPER_REPO" commit -qm 'pin kernel v2'
 SUPER_V2="$(git -C "$SUPER_REPO" rev-parse HEAD)"
-
-eval "$(extract_shell_function changed_paths_between "$DEPLOY_SCRIPT")"
-eval "$(extract_shell_function services_to_rebuild "$DEPLOY_SCRIPT")"
-REPO_DIR="$SUPER_REPO"
-expanded_paths="$(changed_paths_between "$SUPER_V1" "$SUPER_V2")"
-grep -Fxq 'form' <<<"$expanded_paths" \
-  || fail "gitlink path expansion drops the superproject form path"
-grep -Fxq 'form/form/form-stdlib/kernel-band.fk' <<<"$expanded_paths" \
-  || fail "gitlink path expansion does not expose changed stdlib recipes"
-grep -Fxq 'form/form/form-stdlib/form-ontology.json' <<<"$expanded_paths" \
-  || fail "gitlink path expansion does not expose changed Blueprint tissue"
-[[ "$(services_to_rebuild "$SUPER_V1" "$SUPER_V2")" == "api pulse" ]] \
-  || fail "an exact stdlib gitlink bump does not rebuild both native consumers"
-
-printf '%s\n' 'CMD ["node", "web/server.js"]' >"$SUPER_REPO/Dockerfile.web"
-git -C "$SUPER_REPO" add Dockerfile.web
-git -C "$SUPER_REPO" commit -qm 'repair web standalone entrypoint'
-SUPER_V3="$(git -C "$SUPER_REPO" rev-parse HEAD)"
-[[ "$(services_to_rebuild "$SUPER_V2" "$SUPER_V3")" == "web" ]] \
-  || fail "a root Dockerfile.web change does not route to a web rebuild"
 
 eval "$(extract_shell_function sync_pinned_submodules "$DEPLOY_SCRIPT")"
 
@@ -317,17 +298,6 @@ mkdir -p "$SUPER_REPO/form/.cache"
 printf '%s\n' 'disposable crash report' >"$SUPER_REPO/form/.cache/crash.json"
 (cd "$SUPER_REPO" && GIT_ALLOW_PROTOCOL=file sync_pinned_submodules) \
   || fail "deploy rejects allowlisted form cache output"
-# Simulate a shallow submodule that has the new pin but not the old one. The
-# helper must conservatively enumerate the full new snapshot, not lose routing.
-rm -rf "$SUPER_REPO/form" "$SUPER_REPO/.git/modules/form"
-git clone -q --depth 1 "file://$KERNEL_REPO" "$SUPER_REPO/form"
-if git -C "$SUPER_REPO/form" cat-file -e "${KERNEL_V1}^{commit}" 2>/dev/null; then
-  fail "shallow fixture unexpectedly retained the old kernel commit"
-fi
-fallback_paths="$(cd "$SUPER_REPO" && changed_paths_between "$SUPER_V1" "$SUPER_V2")"
-grep -Fxq 'form/form/form-stdlib/kernel-band.fk' <<<"$fallback_paths" \
-  || fail "missing old gitlink commit does not fall back to the full new snapshot"
-
 cleanup_routing_fixture
 trap - EXIT
 
@@ -344,14 +314,14 @@ grep -Fq 'deploy/hostinger/deploy-lock.sh' "$WORKFLOW" \
   || fail "workflow does not install the shared ownership helper"
 grep -Fq 'bash "$DEPLOY_PATH/auto-deploy.sh" "$TARGET_SHA"' "$DEPLOY_AND_VERIFY" \
   || fail "locked Hostinger carrier does not run auto-deploy"
-grep -Fq './scripts/verify_web_api_deploy.sh "$PUBLIC_API_BASE" "$PUBLIC_WEB_BASE"' "$DEPLOY_AND_VERIFY" \
+grep -Fq './scripts/verify_web_api_deploy.sh "$PUBLIC_API_BASE" "$PUBLIC_WEB_BASE" "$TARGET_SHA"' "$DEPLOY_AND_VERIFY" \
   || fail "locked Hostinger carrier releases before public verification"
 grep -Fq 'stabilize_api_after_maintenance || exit 1' "$DEPLOY_SCRIPT" \
   || fail "Hostinger deploy does not prove API stability after maintenance"
 if [[ "$(grep -Fc 'stabilize_api_after_maintenance || exit 1' "$DEPLOY_SCRIPT")" -ne 2 ]]; then
   fail "both aligned and rebuilt deploy paths must prove API stability after maintenance"
 fi
-grep -Fq 'curl -fsS --max-time 15 https://api.coherencycoin.com/api/ping' "$DEPLOY_SCRIPT" \
+grep -Fq 'curl -fsS --max-time 15 https://api.coherencycoin.com/api/grocery/categories' "$DEPLOY_SCRIPT" \
   || fail "post-maintenance stability window does not prove the public Traefik route"
 grep -Fq "current_restarts" "$DEPLOY_SCRIPT" \
   || fail "post-maintenance stability window does not detect API restart loops"
@@ -364,7 +334,7 @@ grep -Fq -- '--wait --wait-timeout 180 --force-recreate api' "$DEPLOY_AND_VERIFY
   || fail "public verifier repair does not re-register the API container with Traefik"
 grep -Fq 'repair_used=1' "$DEPLOY_AND_VERIFY" \
   || fail "public verifier repair is not bounded to one recreate"
-grep -Fq '! curl -fsS --max-time 15 "$PUBLIC_API_BASE/api/ping"' "$DEPLOY_AND_VERIFY" \
+grep -Fq '! curl -fsS --max-time 15 "$PUBLIC_API_BASE/api/grocery/categories"' "$DEPLOY_AND_VERIFY" \
   || fail "public verifier recreates the API without first observing its public route"
 grep -Fq "docker compose up --help" "$DEPLOY_AND_VERIFY" \
   || fail "public verifier repair does not distinguish unsupported --wait from a health timeout"
@@ -380,7 +350,7 @@ if grep -Fq -- '- name: Verify public deployment' "$WORKFLOW"; then
   fail "public verification still runs after the shared deployment lock releases"
 fi
 deploy_line="$(grep -nF 'bash "$DEPLOY_PATH/auto-deploy.sh" "$TARGET_SHA"' "$DEPLOY_AND_VERIFY" | cut -d: -f1)"
-verify_line="$(grep -nF './scripts/verify_web_api_deploy.sh "$PUBLIC_API_BASE" "$PUBLIC_WEB_BASE"' "$DEPLOY_AND_VERIFY" | cut -d: -f1)"
+verify_line="$(grep -nF './scripts/verify_web_api_deploy.sh "$PUBLIC_API_BASE" "$PUBLIC_WEB_BASE" "$TARGET_SHA"' "$DEPLOY_AND_VERIFY" | cut -d: -f1)"
 if [[ -z "$deploy_line" || -z "$verify_line" || "$deploy_line" -ge "$verify_line" ]]; then
   fail "locked Hostinger carrier does not keep deploy before public verification"
 fi
@@ -419,14 +389,5 @@ grep -Fq 'COPY --from=builder /src/web/public ./web/public' "$ROOT_DIR/Dockerfil
 
 grep -Fq '"api_base": "https://api.github.com"' "$ROOT_DIR/api/config/api.json" \
   || fail "canonical API config does not declare the public GitHub API origin"
-
-grep -Fq 'if not isinstance(github, dict):' "$DEPLOY_SCRIPT" \
-  || fail "deploy script does not normalize null GitHub runtime configuration"
-
-grep -Fq 'if not isinstance(api_base, str) or not api_base.strip():' "$DEPLOY_SCRIPT" \
-  || fail "deploy script does not repair missing, null, or blank GitHub API origins"
-
-grep -Fq 'github["api_base"] = "https://api.github.com"' "$DEPLOY_SCRIPT" \
-  || fail "deploy script does not seed the native release-gate GitHub API origin"
 
 echo "hostinger form deploy path: PASS"

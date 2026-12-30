@@ -1177,15 +1177,11 @@
     ],
     "alreadyEyebrow": "Lo que ya está aquí",
     "alreadyH2": "Un cuerpo ya respirando",
-    "alreadyLead": "Coherence Network ya corre como un cuerpo — joven y pequeño, y aun así probado por cuatro vías donde cuenta: web, API, base de datos de grafos, un runtime de Form/sustrato cuyos kernels concuerdan a través de cuatro brazos, memoria de relación entre agentes, chrome multilingüe, un testigo que mide el pulso del cuerpo continuamente, Coherence Coin y una tesorería que deja fluir el valor de vuelta a la economía existente.",
+    "alreadyLead": "Coherence Network ya corre como un cuerpo — joven y pequeño, y aun así probado por cuatro vías donde cuenta: web, API, base de datos de grafos, un runtime de Form/sustrato cuyos kernels concuerdan a través de cuatro brazos, memoria de relación entre agentes, chrome multilingüe, Coherence Coin y una tesorería que deja fluir el valor de vuelta a la economía existente.",
     "alreadyItems": [
       {
         "label": "Memoria.",
         "body": "Cada visión, decisión, aprendizaje vive en el grafo de la red — specs, ideas, conceptos, todos navegables, todos enlazados."
-      },
-      {
-        "label": "Testigo.",
-        "body": "Un pulso que puedes leer en cualquier momento. En vivo en [pulse.coherencycoin.com](https://pulse.coherencycoin.com)."
       },
       {
         "label": "Coherence Coin.",

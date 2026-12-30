@@ -21,19 +21,16 @@ log() {
 
 # A deploy cancelled mid-recreate (concurrency cancel-in-progress) can leave
 # sibling services stopped while the repo and the api container sit aligned
-# at the target SHA — web and pulse down, every Traefik route for them dark,
-# and the witness unable to report the silence it is part of. That exact
+# at the target SHA — web down, every Traefik route for it dark. That exact
 # state shipped on 2026-06-10: the 14:14Z rollout was cancelled by the next
 # push, web never came back, and the next run's "Already flowing" exited 0.
 # So every path through this script calls this: start whatever is stopped
-# (up -d is idempotent for running services), hard-require the public organs
-# (api, web), and name the witness loudly when it is down — a dark witness
-# verifies blind.
+# (up -d is idempotent for running services) and hard-require both services.
 ensure_all_services_up() {
   local running missing svc
   running="$(docker compose -f "$COMPOSE_ROOT/docker-compose.yml" ps --format '{{.Service}} {{.State}}' 2>/dev/null | awk '$2=="running" {print $1}')"
   missing=""
-  for svc in api web pulse; do
+  for svc in api web; do
     if ! printf '%s\n' "$running" | grep -qx "$svc"; then
       missing="${missing} ${svc}"
     fi
@@ -41,10 +38,10 @@ ensure_all_services_up() {
   if [[ -z "$missing" ]]; then
     return 0
   fi
-  log "services down:${missing} — raising the whole body (docker compose up -d)"
-  if ! docker compose -f "$COMPOSE_ROOT/docker-compose.yml" up -d --wait --wait-timeout 180 2>&1 | tee -a "$LOG_FILE"; then
+  log "services down:${missing} — raising them (docker compose up -d)"
+  if ! docker compose -f "$COMPOSE_ROOT/docker-compose.yml" up -d --wait --wait-timeout 180 api web 2>&1 | tee -a "$LOG_FILE"; then
     log "compose up --wait failed or unsupported; falling back to plain up -d"
-    docker compose -f "$COMPOSE_ROOT/docker-compose.yml" up -d 2>&1 | tee -a "$LOG_FILE" || true
+    docker compose -f "$COMPOSE_ROOT/docker-compose.yml" up -d api web 2>&1 | tee -a "$LOG_FILE" || true
   fi
   local deadline=$(( $(date +%s) + 180 ))
   for svc in api web; do
@@ -56,9 +53,6 @@ ensure_all_services_up() {
       sleep 3
     done
   done
-  if ! docker compose -f "$COMPOSE_ROOT/docker-compose.yml" ps --format '{{.Service}} {{.State}}' 2>/dev/null | awk '$1=="pulse" && $2=="running"' | grep -q .; then
-    log "WARN: pulse (the witness) is still not running — the body deploys blind until it breathes"
-  fi
   log "all core services running"
 }
 
@@ -87,6 +81,8 @@ require_file "$COMPOSE_ROOT/.env"
 API_PUBLIC_HOST_CHANGED=0
 HATI_WEB_HOSTS_CHANGED=0
 
+# api.coherencycoin.com belongs to NUMS, deployed on its own. The api service
+# answers only its two path families there, ahead of NUMS by priority.
 ensure_public_host_routes() {
   local result
   result="$(COMPOSE_FILE="$COMPOSE_ROOT/docker-compose.yml" python3 - <<'PY'
@@ -198,10 +194,10 @@ def reconcile_service_labels(name: str, labels: dict[str, str]) -> bool:
 targets = {
     "api": {
         "traefik.enable": "true",
-        "traefik.http.routers.coherence-api.rule": "Host(`api.coherencycoin.com`)",
+        "traefik.http.routers.coherence-api.rule": "Host(`api.coherencycoin.com`) && (PathPrefix(`/api/grocery`) || PathPrefix(`/api/household`))",
         "traefik.http.routers.coherence-api.entrypoints": "websecure",
         "traefik.http.routers.coherence-api.tls.certresolver": "letsencrypt",
-        "traefik.http.routers.coherence-api.priority": "100",
+        "traefik.http.routers.coherence-api.priority": "400",
         "traefik.http.routers.coherence-api.service": "coherence-api",
         "traefik.http.services.coherence-api.loadbalancer.server.port": "8000",
     },
@@ -233,7 +229,7 @@ PY
   case ",$result," in
     *,api,*)
       API_PUBLIC_HOST_CHANGED=1
-      log "API public host: added/normalized Traefik route for api.coherencycoin.com"
+      log "API public host: added/normalized Traefik route for /api/grocery and /api/household"
       ;;
     *)
       log "API public host: Traefik route already present"
@@ -293,9 +289,10 @@ import sys
 labels = json.load(sys.stdin)
 expected = {
     "traefik.enable": "true",
-    "traefik.http.routers.coherence-api.rule": "Host(`api.coherencycoin.com`)",
+    "traefik.http.routers.coherence-api.rule": "Host(`api.coherencycoin.com`) && (PathPrefix(`/api/grocery`) || PathPrefix(`/api/household`))",
     "traefik.http.routers.coherence-api.entrypoints": "websecure",
     "traefik.http.routers.coherence-api.tls.certresolver": "letsencrypt",
+    "traefik.http.routers.coherence-api.priority": "400",
     "traefik.http.routers.coherence-api.service": "coherence-api",
     "traefik.http.services.coherence-api.loadbalancer.server.port": "8000",
 }
@@ -307,10 +304,10 @@ wrong = {
 if wrong:
     raise SystemExit(f"API public host labels are absent or stale: {wrong}")
 '; then
-    log "FAIL: running API container does not own the api.coherencycoin.com Traefik route"
+    log "FAIL: running API container does not own its api.coherencycoin.com paths"
     return 1
   fi
-  log "API public host: running container owns api.coherencycoin.com -> api:8000"
+  log "API public host: running container owns /api/grocery and /api/household -> api:8000"
 }
 
 api_serving_window() {
@@ -328,8 +325,8 @@ api_serving_window() {
   fi
 
   # Require three consecutive local + public successes. The local probe proves
-  # uvicorn can answer; the public probe proves Traefik still owns the Host
-  # route. Keeping the same container id and restart count across the window
+  # uvicorn can answer; the public probe proves Traefik still sends the
+  # service its paths. Keeping the same container id and restart count across the window
   # catches a restart loop that can otherwise look healthy for one request.
   # 300 s, not 75: the Hostinger host steals ~60 % of its CPU and a cold API warms its caches
   # under the first bot requests; 75 s declared a healthy body unstable and recreated it (2026-10-26).
@@ -344,7 +341,7 @@ api_serving_window() {
     if docker compose -f "$COMPOSE_ROOT/docker-compose.yml" exec -T api \
         sh -lc 'curl -fsS --max-time 20 http://127.0.0.1:8000/api/ping >/dev/null' \
         >/dev/null 2>&1 \
-      && curl -fsS --max-time 15 https://api.coherencycoin.com/api/ping >/dev/null 2>&1; then
+      && curl -fsS --max-time 15 https://api.coherencycoin.com/api/grocery/categories >/dev/null 2>&1; then
       consecutive=$((consecutive + 1))
       if [[ "$consecutive" -ge 3 ]]; then
         return 0
@@ -399,49 +396,6 @@ sync_pinned_submodules() {
   python3 scripts/prepare_form_submodule.py --repo-root . --verify-clean
 }
 
-# A submodule update is represented in the superproject as the single path
-# `form`. Expand that gitlink change through the pinned old/new kernel commits
-# so every downstream path router keeps seeing repository-relative paths. When
-# the old commit is unavailable (for example, a shallow first deploy), list the
-# complete new snapshot; when even the new snapshot cannot be read, return an
-# explicit sentinel so callers take their conservative full-refresh path.
-changed_paths_between() {
-  local from="$1" to="$2"
-  local changed nested old_entry new_entry old_mode new_mode old_oid new_oid
-
-  if ! changed="$(cd "$REPO_DIR" && git diff --name-only "$from".."$to" 2>/dev/null)"; then
-    return 1
-  fi
-  printf '%s\n' "$changed" | sed '/^$/d'
-  if ! grep -Fxq 'form' <<< "$changed"; then
-    return 0
-  fi
-
-  old_entry="$(cd "$REPO_DIR" && git ls-tree "$from" -- form 2>/dev/null || true)"
-  new_entry="$(cd "$REPO_DIR" && git ls-tree "$to" -- form 2>/dev/null || true)"
-  read -r old_mode _ old_oid _ <<< "$old_entry"
-  read -r new_mode _ new_oid _ <<< "$new_entry"
-
-  if [[ "$old_mode" == "160000" && "$new_mode" == "160000" ]] \
-    && git -C "$REPO_DIR/form" cat-file -e "${old_oid}^{commit}" 2>/dev/null \
-    && git -C "$REPO_DIR/form" cat-file -e "${new_oid}^{commit}" 2>/dev/null; then
-    if nested="$(git -C "$REPO_DIR/form" diff --name-only "$old_oid".."$new_oid" 2>/dev/null)"; then
-      printf '%s\n' "$nested" | sed '/^$/d; s#^#form/#'
-      return 0
-    fi
-  fi
-
-  if [[ "$new_mode" == "160000" ]] \
-    && git -C "$REPO_DIR/form" cat-file -e "${new_oid}^{commit}" 2>/dev/null; then
-    if nested="$(git -C "$REPO_DIR/form" ls-tree -r --name-only "$new_oid" 2>/dev/null)"; then
-      printf '%s\n' "$nested" | sed '/^$/d; s#^#form/#'
-      return 0
-    fi
-  fi
-
-  printf '%s\n' 'form/.gitlink-diff-unavailable'
-}
-
 OLD_SHA="$(git rev-parse HEAD)"
 log "Deploy begin — old_sha=${OLD_SHA:0:12} target_sha=${TARGET_SHA:-(resolving)} branch=${BRANCH}"
 git fetch --prune origin "+refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}" --quiet
@@ -461,38 +415,37 @@ if ! git cat-file -e "${TARGET_SHA}^{commit}" 2>/dev/null; then
 fi
 git cat-file -e "${TARGET_SHA}^{commit}"
 
-# The container's immutable source label is the release identity. Reading it
-# does not execute deep health or native proof work to choose a build scope.
-RUNNING_SHA="$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' \
-  "$(docker compose -f "$COMPOSE_ROOT/docker-compose.yml" ps --status running -q api)" 2>/dev/null || true)"
-RUNNING_SHORT="${RUNNING_SHA:0:12}"
-[[ -z "$RUNNING_SHORT" ]] && RUNNING_SHORT="unknown"
+# The container's immutable source label is the release identity.
+running_revision() {
+  docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' \
+    "$(docker compose -f "$COMPOSE_ROOT/docker-compose.yml" ps --status running -q "$1")" 2>/dev/null || true
+}
 
-if [[ "$OLD_SHA" == "$TARGET_SHA" && "$RUNNING_SHA" == "$TARGET_SHA" ]]; then
+RUNNING_API_SHA="$(running_revision api)"
+RUNNING_WEB_SHA="$(running_revision web)"
+RUNNING_SHORT="api ${RUNNING_API_SHA:0:12} web ${RUNNING_WEB_SHA:0:12}"
+
+if [[ "$OLD_SHA" == "$TARGET_SHA" && "$RUNNING_API_SHA" == "$TARGET_SHA" && "$RUNNING_WEB_SHA" == "$TARGET_SHA" ]]; then
   sync_pinned_submodules
-  log "Already flowing at ${TARGET_SHA:0:12} (repo and running API aligned)"
+  log "Already flowing at ${TARGET_SHA:0:12} (repo, api and web aligned)"
   # The reconciler may find labels already present because a previous deploy
   # wrote docker-compose.yml but did not include that service in `compose up`.
   # This idempotent update makes Traefik ingest both API and Hati host routes.
   log "Public host routes: reconciling API and Hati web service labels"
   docker compose -f "$COMPOSE_ROOT/docker-compose.yml" up -d api web 2>&1 | tee -a "$LOG_FILE"
-  # Aligned repo + api is necessary, not sufficient — raise any stopped
-  # siblings (web, pulse) before resting, or this exit masks their silence.
   ensure_all_services_up || exit 1
   # A cancelled rollout can leave proof siblings owning higher-priority
   # Traefik routes. SHA alignment must never bypass authority retirement.
   retire_sibling_kernel_routers || exit 1
   verify_api_public_host_route || exit 1
-  # Read the serving revision and route; retrieval care follows its own input
-  # changes as described in docs/DEPLOY.md.
   stabilize_api_after_maintenance || exit 1
   exit 0
 fi
 
 if [[ "$OLD_SHA" == "$TARGET_SHA" ]]; then
-  log "Repo aligned at ${TARGET_SHA:0:12} but running API is at ${RUNNING_SHORT} — rebuilding containers"
+  log "Repo aligned at ${TARGET_SHA:0:12} but running ${RUNNING_SHORT} — rebuilding containers"
 else
-  log "Deploying ${OLD_SHA:0:12} -> ${TARGET_SHA:0:12} (running API at ${RUNNING_SHORT})"
+  log "Deploying ${OLD_SHA:0:12} -> ${TARGET_SHA:0:12} (running ${RUNNING_SHORT})"
   git reset --hard "$TARGET_SHA" >/dev/null
   git clean -fd >/dev/null
 fi
@@ -535,67 +488,11 @@ for key, value in keys.items():
 env_path.write_text("\n".join(out) + "\n")
 PY
 
-python3 - <<PY
-import json
-import os
-from pathlib import Path
-
-sha = "${TARGET_SHA}"
-config_path = Path("${REPO_DIR}/api/config/api.json")
-config = json.loads(config_path.read_text())
-config["deployed_sha"] = sha
-web = config.setdefault("web", {})
-web["deployed_sha"] = sha
-web["updated_at"] = sha
-tmp_path = config_path.with_suffix(config_path.suffix + ".tmp")
-tmp_path.write_text(json.dumps(config, indent=2) + "\n")
-tmp_path.replace(config_path)
-
-# Production loads this higher-precedence file inside the API container.  Keep
-# the live release identity file-backed and atomic; environment SHA stamps are
-# compatibility metadata only and are never the observer's authority.
-runtime_path = Path("/root/.coherence-network/config.json")
-runtime_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-runtime = json.loads(runtime_path.read_text()) if runtime_path.exists() else {}
-runtime["deployed_sha"] = sha
-runtime.setdefault("web", {})["deployed_sha"] = sha
-runtime["web"]["updated_at"] = sha
-runtime.setdefault("deployment_observer", {})["enabled"] = True
-# The native release-gate route reads only the production runtime config.
-# Seed the public GitHub API origin while preserving any non-empty
-# operator-provided override and all credential fields already held there.
-# Runtime files may carry null placeholders, so normalize that shape before
-# assigning the default instead of relying on setdefault alone.
-github = runtime.get("github")
-if not isinstance(github, dict):
-    github = {}
-    runtime["github"] = github
-api_base = github.get("api_base")
-if not isinstance(api_base, str) or not api_base.strip():
-    github["api_base"] = "https://api.github.com"
-runtime_tmp = runtime_path.with_name(f".{runtime_path.name}.{os.getpid()}.tmp")
-fd = os.open(runtime_tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-try:
-    payload = (json.dumps(runtime, indent=2, sort_keys=True) + "\n").encode()
-    os.write(fd, payload)
-    os.fsync(fd)
-finally:
-    os.close(fd)
-os.replace(runtime_tmp, runtime_path)
-os.chmod(runtime_path, 0o600)
-directory_fd = os.open(runtime_path.parent, os.O_RDONLY)
-try:
-    os.fsync(directory_fd)
-finally:
-    os.close(directory_fd)
-PY
-
 cd "$COMPOSE_ROOT"
 
 # Sync the Dockerfile.api from the repo into the compose root. The api
 # image is built with the c-bootstrap fkwu at /app/form/fkwu so the grocery and
-# household recipes and the native-api service execute direct Form source on
-# the sole production kernel. The build context for
+# household recipes execute direct Form source on it. The build context for
 # the api service stays the repo dir; only the Dockerfile path is sourced
 # from the repo so the compose root can keep referencing it as
 # `dockerfile: Dockerfile.api` without manual VPS upkeep.
@@ -612,14 +509,13 @@ fi
 # build context is a pinned GitHub URL (context: ...Coherence-Network.git#<sha>
 # [:subdir]); `docker compose build` fetches THAT commit, ignoring the local
 # repo we just `git reset --hard`'d to TARGET. Without this rewrite every
-# rebuild builds the OLD pinned commit while .env DEPLOYED_SHA and /api/health
-# report TARGET — the silent stale-code trap that stranded the household router
+# rebuild builds the OLD pinned commit while .env DEPLOYED_SHA
+# reports TARGET — the silent stale-code trap that stranded the household router
 # and the /hati-suci route on a day-old image (build logged "success", code was
 # a day behind, post-deploy verify passed because it reads the env stamp, not
-# the actual code). Rewrite every pinned context (api, web, pulse, ...) so the
-# build uses the code we are actually deploying. The `:subdir` suffix
-# (e.g. #<sha>:pulse) is preserved — only the 7-40 hex SHA after `.git#`
-# is replaced.
+# the actual code). Rewrite every pinned context (api, web) so the
+# build uses the code we are actually deploying. A `:subdir` suffix is
+# preserved — only the 7-40 hex SHA after `.git#` is replaced.
 if grep -qE 'Coherence-Network\.git#[0-9a-f]{7,40}' "$COMPOSE_ROOT/docker-compose.yml"; then
   sed -i -E "s|(Coherence-Network\.git#)[0-9a-f]{7,40}|\1${TARGET_SHA}|g" "$COMPOSE_ROOT/docker-compose.yml"
   log "compose build contexts bumped to ${TARGET_SHA:0:12}"
@@ -649,68 +545,6 @@ install -d -m 0700 \
   "$GROUNDING_TARGET_ROOT/api-queries" \
   "$GROUNDING_TARGET_ROOT/federation-graph"
 chown -R root:root "$GROUNDING_STATE_ROOT"
-
-# Compose build arguments and writable-state binds live in the configuration
-# model owned by native deployment_compose_care.bml. Preserve that model here;
-# changed configuration receives native care instead of a line-oriented rewrite.
-# Select the additional services whose source changed. The deployment body
-# always adds API to this set below because the observer requires an image
-# whose immutable revision label equals TARGET_SHA; web and pulse remain
-# path-scoped to avoid unrelated rebuilds.
-#
-# Conservative fallback: anything outside the recognized roots rebuilds all
-# three services. We narrow only when every changed path is accounted for.
-services_to_rebuild() {
-  local from="$1" to="$2"
-  if [[ -z "$from" || -z "$to" || "$from" == "$to" ]]; then
-    echo "api web pulse"
-    return 0
-  fi
-  local changed
-  changed="$(changed_paths_between "$from" "$to" 2>/dev/null || true)"
-  if [[ -z "$changed" ]]; then
-    echo "api web pulse"
-    return 0
-  fi
-  local need_api=0 need_web=0 need_pulse=0
-  while IFS= read -r path; do
-    [[ -z "$path" ]] && continue
-    case "$path" in
-      Dockerfile.api)   need_api=1 ;;
-      Dockerfile.web)   need_web=1 ;;
-      api/*)           need_api=1 ;;
-      web/*)           need_web=1 ;;
-      pulse/*)         need_pulse=1 ;;
-      form)                     need_api=1 ;;
-      # Both native images copy these kernel inputs. Keep Pulse on the same
-      # repaired runtime and stdlib instead of leaving its workers behind.
-      form/runtime/*|form/form/form-stdlib/*|form/form/native/*|form/observe/*|form/.gitlink-diff-unavailable)
-        need_api=1; need_pulse=1 ;;
-      # The one script the api image carries: the recipe runner.
-      scripts/fkwu_run.sh)      need_api=1 ;;
-      # The two docs trees the web image reads its pages from.
-      docs/stewardship/*|docs/field/urs/*) need_web=1 ;;
-      # Anything else (deploy/, docs/, README.md, .github/, etc.) does not
-      # require a service rebuild. The static-only path handled docs above;
-      # if we're here, at least one change wasn't static-only — but it still
-      # may not touch a service tree (e.g. deploy/hostinger/auto-deploy.sh
-      # itself, which is synced separately by the workflow).
-      *) ;;
-    esac
-  done <<< "$changed"
-  local out=()
-  (( need_api ))   && out+=("api")
-  (( need_web ))   && out+=("web")
-  (( need_pulse )) && out+=("pulse")
-  if [[ ${#out[@]} -eq 0 ]]; then
-    # No service-touching changes detected — but we entered the rebuild branch
-    # because static-only said "no." Be conservative: rebuild all so we don't
-    # silently skip an intentional rebuild trigger we didn't classify.
-    echo "api web pulse"
-    return 0
-  fi
-  echo "${out[*]}"
-}
 
 compose_service_state() {
   local service="$1"
@@ -786,46 +620,14 @@ wait_for_rebuild_recreate_orphans_gone() {
   done
 }
 
-# Pick the comparison base: prefer what's ACTUALLY RUNNING in the api
-# container over what the repo claims is its HEAD. The repo's OLD_SHA
-# gets advanced by `git reset --hard` on every deploy, but if a prior
-# rebuild stalled silently the container is still at an older SHA.
-# Detecting changes from OLD_SHA in that case sees an empty/static-only
-# diff and skips rebuild — pinning the container at the old SHA forever.
-# Using RUNNING_SHA as the comparison base means: change-detection asks
-# what the CONTAINER is missing, not what the filesystem is missing.
-DIFF_BASE="$OLD_SHA"
-if [[ -n "$RUNNING_SHA" ]]; then
-  if [[ "$RUNNING_SHA" != "$OLD_SHA" ]]; then
-    log "Diff base: using RUNNING_SHA=${RUNNING_SHA:0:12} (container) instead of OLD_SHA=${OLD_SHA:0:12} (repo) — the repo may have advanced past a stalled rebuild"
-  fi
-  DIFF_BASE="$RUNNING_SHA"
-fi
-
-# The independent observer binds the target SHA to immutable image labels and
-# reproduces both native carriers from that exact source.  Therefore every
-# target commit rebuilds the API image; a new SHA can never be injected into an
-# old image through environment/config recreation.
-REBUILD_SERVICES="$(services_to_rebuild "$DIFF_BASE" "$TARGET_SHA")"
-case " ${REBUILD_SERVICES} " in
-  *" api "*) ;;
-  *) REBUILD_SERVICES="api ${REBUILD_SERVICES}" ;;
-esac
-if [[ "$HATI_WEB_HOSTS_CHANGED" == "1" ]]; then
-  case " ${REBUILD_SERVICES} " in
-    *" web "*) ;;
-    *)
-      REBUILD_SERVICES="${REBUILD_SERVICES} web"
-      log "Hati web hosts: forcing web service update so Traefik receives the new host labels"
-      ;;
-  esac
-fi
-log "Rebuild scope: ${REBUILD_SERVICES} (changed paths -> services, diff_base=${DIFF_BASE:0:12})"
+# Both images are built from the target commit on every deploy, so each running
+# container can be held to it. Unchanged sources come from the build cache.
+REBUILD_SERVICES="api web"
 
 build_started="$(date +%s)"
 log "docker compose build ${REBUILD_SERVICES}"
 # shellcheck disable=SC2086 -- intentional word-splitting on service list
-docker compose build ${REBUILD_SERVICES} 2>&1 | tee -a "$LOG_FILE"
+docker compose build --build-arg "DEPLOYED_SHA=${TARGET_SHA}" ${REBUILD_SERVICES} 2>&1 | tee -a "$LOG_FILE"
 build_ended="$(date +%s)"
 build_elapsed=$((build_ended - build_started))
 log "TIMING: docker compose build took ${build_elapsed}s"
@@ -884,7 +686,7 @@ log "TIMING: docker compose up took ${up_elapsed}s"
 
 # Post-condition: every targeted service MUST end up running. The recreate
 # dance — and its rm-then-up recovery — can silently leave a service down.
-# That took the whole site offline once: api came back, web + pulse did not,
+# That took the whole site offline once: api came back, web did not,
 # and nothing noticed for ~an hour. Never declare a deploy done with a
 # service missing; clear orphans for it, recreate, and fail loudly if it
 # still won't start. This only touches services that are NOT running, so it
@@ -939,54 +741,43 @@ fi
 retire_sibling_kernel_routers || exit 1
 verify_api_public_host_route || exit 1
 
-# Post-deploy assertion: the api container's /api/health must now report
-# TARGET_SHA. If it doesn't, the deploy is silently stuck — either the
-# build was a cache-noop with stale env, the restart didn't actually
-# happen, or the env vars didn't propagate. Failing here makes the stall
-# loud instead of letting workflow Verify-step retries chase a ghost.
-# Every deploy path, including the build-free static path, performs the same
-# independent local route observation and binds it to TARGET_SHA.
-  # The api container reaching docker "running" state does not mean uvicorn is
-  # already accepting requests on :8000. wait_for_running (and the --wait
-  # fallback when no compose healthcheck fires) can return while the app is
-  # still binding, so a single immediate curl returns an empty body, the sha
-  # parses as "", and the deploy false-FAILs even though it is advancing. Poll
-  # /api/health until it reports the target sha or the readiness budget is
-  # spent. Still honest about a genuine non-advance: the build context is
-  # rewritten to TARGET above, so GIT_COMMIT_SHA reflects the built code — a
-  # real cache-noop keeps the old sha and still fails after the budget.
-  POST_SHA=""
-  POST_REACHED=0
-  for ((verify_attempt = 1; verify_attempt <= 6; verify_attempt++)); do
-    POST_HEALTH="$(docker compose -f "$COMPOSE_ROOT/docker-compose.yml" exec -T api \
-        sh -lc 'curl -fsS --max-time 30 http://native-api:8110/api/health 2>/dev/null' \
-        2>/dev/null || true)"
-    if [[ -n "$POST_HEALTH" ]]; then
-      POST_REACHED=1
-      POST_SHA="$(printf '%s' "$POST_HEALTH" \
-        | python3 -c 'import sys, json
-try:
-    print((json.loads(sys.stdin.read()).get("deployed_sha") or "").strip())
-except Exception:
-    pass' 2>/dev/null || true)"
-      [[ "$POST_SHA" == "$TARGET_SHA" ]] && break
+# Post-deploy assertion: each running container carries TARGET_SHA in its image
+# label and answers from inside. A build cache-noop or a missed restart keeps
+# the old label and fails here instead of leaving a stale body in place. A
+# container that is "running" may still be binding its port, so the answer is
+# polled within a readiness budget.
+answers_locally() {
+  case "$1" in
+    api) docker compose -f "$COMPOSE_ROOT/docker-compose.yml" exec -T api \
+           curl -fsS --max-time 30 -o /dev/null http://127.0.0.1:8000/api/ping ;;
+    web) docker compose -f "$COMPOSE_ROOT/docker-compose.yml" exec -T web \
+           wget -q -T 30 -O /dev/null http://127.0.0.1:3000/ ;;
+  esac >/dev/null 2>&1
+}
+
+verify_running_service() {
+  local service="$1" revision attempt
+  revision="$(running_revision "$service")"
+  if [[ "$revision" != "$TARGET_SHA" ]]; then
+    log "FAIL: running ${service} carries ${revision:0:12} but target=${TARGET_SHA:0:12}"
+    return 1
+  fi
+  for ((attempt = 1; attempt <= 6; attempt++)); do
+    if answers_locally "$service"; then
+      log "Post-deploy verify: ${service} answers at ${revision:0:12} ✓"
+      return 0
     fi
-    log "Post-deploy verify: api not ready yet (attempt ${verify_attempt}/6); waiting 5s…"
+    log "Post-deploy verify: ${service} not answering yet (attempt ${attempt}/6); waiting 5s…"
     sleep 5
   done
-  if [[ "$POST_SHA" != "$TARGET_SHA" ]]; then
-    if [[ "$POST_REACHED" == "0" ]]; then
-      log "FAIL: post-deploy /api/health never answered within the readiness budget (~3m)"
-      log "      the api container did not become ready — check container startup logs"
-    else
-      log "FAIL: post-deploy /api/health reports deployed_sha=${POST_SHA:0:12} but target=${TARGET_SHA:0:12}"
-      log "      the api container did not advance — build cache-noop, restart missed, or env didn't propagate"
-    fi
-    exit 1
-  fi
-  log "Post-deploy verify: api container at ${POST_SHA:0:12} ✓"
+  log "FAIL: ${service} never answered within the readiness budget — check its startup logs"
+  return 1
+}
 
-  stabilize_api_after_maintenance || exit 1
+verify_running_service api || exit 1
+verify_running_service web || exit 1
+
+stabilize_api_after_maintenance || exit 1
 
 log "Deploy complete (${TARGET_SHA:0:12}) — public health check runs next in CI"
 

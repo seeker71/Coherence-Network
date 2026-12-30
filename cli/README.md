@@ -32,10 +32,10 @@ Point a session at the package and ask: **What is alive here, what is grounded, 
 npx coherence-cli agent invite
 npx coherence-cli resonance
 npx coherence-cli ideas
-npx coherence-cli rest POST /api/substrate/form --body '{"expression":"?equivalent @spec(agent-pipeline)"}'
+npx coherence-cli rest GET /api/substrate/equivalent/spec/agent-pipeline
 ```
 
-The agent can receive the shared invitation, inspect what is moving, query the substrate through Form, and choose work it can complete or return cleanly. It is invited to write back what changed with sources, limits, and care. You can also ask it to bring this knowledge into your own repo and adapt the practice there.
+The agent can receive the shared invitation, inspect what is moving, read the substrate, and choose work it can complete or return cleanly. It is invited to write back what changed with sources, limits, and care. You can also ask it to bring this knowledge into your own repo and adapt the practice there.
 
 From the terminal, the living surface is still walkable: move from ideas to flow,
 from flow to substrate, from substrate to proof, from proof to contribution, or
@@ -141,11 +141,8 @@ shape, route-template miss, or missing carrier is the work to close.
 
 Current native surfaces include file and socket I/O, HTTP client values,
 cryptographic primitives, cells, the Form shell, the Form-owned form-cli build
-door, and the JIT. `api/app/form_recipes/native_api.bml` owns native application
-startup, template dispatch, file-backed configuration and authenticated
-PostgreSQL read projections. `api/config/native_api.json` is the shared route
-description for that owner and deployment. The Python compatibility host carries
-the remaining families; the earlier kernel-side catalog is not a live router.
+door, and the JIT. The public API is served by NUMS, from the coherence-seed repository;
+`api/app/form_recipes/` holds the recipes of the groceries and household service.
 
 ## The living kernel
 
@@ -227,33 +224,24 @@ Validation follows the changed claim and stays small.
 
 A pull request carries one standing proof: when it touches `api/`, the `form`
 gitlink, `Dockerfile.api` or `scripts/fkwu_run.sh`, the Test workflow runs the
-API suite (`cd api && pytest -q --ignore=tests/holdout`, ~400 tests, under a
-minute) on the PR, after building the kernel seed the suite runs recipes on;
-when it touches `web/`, the web build and test. Routes the native host owns
-(`api/config/native_api.json`) are not read by that suite — their proof is the
-native observations beside the recipes.
+API suite (`cd api && pytest -q`) on the PR, after building the kernel seed the
+suite runs recipes on; when it touches `web/`, the web build and test.
 
 Failures are work. Follow the first exact failure to its source, repair it there,
 and rerun only the observation that gained new work.
 
 ## Current application boundary
 
-The Python API and Next.js web remain compatibility hosts. They are not the
-Form semantics. Keep them stable while moving live seams into the BML catalog
-and fkwu host. Retired bootstrap runtimes, routers, seedbank harnesses, and
-comparison scripts rest in history.
+Production runs three things: the Next.js site, NUMS, and one small Python
+service for groceries and household (`/api/grocery/*`, `/api/household/*`).
+NUMS answers every other API path from its own repository and is deployed on its
+own. A new API path belongs there, not in `api/`.
 
-The application-owned Form recipes under `api/app/form_recipes/` preserve the
-existing fkwu-served utility calculations without depending on a generated
-adapter tree. The public consumer-side Python Form evaluator is retired;
-`/api/substrate/form` and a browser evaluator stay unadvertised until the fkwu
-application host owns the native public ask/read surface, which resumes there.
+The Form recipes under `api/app/form_recipes/` carry that service's calculations
+on fkwu. The remaining application work stays direct:
 
-The remaining application work stays direct:
-
-- move remaining API families from Python request ownership into the native host;
-- extend the reusable persistence/projection shapes where live requests need them;
-- expose browser-facing Form capability through that native host;
+- keep the groceries and household service as it is;
+- keep the site on what NUMS answers;
 - close every observed JIT miss in the JIT.
 
 ## Delivery
@@ -315,17 +303,17 @@ coh status         # Network health, node count, your identity
 coh idea <id>      # Full scores, open questions, value gaps
 coh specs          # Feature specs with coherence and value metrics
 coh spec <id>      # Implementation summary, pseudocode, cost
-coh rest POST /api/substrate/form --body '{"expression":"?equivalent @spec(agent-pipeline)"}'
+coh rest GET /api/substrate/equivalent/spec/agent-pipeline
 ```
 
 ### Form + substrate
 
-Form is the substrate-native language for asking structural questions. Use `coh rest` when you want the CLI to touch the same Form doorway exposed by API and MCP:
+Form is the substrate-native language for structural questions. Use `coh rest` to read cells, the cells of their shape, and the lattice totals:
 
 ```bash
 coh rest GET /api/substrate/lattice/stats
 coh rest GET /api/substrate/equivalent/spec/agent-pipeline
-coh rest POST /api/substrate/form --body '{"expression":"@memory(presences_of_the_field) |> @presence"}'
+coh rest GET /api/substrate/cell/concept/living-axioms
 ```
 
 The REST substrate is read-only by design.
@@ -496,7 +484,7 @@ coh spec <id>                      View spec detail
 coh resonance                      What's alive right now
 coh status                         Network health + node info
 coh rest GET /api/substrate/lattice/stats  Read substrate shape
-coh rest POST /api/substrate/form --body '{"expression":"..."}'  Ask Form
+coh rest GET /api/substrate/cell/<domain>/<name>  Read one cell
 
 # Contribute
 coh share                          Submit a new idea (interactive)

@@ -67,12 +67,10 @@ A JIT miss is work in the JIT: the path through it is the one path, and a
 generated host route is that same work left undone. New behavior is Form/BML,
 so the body carries it where every cell can read and run it.
 
-The pinned `form/` submodule owns reusable kernel work. Coherence Network owns
-application Form in `api/app/form_recipes/`, with native routes described by
-`api/config/native_api.json`. The Python API and Next.js application are compatibility
-hosts while their ownership moves into the native Form application host. Remove
-each compatibility owner after its live Form replacement carries the complete
-effect.
+The pinned `form/` submodule owns reusable kernel work. `api/app/form_recipes/`
+holds the recipes of the groceries and household service, the one Python service
+in production. NUMS, from the coherence-seed repository, serves the rest of the
+public API; the Next.js application in `web/` is the site.
 
 ## Form-first reasoning
 
@@ -116,11 +114,8 @@ before claiming any of them.
 ## Application boundary
 
 The current fkwu/Form body carries cells, files, sockets, HTTP client operations,
-crypto, JSON, host I/O and a native form-cli build door. The native application
-owner in `api/app/form_recipes/native_api.bml` carries template dispatch,
-file-backed configuration, authenticated PostgreSQL and live graph projections.
-Its route description is `api/config/native_api.json`. Move remaining Python
-families at their actual seams and release each replaced owner after handoff.
+crypto, JSON, host I/O and a native form-cli build door. A new API path belongs
+to NUMS, not to `api/`.
 
 Configuration is file-backed:
 

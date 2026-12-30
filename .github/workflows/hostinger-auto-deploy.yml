@@ -6,7 +6,6 @@ on:
     paths:
       - 'api/**'
       - 'web/**'
-      - 'pulse/**'
       - 'deploy/hostinger/**'
       - 'docs/stewardship/**'
       - 'docs/field/urs/**'

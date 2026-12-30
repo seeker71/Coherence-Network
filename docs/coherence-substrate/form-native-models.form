@@ -485,7 +485,7 @@
 ;     model-vitality-production-band now returns 32767 on the host-I/O kernels: it stores a live
 ;     model-vitality row, reads it back, and routes it through production pulse/runtime rows that carry
 ;     attribution, observed timestamp, latency, byte count, native-kernel router, and Python-authority
-;     refusal. scripts/model_vitality_production_ingest_probe.sh captures the current public pulse and
+;     refusal. The capture of 2026-06-14 holds the then current public pulse and
 ;     runtime-summary slices; on 2026-06-14T08:56:18Z API pulse was strained with 2 silences, the pulse
 ;     front door was breathing, and runtime-summary was native-kernel with x-form-python-authority=false.
 ;     model-vitality-native-http-band now returns 4095 on the sibling kernels: it lifts the dict shape

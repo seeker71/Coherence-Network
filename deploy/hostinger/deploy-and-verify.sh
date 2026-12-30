@@ -52,7 +52,7 @@ repair_public_api_route() {
 
 while :; do
   set +e
-    ./scripts/verify_web_api_deploy.sh "$PUBLIC_API_BASE" "$PUBLIC_WEB_BASE"
+    ./scripts/verify_web_api_deploy.sh "$PUBLIC_API_BASE" "$PUBLIC_WEB_BASE" "$TARGET_SHA"
   rc=$?
   set -e
   if [[ "$rc" -eq 0 ]]; then
@@ -63,7 +63,7 @@ while :; do
     exit "$rc"
   fi
   if [[ "$repair_used" -eq 0 ]] \
-    && ! curl -fsS --max-time 15 "$PUBLIC_API_BASE/api/ping" >/dev/null 2>&1; then
+    && ! curl -fsS --max-time 15 "$PUBLIC_API_BASE/api/grocery/categories" >/dev/null 2>&1; then
     repair_public_api_route
     repair_used=1
   fi

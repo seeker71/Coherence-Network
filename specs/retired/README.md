@@ -50,3 +50,6 @@ list itself stays: agent-orchestration-api, task-deduplication and split-review-
 
 normalize-github-commit-cost-estimation followed with the workflow that priced each commit: it posted to a
 platform the API left, and `POST /api/contributions/github` had no other caller.
+
+Moved 2026-12-30: native-probe-owners and pulse-silence-boundary-repair, when the native API
+service and the pulse service left. NUMS answers the public health reads.

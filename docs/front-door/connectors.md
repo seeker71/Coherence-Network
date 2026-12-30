@@ -240,9 +240,8 @@ support determine what can run.
 ## Before a public offer
 
 The owner chooses the exact public artifact and attribution. Exclude private or
-third-party material they are not authorized to share. `POST /api/substrate/ingest`
-creates or updates a lattice cell; it is not a private draft inbox. Labels
-`status: offered` and `claimed: false` express contribution intent and unclaimed
-attribution, not access control. The returned cell and NodeID are the receipt.
+third-party material they are not authorized to share. `POST /api/ideas`,
+with a key the owner holds, adds a publicly readable idea; it is not a private
+draft inbox. The returned idea and its id are the receipt.
 If a request fails or its result is unclear, report that before considering a
 retry. Never claim submission succeeded without its response.

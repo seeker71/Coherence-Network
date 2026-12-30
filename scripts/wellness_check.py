@@ -624,7 +624,7 @@ def sense_locale_parity() -> list[str]:
 
 
 def sense_locale_surfaces() -> list[str]:
-    """Check that web, API, and CLI locale doors carry the same installed tongues."""
+    """Check that web and CLI locale doors carry the same installed tongues."""
     script = ROOT / "scripts" / "validate_locale_surfaces.py"
     if not script.exists():
         return ["  scripts/validate_locale_surfaces.py not found"]
@@ -1103,7 +1103,7 @@ def sense_deploy_lag() -> list[str]:
     surfaces (substrate_form, page_*, etc.) keep firing on stale code
     paths even after a fix has merged.
 
-    This probe compares production's `/api/health.deployed_sha` to
+    This probe compares the commit in the website's `/version.json` to
     `origin/main` HEAD via `git ls-remote`. A clean state has
     deployed_sha equal to (or a recent ancestor of) origin/main; a
     deploy-lagged state surfaces with the count of commits behind.
@@ -1122,18 +1122,17 @@ def sense_deploy_lag() -> list[str]:
     # Production's deployed_sha
     try:
         req = urllib.request.Request(
-            "https://api.coherencycoin.com/api/health",
+            "https://coherencycoin.com/version.json",
             headers={"User-Agent": "coherence-wellness/0.1"},
         )
         resp = urllib.request.urlopen(req, timeout=5)
         body = _json.loads(resp.read())
         deployed_sha = body.get("deployed_sha", "")
-        uptime = body.get("uptime_human", "?")
     except Exception as exc:
-        return [f"  (could not reach https://api.coherencycoin.com/api/health — {exc})"]
+        return [f"  (could not reach https://coherencycoin.com/version.json — {exc})"]
 
     if not deployed_sha:
-        return ["  production /api/health did not report deployed_sha"]
+        return ["  production /version.json did not report deployed_sha"]
 
     # origin/main HEAD via local git (no network if we already fetched)
     try:
@@ -1153,7 +1152,7 @@ def sense_deploy_lag() -> list[str]:
 
     if deployed_sha == origin_sha:
         lines.append(
-            f"  deploy aligned — production at {deployed_sha[:8]} matches origin/main (uptime {uptime})"
+            f"  deploy aligned — production at {deployed_sha[:8]} matches origin/main"
         )
         return lines
 
@@ -1180,7 +1179,7 @@ def sense_deploy_lag() -> list[str]:
 
     lines.append(
         f"  deploy lagged — production at {deployed_sha[:8]} is {behind} commit(s) "
-        f"behind origin/main ({origin_sha[:8]}), uptime {uptime}"
+        f"behind origin/main ({origin_sha[:8]})"
     )
     lines.append(
         "  unmerged work doesn't reach visitors until hostinger auto-deploy "
@@ -1188,28 +1187,6 @@ def sense_deploy_lag() -> list[str]:
         "workflow runs or ssh-trigger per CLAUDE.md deploy section."
     )
     return lines
-
-
-# Kernel-native API surface — the readiness envelope this probe senses against.
-
-def _count_api_routes() -> int:
-    """Count route decorators across api/app/routers/*.py — the vitality denominator.
-
-    A coarse count (every @router.<verb>(...) decorator) — enough to size the
-    growth edge (kernel-served vs total). Returns 0 if the routers dir is
-    unreadable, so the vitality line degrades to a bare served-count.
-    """
-    routers = ROOT / "api" / "app" / "routers"
-    if not routers.is_dir():
-        return 0
-    pattern = re.compile(r"@router\.(get|post|patch|put|delete)\(")
-    total = 0
-    for p in routers.glob("*.py"):
-        try:
-            total += len(pattern.findall(p.read_text(encoding="utf-8")))
-        except OSError:
-            continue
-    return total
 
 
 def _wellness_attention_line(line: str) -> bool:
@@ -1299,7 +1276,7 @@ def main() -> int:
         ("Source maps — do specs point at files that exist?", sense_spec_sources()),
         ("Symbol resolution — do the named symbols still live in those files?", sense_spec_symbols()),
         ("Locale parity — does the body speak the same body in every tongue?", sense_locale_parity()),
-        ("Locale surfaces — do web, API, and CLI carry the same tongues?", sense_locale_surfaces()),
+        ("Locale surfaces — do web and CLI carry the same tongues?", sense_locale_surfaces()),
         ("Chain — does idea→spec→code→test reach end to end?", sense_chain()),
         ("Cells — are the cells themselves breathing?", sense_cells()),
         ("Contracts — are the CI gates breathing? (last 7d)", sense_contracts()),

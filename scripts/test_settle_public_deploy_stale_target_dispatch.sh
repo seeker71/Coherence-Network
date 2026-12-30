@@ -41,11 +41,8 @@ set -euo pipefail
 
 url="${*: -1}"
 case "$url" in
-  http://api.example/api/health)
+  http://web.example/version.json)
     printf '{"deployed_sha":"%s"}\n' "$LIVE_SHA"
-    ;;
-  http://api.example/api/gates/main-head)
-    printf '{"sha":"%s"}\n' "$TARGET_SHA"
     ;;
   *)
     echo "unexpected curl url: $url" >&2

@@ -13,10 +13,10 @@ guidance, and [VISION.md](../docs/VISION.md) for purpose.
 
 Form is the architectural center: grammar or BML → recipes and cells →
 `fkwu` realization → observed behavior. The pinned kernel lives under
-`form/`; application recipes and route ownership live in
-`api/app/form_recipes/` and `api/config/native_api.json`.
+`form/`; the groceries and household recipes live in `api/app/form_recipes/`.
+NUMS, from the coherence-seed repository, serves the rest of the public API.
 [Production substrate](../docs/PRODUCTION-SUBSTRATE.md) records the deployed
-topology and the compatibility hosts still in use.
+topology.
 
 ## Trust, choice and attention
 

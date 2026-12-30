@@ -54,11 +54,8 @@ shape, route-template miss, or missing carrier is the work to close.
 
 Current native surfaces include file and socket I/O, HTTP client values,
 cryptographic primitives, cells, the Form shell, the Form-owned form-cli build
-door, and the JIT. `api/app/form_recipes/native_api.bml` owns native application
-startup, template dispatch, file-backed configuration and authenticated
-PostgreSQL read projections. `api/config/native_api.json` is the shared route
-description for that owner and deployment. The Python compatibility host carries
-the remaining families; the earlier kernel-side catalog is not a live router.
+door, and the JIT. The public API is served by NUMS, from the coherence-seed repository;
+`api/app/form_recipes/` holds the recipes of the groceries and household service.
 
 ## The living kernel
 
@@ -140,33 +137,24 @@ Validation follows the changed claim and stays small.
 
 A pull request carries one standing proof: when it touches `api/`, the `form`
 gitlink, `Dockerfile.api` or `scripts/fkwu_run.sh`, the Test workflow runs the
-API suite (`cd api && pytest -q --ignore=tests/holdout`, ~400 tests, under a
-minute) on the PR, after building the kernel seed the suite runs recipes on;
-when it touches `web/`, the web build and test. Routes the native host owns
-(`api/config/native_api.json`) are not read by that suite — their proof is the
-native observations beside the recipes.
+API suite (`cd api && pytest -q`) on the PR, after building the kernel seed the
+suite runs recipes on; when it touches `web/`, the web build and test.
 
 Failures are work. Follow the first exact failure to its source, repair it there,
 and rerun only the observation that gained new work.
 
 ## Current application boundary
 
-The Python API and Next.js web remain compatibility hosts. They are not the
-Form semantics. Keep them stable while moving live seams into the BML catalog
-and fkwu host. Retired bootstrap runtimes, routers, seedbank harnesses, and
-comparison scripts rest in history.
+Production runs three things: the Next.js site, NUMS, and one small Python
+service for groceries and household (`/api/grocery/*`, `/api/household/*`).
+NUMS answers every other API path from its own repository and is deployed on its
+own. A new API path belongs there, not in `api/`.
 
-The application-owned Form recipes under `api/app/form_recipes/` preserve the
-existing fkwu-served utility calculations without depending on a generated
-adapter tree. The public consumer-side Python Form evaluator is retired;
-`/api/substrate/form` and a browser evaluator stay unadvertised until the fkwu
-application host owns the native public ask/read surface, which resumes there.
+The Form recipes under `api/app/form_recipes/` carry that service's calculations
+on fkwu. The remaining application work stays direct:
 
-The remaining application work stays direct:
-
-- move remaining API families from Python request ownership into the native host;
-- extend the reusable persistence/projection shapes where live requests need them;
-- expose browser-facing Form capability through that native host;
+- keep the groceries and household service as it is;
+- keep the site on what NUMS answers;
 - close every observed JIT miss in the JIT.
 
 ## Delivery

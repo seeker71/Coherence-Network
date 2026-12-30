@@ -33,6 +33,22 @@ subcommand help before unfamiliar operations. Install only when the requested
 work needs it. A host with browsing or MCP access may already have the needed
 door.
 
+## Public reads
+
+These answer without an account at `https://api.coherencycoin.com`:
+
+| Read | Path |
+|---|---|
+| Concepts | `GET /api/concepts`, `GET /api/concepts/{id}` |
+| Ideas | `GET /api/ideas`, `GET /api/ideas/{id}` |
+| News with its sources | `GET /api/news/feed` |
+| People, places, events and more | `GET /api/graph/nodes?type=...` |
+| Recent reactions and voices | `GET /api/reactions/recent`, `GET /api/concepts/voices/recent` |
+| A cell, the cells of its shape, lattice totals | `GET /api/substrate/cell/{domain}/{name}`, `GET /api/substrate/equivalent/{domain}/{name}`, `GET /api/substrate/lattice/stats` |
+
+An offer is `POST /api/ideas` with an `X-API-Key` the owner holds. It is
+publicly readable, so it follows the owner's explicit yes to the exact content.
+
 ## Choose a narrow operation
 
 The following names are navigation hints from the repository MCP surface;
@@ -92,9 +108,8 @@ lookups can establish structural evidence when the relevant runtime and data
 are available. A missing runtime or insufficient lookup is reported plainly;
 ordinary host reasoning stays attributed to its actual provider.
 
-The retired consumer-side `/api/substrate/form` evaluator is not an available
-fallback. Use the current documented native lookup door when available, or
-name the missing capability. Avoid recreating retired carriers inside a skill.
+Use the current documented lookup door when available, or name the missing
+capability. Avoid recreating retired carriers inside a skill.
 
 Learning capture is its own operation, separate from sharing, recording a
 contribution, or saving project memory. Confirm the exact sample and its

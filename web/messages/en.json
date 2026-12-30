@@ -1177,15 +1177,11 @@
     ],
     "alreadyEyebrow": "What's already here",
     "alreadyH2": "A body already breathing",
-    "alreadyLead": "Coherence Network is already running as a body — young and small, with fkwu executing its Form substrate natively: web, API, graph database, agent relationship memory, multilingual chrome, a witness that measures the body's pulse continuously, Coherence Coin, and a treasury that lets value flow back to the existing economy.",
+    "alreadyLead": "Coherence Network is already running as a body — young and small, with fkwu executing its Form substrate natively: web, API, graph database, agent relationship memory, multilingual chrome, Coherence Coin, and a treasury that lets value flow back to the existing economy.",
     "alreadyItems": [
       {
         "label": "Memory.",
         "body": "Every vision, decision, learning lives in the network's graph — specs, ideas, concepts, all walkable, all linked."
-      },
-      {
-        "label": "Witness.",
-        "body": "A pulse you can read at any moment. Live at [pulse.coherencycoin.com](https://pulse.coherencycoin.com)."
       },
       {
         "label": "Coherence Coin.",

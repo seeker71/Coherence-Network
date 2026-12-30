@@ -59,7 +59,7 @@ and two-operation Action when making further changes.
 | Surface | Source of truth | Purpose |
 |---|---|---|
 | Existing native Sema Action | [Kernel plugin README](../../form/plugin/README.md), [instructions manifest](../../form/plugin/ai-plugin.json), [Action schema](../../form/plugin/openapi.json), [runtime](../../form/plugin/chatgpt-plugin.fk) | The native companion's grounded question and trace door; additional operations only when actually deployed and exposed |
-| Public network Action | [Parent Action schema](../front-door/openai-gpt-action.yaml), [companion contract](../../web/public/llms.txt) | Public network reads, native grounded lookup, and explicitly selected public contributions |
+| Public network Action | [Parent Action schema](../front-door/openai-gpt-action.yaml), [companion contract](../../web/public/llms.txt) | Public network reads and explicitly selected public ideas |
 | Local skill and MCP | [Skill](../../skills/coherence-network/SKILL.md), [MCP setup](../../mcp-server/README.md) | Everyday assistance and typed network access in a supported host |
 
 Keep the existing native Action intact while reviewing its actual configuration.

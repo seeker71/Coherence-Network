@@ -56,25 +56,6 @@
         "API_URL": "https://api.coherencycoin.com",
         "NEXT_PUBLIC_API_BASE": "https://api.coherencycoin.com"
       }
-    },
-    {
-      "name": "pulse",
-      "runtimeExecutable": "env",
-      "runtimeArgs": [
-        "PULSE_API_BASE=https://api.coherencycoin.com",
-        "PULSE_WEB_BASE=https://coherencycoin.com",
-        "PULSE_DB_PATH=./data/pulse.db",
-        "PULSE_INTERVAL_SECONDS=15",
-        "PULSE_CORS_ORIGINS=*",
-        ".venv/bin/uvicorn",
-        "pulse_app.main:app",
-        "--host",
-        "127.0.0.1",
-        "--port",
-        "8100"
-      ],
-      "port": 8100,
-      "cwd": "/Users/ursmuff/source/Coherence-Network/.claude/worktrees/silence-3d/pulse"
     }
   ]
 }

@@ -3,14 +3,238 @@ info:
   title: Coherence companion — public knowledge and chosen contributions
   description: >-
     Read Coherence Network sources for everyday learning and work. The hosting
-    assistant provides conversation and creation tools. Native lookup returns
-    its own evidence when available. Public ingestion publishes a cell; use it
-    only for the owner's explicitly approved content, destination, and attribution.
+    assistant provides conversation and creation tools. Offering an idea
+    publishes it; use it only for the owner's explicitly approved content, destination, and attribution.
     These endpoints do not provide private conversation or family memory.
-  version: "2026-10-20"
+  version: "2026-12-30"
 servers:
   - url: https://api.coherencycoin.com
 paths:
+  /api/concepts:
+    get:
+      operationId: listConcepts
+      summary: Browse the concepts this place lives by.
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        "200":
+          description: Published records with their identifiers.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/concepts/{id}:
+    get:
+      operationId: getConcept
+      summary: Read one concept.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Published records with their identifiers.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: No matching record; do not invent a source.
+  /api/ideas:
+    get:
+      operationId: listIdeas
+      summary: Browse public ideas.
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        "200":
+          description: Published records with their identifiers.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+    post:
+      operationId: offerIdea
+      summary: Publish an explicitly approved idea.
+      description: >-
+        Adds a publicly readable idea. Use the owner's explicit approval for the
+        exact content, destination, visibility, and attribution. Exclude private
+        content. Report success only from the returned idea.
+      x-openai-isConsequential: true
+      security:
+        - ownerKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, description, potential_value, estimated_cost]
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  description: The owner's chosen title.
+                description:
+                  type: string
+                  minLength: 1
+                  description: Exact owner-approved public text.
+                potential_value:
+                  type: number
+                  minimum: 0
+                  description: The owner's own estimate.
+                estimated_cost:
+                  type: number
+                  minimum: 0
+                  description: The owner's own estimate.
+                confidence:
+                  type: number
+                  minimum: 0
+                  maximum: 1
+                  description: The owner's own estimate.
+      responses:
+        "201":
+          description: The published idea with its id.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: The key is missing or not accepted; nothing was published.
+        "422":
+          description: The content was not accepted.
+  /api/news/feed:
+    get:
+      operationId: readNews
+      summary: Read news with its sources.
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: Published records with their identifiers.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/graph/nodes:
+    get:
+      operationId: browseNodes
+      summary: Browse published people, places, events and more by type.
+      parameters:
+        - name: type
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        "200":
+          description: Published records with their identifiers.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/reactions/recent:
+    get:
+      operationId: recentReactions
+      summary: Read recent reactions.
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: Published records with their identifiers.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/concepts/voices/recent:
+    get:
+      operationId: recentVoices
+      summary: Read recent voices on the concepts.
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: Published records with their identifiers.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/ideas/{id}:
+    get:
+      operationId: getIdea
+      summary: Read one public idea.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Published records with their identifiers.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: No matching record; do not invent a source.
   /api/substrate/cell/{domain}/{name}:
     get:
       operationId: getCell
@@ -37,6 +261,31 @@ paths:
                 additionalProperties: true
         "404":
           description: No matching cell; do not invent a source.
+  /api/substrate/equivalent/{domain}/{name}:
+    get:
+      operationId: getEquivalentCells
+      summary: Read the cells that share the shape of one.
+      parameters:
+        - name: domain
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Published records with their identifiers.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: No matching record; do not invent a source.
   /api/substrate/lattice/stats:
     get:
       operationId: getLatticeStats
@@ -52,48 +301,10 @@ paths:
                   blueprints_total: {type: integer}
                   recipes_total: {type: integer}
                   cells_total: {type: integer}
-  /api/substrate/ingest:
-    post:
-      operationId: offerContent
-      summary: Publish an explicitly approved artifact to the public lattice.
-      description: >-
-        Publishes or updates a publicly readable cell. Use the owner's explicit
-        approval for the exact content, destination, visibility, and attribution.
-        Exclude private content. Offered/unclaimed labels do not provide privacy.
-        Report success only from the returned receipt.
-      x-openai-isConsequential: true
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [domain, content]
-              properties:
-                domain:
-                  type: string
-                  enum: [idea, concept, spec, presence, memory]
-                content:
-                  type: string
-                  minLength: 1
-                  maxLength: 65536
-                  description: >-
-                    Exact owner-approved public Markdown. Optional frontmatter
-                    names a stable cell and may update it. status: offered marks
-                    intent; claimed: false leaves attribution unclaimed.
-                source_label:
-                  type: string
-                  maxLength: 512
-                  description: Owner-approved public provenance hint; exclude private identifiers.
-      responses:
-        "200":
-          description: The published cell, Blueprint, and constructor coordinates.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-        "400":
-          description: Invalid domain or content.
-        "503":
-          description: Write lane unavailable; inspect the outcome before retrying.
+components:
+  securitySchemes:
+    ownerKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Held in the Action's settings, never typed into the conversation.

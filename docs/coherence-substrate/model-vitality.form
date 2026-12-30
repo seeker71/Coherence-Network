@@ -40,7 +40,6 @@
 ;   focus outcomes for restore-pulse, release-health, focus-proof, and
 ;   serve-and-watch, rejects missing production attribution, rejects Python as
 ;   runtime authority for this front door, and refuses a missing live store row.
-;   Live production witness: scripts/model_vitality_production_ingest_probe.sh
 ;   captured public API pulse, public pulse front-door, and runtime-summary
 ;   slices into .cache/model-vitality-production. On 2026-06-14T08:56:18Z the
 ;   API pulse read overall=strained with silences=2, the pulse front door read
@@ -137,7 +136,7 @@
     (production-ingestion-proof "form/form/form-stdlib/tests/model-vitality-production-band.fk -> 32767")
     (native-http-capture-proof "form/form/form-stdlib/tests/model-vitality-native-http-band.fk -> 4095")
     (native-carrier-witness "scripts/model_carrier_rehash_audit.sh")
-    (production-live-witness "scripts/model_vitality_production_ingest_probe.sh")
+    (production-live-witness "captured 2026-06-14")
     (native-http-live-witness "scripts/model_vitality_native_http_capture_probe.sh")
     (all-kernel-plaintext-http-live-witness "scripts/model_vitality_native_http_capture_probe.sh -> go=63 rust=63 typescript=63 fourth=63 duration_ms>0")
     (all-kernel-verified-https-live-witness "scripts/model_vitality_native_http_capture_probe.sh -> go=63 rust=63 typescript=63 fourth=63 duration_ms>0")

@@ -149,9 +149,8 @@ hosting-client limits.
 - **Learning capture:** a separate, explicit local persistence choice. Permission
   to receive help does not authorize saving a conversation as training material.
 
-Public `POST /api/substrate/ingest` creates or updates publicly readable cells.
-Labels `status: offered` and `claimed: false` express contribution intent and
-unclaimed attribution; they do not provide privacy or quarantine. Private family,
+Public `POST /api/ideas`, with a key the owner holds, adds publicly readable
+ideas; it provides neither privacy nor quarantine. Private family,
 client, and third-party material stays out of public artifacts.
 
 This connector does not promise a private family workspace or automatic memory
@@ -195,7 +194,6 @@ returns native lookup and trust evidence when the deployed host passes runtime
 checks. Use only returned source/NodeID/trust fields. A miss, insufficient
 answer, or failed carrier stays named.
 
-The former public `/api/substrate/form` evaluator returns HTTP 410.
 Native voice on a host carrying the fkwu Metal lane does not imply open-ended
 native chat through the public API. Host reasoning and artifact generation
 remain attributed to the host.

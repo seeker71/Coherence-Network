@@ -105,15 +105,6 @@ RUN mkdir -p /app/bin \
 # API source. The api/ dir is the package root inside the container; the
 # server runs `app.main:app` so /app needs to BE the api directory contents.
 COPY api/ ./
-# Runtime identity is immutable image data, separate from live operator config.
-RUN printf '{"deployed_sha":"%s","form_sha":"%s"}\n' "$COHERENCE_SOURCE_SHA" "$COHERENCE_FORM_SHA" > /app/config/image_identity.json
-# The native owner loads immutable images in its own file-backed runtime context.
-RUN --mount=type=tmpfs,target=/dev/shm cd /app/form \
- && cp /app/config/fkwu.conf ./fkwu.conf \
- && ./fkwu --check /app/app/form_recipes/native_api.bml \
- && ./fkwu --check /app/app/form_recipes/native_api_health.bml \
- && rm ./fkwu.conf
-
 # The runner the service hands its endpoint recipes to.
 COPY scripts/fkwu_run.sh ./scripts/fkwu_run.sh
 RUN test "$(sha256sum ./bin/form-cli | cut -d' ' -f1)" = "$(cat ./bin/form-cli.sha256)"
@@ -131,8 +122,7 @@ RUN install -d -m 0700 \
 
 EXPOSE 8000
 
-# Docker liveness must stay independent of deep health/audit work. The full
-# /api/health contract remains a release proof, while /api/ping answers only
+# Docker liveness stays independent of database work: /api/ping answers only
 # from the event loop and keeps Traefik from withdrawing a living API during
 # database maintenance.
 HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=5 \

@@ -93,6 +93,7 @@ const retiredPages = [
   { source: "/demo", destination: "/" },
   { source: "/federation", destination: "/" },
   { source: "/meta", destination: "/" },
+  { source: "/pulse", destination: "/" },
   { source: "/substrate/:path*", destination: "/" },
 ];
 

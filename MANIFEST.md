@@ -48,7 +48,7 @@
 | [web/lib/INDEX.md](web/lib/INDEX.md) | 31 | Web library — shared client/server helpers |
 | [web/components/INDEX.md](web/components/INDEX.md) | 36 | Web components — shared React surfaces |
 | [web/app/INDEX.md](web/app/INDEX.md) | 56 | Web routes — every visible page in the app |
-| [scripts/INDEX.md](scripts/INDEX.md) | 128 | Scripts — operational tools, generators, syncers |
+| [scripts/INDEX.md](scripts/INDEX.md) | 124 | Scripts — operational tools, generators, syncers |
 
 ## Convention
 

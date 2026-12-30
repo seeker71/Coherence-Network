@@ -9,7 +9,6 @@ RUN npm ci
 
 FROM node:20-alpine AS builder
 
-ARG DEPLOYED_SHA=unknown
 ARG NEXT_PUBLIC_API_URL=https://api.coherencycoin.com
 
 ENV NEXT_TELEMETRY_DISABLED=1 \
@@ -21,8 +20,6 @@ COPY --from=deps /src/web/node_modules ./web/node_modules
 COPY web ./web
 COPY form ./form
 COPY api/config ./api/config
-
-RUN node -e 'const fs = require("fs"); const path = "api/config/api.json"; const sha = process.env.DEPLOYED_SHA || "unknown"; const config = JSON.parse(fs.readFileSync(path, "utf8")); config.deployed_sha = sha; config.web = { ...(config.web || {}), deployed_sha: sha, updated_at: sha }; fs.writeFileSync(path, `${JSON.stringify(config, null, 2)}\n`);'
 
 WORKDIR /src/web
 RUN npm run build
@@ -42,6 +39,12 @@ COPY --from=builder /src/web/public ./web/public
 COPY --from=builder /src/api/config ./api/config
 COPY docs/field/urs/manifest.json ./docs/field/urs/manifest.json
 COPY docs/field/urs/output/chronological_story_with_frequency.md ./docs/field/urs/output/chronological_story_with_frequency.md
+
+# The commit this image was built from: read by the deploy from the label, and
+# by anyone at /version.json.
+ARG DEPLOYED_SHA=unknown
+LABEL org.opencontainers.image.revision="${DEPLOYED_SHA}"
+RUN printf '{"deployed_sha":"%s"}\n' "$DEPLOYED_SHA" > ./web/public/version.json
 
 EXPOSE 3000
 

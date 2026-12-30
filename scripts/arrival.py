@@ -87,8 +87,7 @@ BRING_AND_ASK = """
 Arrive with a document, a teaching, or a task and the loop is the same:
 ingest → Form query → attested answer.
 
-  • Bring it in   in-repo file → `coh substrate ingest <path>`; outside
-                  content → `POST /api/substrate/ingest`; any git file →
+  • Bring it in   in-repo file → `coh substrate ingest <path>`; any git file →
                   the ARTIFACT domain; prose → the WORD domain. It lands as
                   a content-addressed cell (Blueprint · Recipe · NamedCell);
                   same shape converges, never duplicates.

@@ -14,52 +14,24 @@ kernel deployment paths are historical rather than live topology.
 | Deploy root | `/docker/coherence-network` |
 | Repo on host | `/docker/coherence-network/repo` |
 | Front proxy | Traefik behind Cloudflare |
-| Runtime services | `native-api`, `api`, `web`, `pulse`, `postgres` in Docker Compose |
+| Runtime services | `api`, `web`, `postgres` in Docker Compose; NUMS beside them |
 | Form runtime inside API | c-bootstrapped `fkwu` |
-| Native ask carrier | Form-built `form-cli` v3 bundle |
+| Form CLI in the image | Form-built `form-cli` v3 bundle |
 
-Traefik sends the routes declared in `api/config/native_api.json` directly
-to `native-api:8110`. That owner runs fkwu and opens its own authenticated
-PostgreSQL connections. Other API families and verbs stay with `api:8000` while
-their owners move. There is no Python forwarding or fallback inside the native
-owner. Both services reuse the same immutable application image; their process
-entrypoints and file-backed runtime contexts are separate.
+NUMS owns `api.coherencycoin.com` (Traefik priority 350). It lives in the
+coherence-seed repository and is deployed on its own. `api:8000`, the one Python
+service, answers `/api/grocery` and `/api/household` there at priority 400. There
+is no forwarding between the two.
 
-Application-owned recipes under `api/app/form_recipes/` execute directly on
-fkwu. `native_api.bml` owns native startup and dispatch; `native_http.bml` shares
-route-template meaning with deployment; `postgres.bml` owns wire framing,
-parameter binding, SCRAM server verification and query-error recovery.
-`graph_projection.bml` selects pages before JSON materialization and aggregates
-workspace vitality without sampled-data caps. Public graph reads carry the
-file-backed private-type ownership description; private spending stays private.
-The earlier kernel-side API catalog is not a production dispatch authority.
-
-`native_health.bml` observes health, readiness, persistence shape and PostgreSQL
-write-lane contention through the same native connection boundary. Probe reads
-do not execute audit-ledger verification, native-carrier challenges or witness
-rebuilds. The Python probe owner retains only its own lightweight ping/version
-surface; the native owner does not speak for that separate process's liveness.
-`native_substrate.bml` carries page/source resolution, kernel-status observation,
-public source offers and native cell reads. `native_named_persistence.bml` owns
-content-addressed values and named cells in PostgreSQL; prior lattice tables are
-read projections, not a duplicate live Python writer.
-
-`native_instance_pulse.bml` owns the instance self/now aliases and stored peer
-read. It derives present breath from the native request and PostgreSQL resources,
-not a second thread pool of local probes. File-backed federation configuration
-offers instance identity and visibility; the existing peer polling writer still
-owns its actual stored observations.
+The recipes under `api/app/form_recipes/` carry that service's calculations and
+execute directly on fkwu.
 
 The image retains the canonical source home under `/app/form`, with stdlib at
 `/app/form/form/form-stdlib` and the original `/app/form/control` and
 `/app/form/runtime` directories. No duplicated import tree or runtime-source
 alias defines another authority.
 
-PostgreSQL owns application graph storage and traversal. Neo4j has no live
-application caller: its service, driver and legacy discovery sensor are retired.
-Native Compose care removes explicitly released service owners and their
-dependency references, then releases project volumes only when no surviving
-service holds them. This release does not introduce a replacement Neo4j probe.
+PostgreSQL owns the application state.
 
 ## Configuration and credentials
 
@@ -89,11 +61,6 @@ SH
 ```
 
 This is a database observation, not a second application execution path.
-Native read families now own PostgreSQL through Form/BML. Remaining compatibility
-families move at their live seams, then release their corresponding Python owners.
-The native startup care creates its recent-order and workspace/kind indexes
-concurrently. A missing expression-index selectivity reading earns one ANALYZE;
-unchanged starts reuse that reading rather than scanning the table again.
 
 ## Runtime identity
 
@@ -105,13 +72,8 @@ The image builds fkwu from the pinned submodule and builds `form-cli` through
 - `form-cli.native.attestation`
 - `form-cli.source.id`
 
-The release image records the parent and kernel revisions in immutable
-`/app/config/image_identity.json`. Native health reads that file rather than a
-host-side release stamp, so a queued release cannot rename the serving image.
-The separately requested deployment observer owns independent reproduction and
-its authenticated nonce/carrier challenge; ordinary deployment and health reads
-do not perform or claim that result. Deleted bootstrap table, stamp, and source
-digest files are not identity authorities.
+Each image names its commit in the `org.opencontainers.image.revision` label; the
+website also answers it at `/version.json`.
 
 Release `296bfa2a0728` pins kernel `0563230ff11e`; its native build published
 source identity `c835bb8d8cee24f8`. Its production receipt lives in
@@ -123,11 +85,9 @@ For an ordinary application release, reuse the rollout's public identity and
 API/web readings. Read an affected claim again only when changed inputs or a
 new finding give it work. fkwu itself receives focused validation only when
 its runtime changes. Sibling kernels are never routine release gates.
-Audit, schema, provider and witness readings stay with their own changed claim,
-not every health/readiness request or ordinary release. Pulse's native parallel
-trace retains response evidence and timing when a probe finding earns attention.
 
 ```bash
 ./scripts/verify_web_api_deploy.sh
 curl -fsS https://api.coherencycoin.com/api/health | jq .
+curl -fsS https://coherencycoin.com/version.json
 ```

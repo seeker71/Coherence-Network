@@ -36,14 +36,8 @@ latest_main_sha() {
 }
 
 deployed_sha() {
-  curl -fsS "${API_URL%/}/api/health" \
+  curl -fsS "${WEB_URL%/}/version.json" \
     | json_get "data.get('deployed_sha') or ''" \
-    || true
-}
-
-main_head_sha() {
-  curl -fsS "${API_URL%/}/api/gates/main-head" \
-    | json_get "data.get('sha') or ''" \
     || true
 }
 
@@ -94,7 +88,6 @@ echo "Workflow: ${WORKFLOW}"
 
 while :; do
   target_sha="$(latest_main_sha)"
-  gates_sha="$(main_head_sha)"
   live_sha="$(deployed_sha)"
 
   if [[ -n "$live_sha" && "$live_sha" == "$target_sha" ]]; then
@@ -147,7 +140,7 @@ while :; do
       echo "waiting: latest Hostinger run targets ${run_sha}; main is ${target_sha}"
     fi
   elif [[ "${run_status}" == "completed" && "${run_conclusion}" == "success" ]]; then
-    echo "hostinger-run: success for ${run_sha}; waiting for health SHA parity"
+    echo "hostinger-run: success for ${run_sha}; waiting for website SHA parity"
   elif [[ "${run_status}" == "completed" ]]; then
     if [[
       "$AUTO_DISPATCH" == "1" &&
@@ -172,7 +165,7 @@ while :; do
       exit 1
     fi
   else
-    echo "waiting: run ${run_id} ${run_status}; gates=${gates_sha:-unknown} live=${live_sha:-unknown} target=${target_sha}"
+    echo "waiting: run ${run_id} ${run_status}; live=${live_sha:-unknown} target=${target_sha}"
   fi
 
   if (( $(date +%s) >= deadline )); then
@@ -182,4 +175,4 @@ while :; do
   sleep "$POLL_SECONDS"
 done
 
-  "$(dirname "$0")/verify_web_api_deploy.sh" "$API_URL" "$WEB_URL"
+  "$(dirname "$0")/verify_web_api_deploy.sh" "$API_URL" "$WEB_URL" "$live_sha"

@@ -73,10 +73,10 @@ async function deployDirect() {
 
     // 5. Health check
     const health = await get("/api/health");
-    if (health?.status === "ok" && health?.schema_ok) {
+    if (health?.status === "ok") {
       console.log(`  \x1b[32m✓\x1b[0m Deploy successful: ${prevSha} → ${newSha}`);
-      console.log(`  Health: OK | Schema: OK | Uptime: ${health.uptime_human || "?"}`);
-      await broadcast(`Deploy successful: ${prevSha} → ${newSha}. Health OK, schema OK.`);
+      console.log(`  Health: OK`);
+      await broadcast(`Deploy successful: ${prevSha} → ${newSha}. Health OK.`);
     } else {
       // Rollback
       console.log(`  \x1b[31m✗\x1b[0m Health check failed — rolling back to ${prevSha}`);
@@ -149,11 +149,12 @@ async function deployStatus() {
     return;
   }
 
-  const deployedSha = health.deployed_sha || "unknown";
+  const version = await fetch("https://coherencycoin.com/version.json", { signal: AbortSignal.timeout(10000) })
+    .then((res) => (res.ok ? res.json() : null))
+    .catch(() => null);
+  const deployedSha = version?.deployed_sha || "unknown";
   console.log(`  API:         ${health.status === "ok" ? "\x1b[32mok\x1b[0m" : "\x1b[31m" + health.status + "\x1b[0m"}`);
   console.log(`  Deployed:    ${deployedSha.slice(0, 10)}`);
-  console.log(`  Schema:      ${health.schema_ok ? "\x1b[32m✓\x1b[0m" : "\x1b[31m✗\x1b[0m"}`);
-  console.log(`  Uptime:      ${health.uptime_human || "?"}`);
 
   const nodes = await get("/api/federation/nodes");
   if (nodes && Array.isArray(nodes)) {
