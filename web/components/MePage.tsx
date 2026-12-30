@@ -29,48 +29,11 @@ interface FeedItem {
   created_at: string | null;
 }
 
-interface TrailConcept {
-  concept_id: string;
-  asset_id: string;
-  count: number;
-  last_at: string | null;
-}
-
-interface Trail {
-  total_reads: number;
-  concept_count: number;
-  concepts: TrailConcept[];
-}
-
-interface MeetingResonance {
-  concept_id: string;
-  name: string | null;
-}
-
-interface MeetingHost {
-  id: string;
-  name: string | null;
-  canonical_url: string | null;
-}
-
-interface Meeting {
-  event_id: string;
-  title: string | null;
-  when: string | null;
-  where: string | null;
-  url: string | null;
-  teaching_note: string | null;
-  hosts: MeetingHost[];
-  resonates_with: MeetingResonance[];
-}
-
 interface Footprint {
   voices: number;
   heartsGiven: number;
   heartsReceived: number;
   repliesReceived: number;
-  proposals: number;
-  liftedProposals: number;
   oldestIso: string | null;
 }
 
@@ -80,8 +43,6 @@ function emptyFootprint(): Footprint {
     heartsGiven: 0,
     heartsReceived: 0,
     repliesReceived: 0,
-    proposals: 0,
-    liftedProposals: 0,
     oldestIso: null,
   };
 }
@@ -95,12 +56,6 @@ function aggregate(items: FeedItem[]): Footprint {
         break;
       case "i_reacted":
         fp.heartsGiven += 1;
-        break;
-      case "i_proposed":
-        fp.proposals += 1;
-        break;
-      case "lifted_from_my_proposal":
-        fp.liftedProposals += 1;
         break;
       case "i_supported":
         fp.heartsGiven += 1;
@@ -143,8 +98,6 @@ export function MePage() {
   const [loading, setLoading] = useState(true);
   const [identity, setIdentity] = useState<ReturnType<typeof readIdentity> | null>(null);
   const [footprint, setFootprint] = useState<Footprint>(emptyFootprint());
-  const [trail, setTrail] = useState<Trail | null>(null);
-  const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [presenceSlug, setPresenceSlug] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -166,18 +119,12 @@ export function MePage() {
         const nodeId = ident.contributorId.startsWith("contributor:")
           ? ident.contributorId
           : `contributor:${ident.contributorId}`;
-        const [feedRes, trailRes, meetingsRes, nodeRes] = await Promise.all([
+        const [feedRes, nodeRes] = await Promise.all([
           fetch(
             `${base}/api/feed/personal?contributor_id=${encodeURIComponent(
               ident.contributorId,
             )}&limit=200&lang=${encodeURIComponent(locale)}`,
           ),
-          fetch(
-            `${base}/api/views/trail/${encodeURIComponent(ident.contributorId)}?limit=8&days=180`,
-          ).catch(() => null),
-          fetch(
-            `${base}/api/contributors/${encodeURIComponent(ident.contributorId)}/met-at`,
-          ).catch(() => null),
           fetch(
             `${base}/api/graph/nodes/${encodeURIComponent(nodeId)}`,
           ).catch(() => null),
@@ -190,20 +137,6 @@ export function MePage() {
         const feedData = await feedRes.json();
         const items: FeedItem[] = Array.isArray(feedData.items) ? feedData.items : [];
         setFootprint(aggregate(items));
-        if (trailRes && trailRes.ok) {
-          const trailData = await trailRes.json();
-          setTrail({
-            total_reads: Number(trailData.total_reads) || 0,
-            concept_count: Number(trailData.concept_count) || 0,
-            concepts: Array.isArray(trailData.concepts) ? trailData.concepts : [],
-          });
-        }
-        if (meetingsRes && meetingsRes.ok) {
-          const meetingsData = await meetingsRes.json();
-          setMeetings(
-            Array.isArray(meetingsData.meetings) ? meetingsData.meetings : [],
-          );
-        }
         if (nodeRes && nodeRes.ok) {
           const nodeData = await nodeRes.json();
           // Every contributor reaches /people/{slug} through the dynamic
@@ -307,7 +240,7 @@ export function MePage() {
       {/* Your surfaces — the hub that stitches /me together with the
          other personal doors. Only renders for a visitor with a name
          or contributor id; an unnamed arrival sees the unnamed warmth
-         above first and reaches the same surfaces through /come-in. */}
+         above first and reaches the same surfaces through /join. */}
       {(hasName || hasContributor) && (
         <section className="px-5 py-4 rounded-2xl border border-border bg-card">
           <p className="text-[11px] uppercase tracking-[0.18em] font-semibold text-muted-foreground mb-2">
@@ -320,14 +253,6 @@ export function MePage() {
             >
               {t("me.surfaceFeed")}
             </a>
-            {hasContributor && identity?.contributorId && (
-              <a
-                href={`/profile/${encodeURIComponent(identity.contributorId)}`}
-                className="rounded-lg border border-border/40 px-3 py-2 text-sm text-foreground hover:bg-accent/40 hover:border-border transition-colors"
-              >
-                {t("me.surfaceProfile")}
-              </a>
-            )}
             {presenceSlug && (
               <a
                 href={`/people/${encodeURIComponent(presenceSlug)}`}
@@ -336,115 +261,18 @@ export function MePage() {
                 {t("me.surfacePresence")}
               </a>
             )}
-            {hasContributor && identity?.contributorId && (
-              <a
-                href={`/contributors/${encodeURIComponent(identity.contributorId)}/portfolio`}
-                className="rounded-lg border border-border/40 px-3 py-2 text-sm text-foreground hover:bg-accent/40 hover:border-border transition-colors"
-              >
-                {t("me.surfacePortfolio")}
-              </a>
-            )}
             <a
               href="/me/inspired-by"
               className="rounded-lg border border-border/40 px-3 py-2 text-sm text-foreground hover:bg-accent/40 hover:border-border transition-colors"
             >
               {t("me.surfaceInspiredBy")}
             </a>
-            <a
-              href="/me/work"
-              className="rounded-lg border border-border/40 px-3 py-2 text-sm text-foreground hover:bg-accent/40 hover:border-border transition-colors"
-            >
-              {t("me.surfaceWork")}
-            </a>
           </div>
         </section>
       )}
 
-      {/* Meeting-context — "You arrived via…". The gatherings where this
-         contributor was met. Teaches the reader their own origin-thread
-         and shows why their first reads may land where they do. */}
-      {meetings.length > 0 && (
-        <section className="px-5 py-4 rounded-2xl border border-border bg-card">
-          <p className="text-[11px] uppercase tracking-[0.18em] font-semibold text-muted-foreground mb-2">
-            {t("me.metAtEyebrow")}
-          </p>
-          {meetings.map((m) => {
-            // Host links go to the teacher's own web presence (their
-            // canonical_url), never to a thin internal page we don't
-            // actively tend. The graph holds the relationship; the
-            // person lives on their own site.
-            const titleInner = m.url ? (
-              <a
-                href={m.url}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="font-medium text-foreground underline decoration-dotted underline-offset-4 hover:decoration-solid"
-              >
-                {m.title}
-              </a>
-            ) : (
-              <span className="font-medium">{m.title}</span>
-            );
-            return (
-              <div key={m.event_id} className="text-sm text-foreground leading-relaxed space-y-1.5">
-                <p>
-                  {t("me.metAtPrefix")} {titleInner}
-                  {m.where ? ` — ${m.where}` : ""}
-                  {m.when ? `, ${m.when}` : ""}
-                  .
-                </p>
-                {(m.hosts?.length ?? 0) > 0 && (
-                  <p className="text-muted-foreground">
-                    {t("me.metAtHosts")}{" "}
-                    {(m.hosts ?? []).map((h, i) => (
-                      <span key={h.id}>
-                        {h.canonical_url ? (
-                          <a
-                            href={h.canonical_url}
-                            target="_blank"
-                            rel="noreferrer noopener"
-                            className="text-foreground underline decoration-dotted underline-offset-4 hover:decoration-solid"
-                          >
-                            {h.name}
-                          </a>
-                        ) : (
-                          <span className="text-foreground">{h.name}</span>
-                        )}
-                        {i < (m.hosts?.length ?? 0) - 1 ? ", " : "."}
-                      </span>
-                    ))}
-                  </p>
-                )}
-                {m.teaching_note && (
-                  <p className="text-muted-foreground italic">{m.teaching_note}</p>
-                )}
-                {(m.resonates_with?.length ?? 0) > 0 && (
-                  <p className="text-muted-foreground">
-                    {t("me.metAtResonance")}{" "}
-                    {(m.resonates_with ?? []).map((r, i) => (
-                      <span key={r.concept_id}>
-                        <a
-                          href={`/vision/${encodeURIComponent(r.concept_id)}`}
-                          className="text-foreground underline decoration-dotted underline-offset-4 hover:decoration-solid"
-                        >
-                          {r.name || humanizeConceptId(r.concept_id)}
-                        </a>
-                        {i < (m.resonates_with?.length ?? 0) - 1 ? ", " : "."}
-                      </span>
-                    ))}
-                  </p>
-                )}
-              </div>
-            );
-          })}
-        </section>
-      )}
-
-      {/* First-arrival warmth — a graduated contributor with no trail yet.
-         Suppressed when a meeting-context is present, because "How we
-         met" already carries the welcome; stacking two warmths reads as
-         the same note sung twice. */}
-      {hasContributor && !fetchError && meetings.length === 0 && isFirstArrival(footprint, trail) && (
+      {/* First-arrival warmth — a graduated contributor with no footprint yet. */}
+      {hasContributor && !fetchError && isFirstArrival(footprint) && (
         <section className="px-5 py-4 rounded-2xl border border-[hsl(var(--primary)/0.35)] bg-[hsl(var(--primary)/0.06)]">
           <p className="text-[11px] uppercase tracking-[0.18em] font-semibold text-[hsl(var(--primary))] mb-1.5">
             {t("me.arrivalEyebrow")}
@@ -469,12 +297,7 @@ export function MePage() {
           {fetchError ? (
             <p className="text-sm text-muted-foreground">{t("me.footprintError")}</p>
           ) : (
-            <>
-              <FootprintProse fp={footprint} t={t} />
-              {trail && (trail.concepts?.length ?? 0) > 0 && (
-                <TrailProse trail={trail} t={t} />
-              )}
-            </>
+            <FootprintProse fp={footprint} t={t} />
           )}
         </section>
       )}
@@ -493,7 +316,7 @@ export function MePage() {
       {/*
         * Cross-device sign-in. The visitor's full profile —
         * name, locale, roles, consent flags, every voice + reaction
-        * + proposal attributed to their contributor_id — lives on
+        * attributed to their contributor_id — lives on
         * the backend. On a new phone/laptop we just ask for their
         * email, and the server hands back their contributor so
         * everything resumes. No magic link yet; anyone who knows
@@ -555,7 +378,7 @@ export function MePage() {
       {/* Technical view — folded away by default. The "begin again"
          affordance lives inside this fold now: it's a shared-device /
          start-over tool, used rarely, and doesn't want equal weight
-         with the warm identity + meeting + footprint cards above. */}
+         with the warm identity + footprint cards above. */}
       {hasAny && (
         <details className="px-5 py-3 rounded-2xl border border-border bg-card">
           <summary className="text-sm text-muted-foreground cursor-pointer select-none">
@@ -639,14 +462,6 @@ function FootprintProse({
         : t("me.footprintHeartsGivenN").replace("{n}", String(fp.heartsGiven)),
     );
   }
-  if (fp.proposals > 0 || fp.liftedProposals > 0) {
-    const total = fp.proposals + fp.liftedProposals;
-    parts.push(
-      total === 1
-        ? t("me.footprintProposal1")
-        : t("me.footprintProposalsN").replace("{n}", String(total)),
-    );
-  }
   const received: string[] = [];
   if (fp.heartsReceived > 0) {
     received.push(
@@ -689,64 +504,11 @@ function FootprintProse({
 }
 
 /**
- * A graduated contributor who has yet to voice, react, or leave reads
- * we can attribute. The body greets them by name before any metrics
+ * A graduated contributor who has yet to voice or react. The body greets them by name before any metrics
  * surface appears — "You arrived. The field received you."
  */
-function isFirstArrival(fp: Footprint, trail: Trail | null): boolean {
-  const offered =
-    fp.voices + fp.heartsGiven + fp.proposals + fp.liftedProposals;
+function isFirstArrival(fp: Footprint): boolean {
+  const offered = fp.voices + fp.heartsGiven;
   const received = fp.heartsReceived + fp.repliesReceived;
-  const reads = trail?.total_reads ?? 0;
-  return offered === 0 && received === 0 && reads === 0;
-}
-
-/**
- * Render the concept-trail as a warm sentence. The concept ids are
- * linked so the reader can step back into what drew them.
- */
-function TrailProse({
-  trail,
-  t,
-}: {
-  trail: Trail;
-  t: ReturnType<typeof useT>;
-}) {
-  if ((trail.concepts?.length ?? 0) === 0) return null;
-
-  const top = (trail.concepts ?? []).slice(0, 5);
-  const hasMore = trail.concept_count > top.length;
-
-  return (
-    <p className="mt-3 text-sm text-foreground leading-relaxed">
-      {t("me.trailPrefix")}{" "}
-      {top.map((c, i) => (
-        <span key={c.concept_id}>
-          <a
-            href={`/vision/${encodeURIComponent(c.concept_id)}`}
-            className="text-foreground underline decoration-dotted underline-offset-4 hover:decoration-solid"
-          >
-            {humanizeConceptId(c.concept_id)}
-          </a>
-          {i < top.length - 1 ? t("me.footprintJoin") : hasMore ? "" : "."}
-        </span>
-      ))}
-      {hasMore && (
-        <span className="text-muted-foreground">
-          {" "}
-          {t("me.trailAndMore").replace(
-            "{n}",
-            String(trail.concept_count - top.length),
-          )}
-        </span>
-      )}
-    </p>
-  );
-}
-
-function humanizeConceptId(id: string): string {
-  // lc-sensing → Sensing ; lc-v-living-spaces → Living spaces
-  const stripped = id.replace(/^lc-(v-)?/, "");
-  const spaced = stripped.replace(/-/g, " ");
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+  return offered === 0 && received === 0;
 }

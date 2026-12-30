@@ -234,19 +234,17 @@ export default async function ArrivalPage({ params }: RouteParams) {
 
             <li className="rounded-xl border border-border/30 bg-card/30 p-5 space-y-2">
               <p className="text-sm font-medium text-amber-400">
-                2 · Register what you offer
+                2 · Share an idea
               </p>
               <p className="text-sm text-stone-300 leading-relaxed">
-                If there's something specific you'd like cells to find —
-                a service, a belonging, a space, a skill — register it.
-                The body's memory will hold it; cells looking for what
-                you have will find you by resonance.
+                If there's something you'd love to see in the world, write
+                it down. Others can read it, wonder about it and answer.
               </p>
               <Link
-                href="/share"
+                href="/ideas/new"
                 className="text-sm text-amber-500 hover:text-amber-400"
               >
-                Share something →
+                Share an idea →
               </Link>
             </li>
 
@@ -300,23 +298,23 @@ export default async function ArrivalPage({ params }: RouteParams) {
             </p>
           </Link>
           <Link
-            href="/identity"
+            href="/identity/keys"
             className="rounded-xl border border-border/30 bg-card/30 hover:bg-card/50 p-4 transition-colors"
           >
-            <p className="text-sm font-medium text-amber-400">/identity</p>
+            <p className="text-sm font-medium text-amber-400">/identity/keys</p>
             <p className="text-xs text-muted-foreground mt-1">
-              Link other identity providers (GitHub, X, wallet…) to this
-              cell.
+              The keys you sign in with, and a spare one for another
+              device.
             </p>
           </Link>
           <Link
-            href="/me/work"
+            href="/feed/you"
             className="rounded-xl border border-border/30 bg-card/30 hover:bg-card/50 p-4 transition-colors"
           >
-            <p className="text-sm font-medium text-amber-400">/me/work</p>
+            <p className="text-sm font-medium text-amber-400">/feed/you</p>
             <p className="text-xs text-muted-foreground mt-1">
-              Your body of work — the things you'll build here, made
-              visible as you build them.
+              What comes back to you — answers to what you said, and what
+              grew from it.
             </p>
           </Link>
         </div>

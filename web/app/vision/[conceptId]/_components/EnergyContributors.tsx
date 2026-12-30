@@ -120,7 +120,7 @@ export function EnergyContributors({ conceptId }: EnergyContributorsProps) {
         {contributors.map((c) => (
           <Link
             key={`${c.contributor_id}-${c.energy_type}`}
-            href={`/profile/${encodeURIComponent(c.contributor_id)}`}
+            href={`/people/${encodeURIComponent(c.contributor_id)}`}
             className="group flex items-center gap-2 rounded-full border border-border/30 bg-card/30 px-3 py-1.5 text-xs transition-colors hover:border-amber-500/30 hover:bg-amber-500/5"
           >
             <span className="text-stone-300 group-hover:text-amber-300 transition-colors">

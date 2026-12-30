@@ -97,15 +97,3 @@ export async function fetchJsonOrNull<T>(
   }
   return null;
 }
-
-/** Reads JSON once, or throws. For readers that try again by themselves (lib/live.ts). */
-export async function readJson<T>(
-  path: string,
-  signal: AbortSignal,
-  { timeoutMs = 8_000, onMark }: { timeoutMs?: number; onMark?: (mark: string | null) => void } = {},
-): Promise<T> {
-  const response = await fetch(path, { cache: "no-store", signal: withTimeout(signal, timeoutMs) });
-  if (!response.ok) throw new Error(`HTTP ${response.status} from ${path}`);
-  onMark?.(response.headers.get("X-Live-Mark"));
-  return (await response.json()) as T;
-}

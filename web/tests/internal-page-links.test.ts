@@ -50,6 +50,17 @@ const redirectSources = new Set(
   ),
 );
 
+const redirectPatterns = Array.from(redirectSources, (source) => {
+  const pattern = source
+    .split("/")
+    .filter(Boolean)
+    .map((segment) =>
+      segment.endsWith("*") ? "(?:/.*)?" : segment.startsWith(":") ? "/[^/]+" : `/${escapeRegex(segment)}`,
+    )
+    .join("");
+  return new RegExp(`^${pattern}/?$`);
+});
+
 // Exact native web routes are registered by Compose care, outside Next's tree.
 const nativeRouteSources = new Set(
   Array.from(
@@ -70,7 +81,7 @@ function resolvesInternally(href: string): boolean {
   if (!pathname || pathname.startsWith("/api/") || pathname.startsWith("/_next/")) {
     return true;
   }
-  if (redirectSources.has(pathname)) return true;
+  if (redirectPatterns.some((pattern) => pattern.test(pathname))) return true;
   if (nativeRouteSources.has(pathname)) return true;
   if (existsSync(join(PUBLIC_ROOT, pathname.slice(1)))) return true;
   return routePatterns.some((pattern) => pattern.test(pathname));

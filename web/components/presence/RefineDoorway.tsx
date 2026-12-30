@@ -50,7 +50,7 @@ export function RefineDoorway({ identity }: { identity: PresenceIdentity }) {
           </Link>
           {identity.claimed === false && (
             <Link
-              href={`/claim/${idForUrl}`}
+              href={editHref}
               className="inline-flex items-center gap-1.5 rounded-full border border-border/50 px-3.5 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:border-border transition-colors"
             >
               this is me →

@@ -6,9 +6,8 @@ import { getApiBase } from "@/lib/api";
 import { DEFAULT_LOCALE, isSupportedLocale, type LocaleCode } from "@/lib/locales";
 import { createTranslator } from "@/lib/i18n";
 import { MeetingSurface } from "@/components/MeetingSurface";
-import { ProposalLift } from "@/components/ProposalLift";
-import { ProposalOrigin } from "@/components/ProposalOrigin";
 import { InviteBanner } from "@/components/InviteBanner";
+import { MEETABLE_TYPES } from "@/lib/meetable";
 
 /**
  * /meet/[entityType]/[entityId] — full-screen meeting with a single entity.
@@ -23,23 +22,6 @@ import { InviteBanner } from "@/components/InviteBanner";
  */
 
 export const dynamic = "force-dynamic";
-
-const SUPPORTED_TYPES = new Set([
-  "concept",
-  "idea",
-  "spec",
-  "contributor",
-  "community",
-  "workspace",
-  "asset",
-  "contribution",
-  "story",
-  "config",
-  "insight",
-  "agent_task",
-  "agent_run",
-  "proposal",
-]);
 
 interface EntityFacet {
   title: string;
@@ -79,17 +61,6 @@ async function fetchEntityFacet(
           description: i.description || "",
         };
       }
-      case "spec": {
-        const res = await fetch(`${base}/api/spec-registry/${entityId}${qs}`, {
-          cache: "no-store",
-        });
-        if (!res.ok) return null;
-        const s = await res.json();
-        return {
-          title: s.title || s.name || entityId,
-          description: s.description || s.summary || "",
-        };
-      }
       case "contributor": {
         const res = await fetch(`${base}/api/contributors/${entityId}`, {
           cache: "no-store",
@@ -113,70 +84,6 @@ async function fetchEntityFacet(
           imageUrl: a.image_url || a.url || null,
         };
       }
-      case "contribution": {
-        const res = await fetch(`${base}/api/contributions/${entityId}`, {
-          cache: "no-store",
-        });
-        if (!res.ok) return { title: entityId, description: "" };
-        const c = await res.json();
-        return {
-          title: c.summary || c.title || entityId,
-          description: c.detail || c.notes || "",
-        };
-      }
-      case "config": {
-        // Config keys meet the viewer as "the dial that shapes this corner"
-        const res = await fetch(`${base}/api/config/${entityId}`, {
-          cache: "no-store",
-        });
-        if (!res.ok) return { title: entityId, description: "A configuration key." };
-        const c = await res.json();
-        return {
-          title: c.key || entityId,
-          description: c.description || `current value: ${JSON.stringify(c.value ?? "—")}`,
-        };
-      }
-      case "insight": {
-        const res = await fetch(`${base}/api/insights/${entityId}`, {
-          cache: "no-store",
-        });
-        if (!res.ok) return { title: entityId, description: "An insight from the running organism." };
-        const i = await res.json();
-        return {
-          title: i.title || i.summary || entityId,
-          description: i.description || i.body || "",
-        };
-      }
-      case "agent_task":
-      case "agent_run": {
-        const path = entityType === "agent_task" ? "agent-tasks" : "agent-runs";
-        const res = await fetch(`${base}/api/${path}/${entityId}`, {
-          cache: "no-store",
-        });
-        if (!res.ok) return { title: entityId, description: "" };
-        const a = await res.json();
-        return {
-          title: a.title || a.name || a.idea_id || entityId,
-          description: a.description || a.status || a.phase || "",
-        };
-      }
-      case "proposal": {
-        const res = await fetch(`${base}/api/proposals/${entityId}`, {
-          cache: "no-store",
-        });
-        if (!res.ok) return null;
-        const p = await res.json();
-        const tally = p.tally
-          ? ` — ${p.tally.status} · ${p.tally.counts.support + p.tally.counts.amplify} for, ${p.tally.counts.decline} against`
-          : "";
-        const lifted = p.resolved_as_idea_id
-          ? `\n\n🌱 lifted into idea: ${p.resolved_as_idea_id}`
-          : "";
-        return {
-          title: p.title || entityId,
-          description: `${p.body || ""}${tally}${lifted}`.trim(),
-        };
-      }
       default:
         return { title: entityId, description: "" };
     }
@@ -190,18 +97,11 @@ async function fetchEntityFacet(
 const TYPE_LABEL: Record<string, string> = {
   concept: "Concept",
   idea: "Idea",
-  spec: "Spec",
   contributor: "Contributor",
   community: "Community",
   workspace: "Workspace",
   asset: "Asset",
-  contribution: "Contribution",
   story: "Story",
-  config: "Config",
-  insight: "Insight",
-  agent_task: "Agent task",
-  agent_run: "Agent run",
-  proposal: "Proposal",
 };
 
 
@@ -211,7 +111,7 @@ export async function generateMetadata({
   params: Promise<{ entityType: string; entityId: string }>;
 }): Promise<Metadata> {
   const { entityType, entityId } = await params;
-  if (!SUPPORTED_TYPES.has(entityType)) {
+  if (!MEETABLE_TYPES.has(entityType)) {
     return { title: "Meeting | Coherence Network" };
   }
   const cookieLocale = (await cookies()).get("NEXT_LOCALE")?.value;
@@ -258,7 +158,7 @@ export default async function MeetingPage({
   params: Promise<{ entityType: string; entityId: string }>;
 }) {
   const { entityType, entityId } = await params;
-  if (!SUPPORTED_TYPES.has(entityType)) notFound();
+  if (!MEETABLE_TYPES.has(entityType)) notFound();
 
   const cookieLocale = (await cookies()).get("NEXT_LOCALE")?.value;
   const headerLang = (await headers()).get("accept-language")?.split(",")[0]?.split("-")[0];
@@ -303,20 +203,6 @@ export default async function MeetingPage({
           quickPhrase3: t("meeting.quickPhrase3"),
         }}
       />
-      {entityType === "proposal" && (
-        <div className="fixed bottom-28 left-0 right-0 px-4 z-20">
-          <div className="max-w-md mx-auto">
-            <ProposalLift proposalId={entityId} />
-          </div>
-        </div>
-      )}
-      {entityType === "idea" && (
-        <div className="fixed bottom-28 left-0 right-0 px-4 z-20">
-          <div className="max-w-md mx-auto">
-            <ProposalOrigin ideaId={entityId} />
-          </div>
-        </div>
-      )}
     </>
   );
 }

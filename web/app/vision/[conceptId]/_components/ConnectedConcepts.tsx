@@ -61,11 +61,14 @@ function groupFor(id: string): GroupKey {
 }
 
 function hrefFor(id: string): string {
-  // Every node id — lc concept, bare Codex concept, contributor, asset,
-  // scene, event, idea, spec — routes through the universal /nodes/[id]
-  // viewer, which picks the right typed page inline. Callers don't need
-  // to know a node's shape to link to it.
-  return `/nodes/${encodeURIComponent(id)}`;
+  if (id.startsWith("lc-")) return `/vision/${encodeURIComponent(id)}`;
+  switch (groupFor(id)) {
+    case "concepts": return `/concepts/${encodeURIComponent(id)}`;
+    case "ideas": return `/ideas/${encodeURIComponent(id.replace(/^idea:/, ""))}`;
+    // People, places, gatherings, practices and works all open on the
+    // presence page, which reads any graph node by its id.
+    default: return `/people/${encodeURIComponent(id)}`;
+  }
 }
 
 const GROUP_META: Record<GroupKey, { label: string; accent: string }> = {

@@ -4,7 +4,7 @@
  * MeButton — the header doorway.
  *
  * Reads `cc-contributor-id` / `cc-reaction-author-name` from localStorage
- * (same keys lib/visitor.ts writes to). Three visual states, one
+ * (same keys lib/identity.ts writes to). Three visual states, one
  * underlying contributor node:
  *
  *   1. No contributor yet — shows "step in" as a plain invitation
@@ -19,7 +19,7 @@
  *
  *   3. Named contributor — avatar+name button that links straight
  *      to /me, the single You hub. From there the visitor reaches
- *      their feed, public profile, portfolio, and lineage surfaces.
+ *      their feed, presence page and lineage surfaces.
  */
 
 import Link from "next/link";

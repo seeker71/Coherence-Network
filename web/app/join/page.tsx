@@ -6,7 +6,7 @@ import { DEFAULT_LOCALE, isSupportedLocale, type LocaleCode } from "@/lib/locale
 
 export const metadata = {
   title: "Join — Coherence Network",
-  description: "Generate your identity, register as a contributor, and start building your frequency profile.",
+  description: "Choose a name, and what you share here carries it.",
 };
 
 export default async function JoinPage() {

@@ -311,14 +311,14 @@ export default async function PracticePage() {
           {t("practice.wholeEyebrow")}
         </p>
         <div className="flex flex-wrap justify-center gap-4 text-sm">
-          <Link href="/vitality" className="text-emerald-400 hover:underline">
-            {t("practice.linkVitality")}
+          <Link href="/breath" className="text-emerald-400 hover:underline">
+            {t("practice.linkBreath")}
           </Link>
-          <Link href="/coherence" className="text-indigo-400 hover:underline">
-            {t("practice.linkCoherence")}
+          <Link href="/resonance" className="text-indigo-400 hover:underline">
+            {t("nav.resonance")}
           </Link>
-          <Link href="/flow" className="text-blue-400 hover:underline">
-            {t("practice.linkFlow")}
+          <Link href="/here" className="text-blue-400 hover:underline">
+            {t("nav.sub.here")}
           </Link>
         </div>
       </nav>

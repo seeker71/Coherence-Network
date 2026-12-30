@@ -19,12 +19,6 @@ test('ideas page lists ideas or shows empty state', async ({ page }) => {
   expect(bodyText.length).toBeGreaterThan(100);
 });
 
-test('vitality page shows score', async ({ page }) => {
-  await page.goto('/vitality', GOTO_OPTS);
-  const bodyText = await page.locator('body').innerText();
-  expect(bodyText).toMatch(/vitality|health|diversity|resonance|flow/i);
-});
-
 test('breath page shows gas/water/ice', async ({ page }) => {
   await page.goto('/breath', GOTO_OPTS);
   const bodyText = await page.locator('body').innerText();

@@ -268,13 +268,7 @@ export default async function SilencePage() {
       <ul>
         <DoorListItem
           t={t}
-          href="/one-sheet"
-          titleKey="silence.doorOneSheetTitle"
-          descKey="silence.doorOneSheetDesc"
-        />
-        <DoorListItem
-          t={t}
-          href="/come-in"
+          href="/join"
           titleKey="silence.doorComeInTitle"
           descKey="silence.doorComeInDesc"
         />
@@ -289,18 +283,6 @@ export default async function SilencePage() {
           href="/silence/built"
           titleKey="silence.doorBuiltTitle"
           descKey="silence.doorBuiltDesc"
-        />
-        <DoorListItem
-          t={t}
-          href="/begin"
-          titleKey="silence.doorBeginTitle"
-          descKey="silence.doorBeginDesc"
-        />
-        <DoorListItem
-          t={t}
-          href="/share"
-          titleKey="silence.doorShareTitle"
-          descKey="silence.doorShareDesc"
         />
       </ul>
     </main>

@@ -1,32 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { getApiBase } from "@/lib/api";
-import {
-  buildFlowSearchParams,
-  UI_RUNTIME_SUMMARY_WINDOW,
-} from "@/lib/egress";
+import { buildFlowSearchParams } from "@/lib/egress";
 import {
   explainIdeaPriority,
   formatConfidence,
-  formatUsd,
   humanizeIdeaPriority,
   humanizeManifestationStatus,
 } from "@/lib/humanize";
 import { inlineMarkdownToHtml } from "@/lib/vision-utils";
-import IdeaDsssSpecBuilder from "@/components/ideas/IdeaDsssSpecBuilder";
-import IdeaProgressEditor from "@/components/ideas/IdeaProgressEditor";
-import IdeaTaskQuickCreate from "@/components/ideas/IdeaTaskQuickCreate";
 import IdeaShare from "@/components/idea_share";
-import { IdeaStakeForm } from "@/components/idea_stake_form";
 import IdeaLensPanel from "@/components/ideas/IdeaLensPanel";
 import IdeaDetailTabs from "@/components/ideas/IdeaDetailTabs";
 import { ReactionBar } from "@/components/ReactionBar";
-import { ProposalOrigin } from "@/components/ProposalOrigin";
 import { loadPublicWebConfig } from "@/lib/app-config";
-import type { IdeaQuestion, IdeaWithScore } from "@/lib/types";
+import type { IdeaWithScore } from "@/lib/types";
 import { IdeaReadPing } from "./IdeaReadPing";
 
 const { fetchDefaults: FETCH_DEFAULTS, webUiBaseUrl: BASE_URL } = loadPublicWebConfig();
@@ -67,26 +57,9 @@ export async function generateMetadata({
 
 type FlowItem = {
   idea_id: string;
-  spec: { spec_ids: string[] };
-  process: {
-    task_ids: string[];
-    thread_branches: string[];
-    source_files: string[];
-  };
-  implementation: {
-    lineage_ids: string[];
-    implementation_refs: string[];
-    runtime_events_count: number;
-    runtime_total_ms: number;
-    runtime_cost_estimate: number;
-  };
   contributors: {
     all: string[];
     by_role: Record<string, string[]>;
-  };
-  contributions: {
-    usage_events_count: number;
-    measured_value_total: number;
   };
 };
 
@@ -98,19 +71,6 @@ type LoadIdeaResult =
   | { kind: "ok"; idea: IdeaWithScore }
   | { kind: "not_found" }
   | { kind: "error"; details: string };
-
-type StakeRecord = {
-  contributor_id: string;
-  amount_cc: number;
-  contribution_type: string;
-  idea_id?: string;
-  timestamp?: string;
-};
-
-type InvestmentData = {
-  contributor_id: string;
-  ideas: Record<string, StakeRecord[]>;
-};
 
 function IdeaContentMarkdown({ content }: { content?: string | null }) {
   const blocks = (content || "").split(/\n{2,}/).map((block) => block.trim()).filter(Boolean);
@@ -262,25 +222,6 @@ async function loadFlowForIdea(ideaId: string): Promise<LoadFlowResult> {
   };
 }
 
-async function loadIdeaStakes(ideaId: string): Promise<StakeRecord[]> {
-  // Aggregate stakes from all contributors by scanning the flow contributors
-  // and checking their ledger entries for this idea.
-  // For now, try to get stakes from flow contributors' ledger data.
-  try {
-    const API = getApiBase();
-    // Use a broad search — check known contributors' idea investments
-    // The /contributions endpoint lists all contributions; filter for stakes on this idea.
-    const res = await fetch(`${API}/api/contributions?limit=500`, { cache: "no-store" });
-    if (!res.ok) return [];
-    const data = await res.json();
-    const items: StakeRecord[] = (data?.items ?? (Array.isArray(data) ? data : []))
-      .filter((r: StakeRecord) => r.idea_id === ideaId && r.contribution_type === "stake");
-    return items;
-  } catch {
-    return [];
-  }
-}
-
 async function loadIdeaActivity(ideaId: string): Promise<ActivityEvent[]> {
   try {
     const API = getApiBase();
@@ -295,13 +236,6 @@ async function loadIdeaActivity(ideaId: string): Promise<ActivityEvent[]> {
   }
 }
 
-type RegistrySpec = {
-  spec_id: string;
-  title: string;
-  summary?: string;
-  idea_id?: string | null;
-};
-
 type ChildIdea = {
   id: string;
   name: string;
@@ -309,18 +243,6 @@ type ChildIdea = {
   manifestation_status: string;
   free_energy_score: number;
 };
-
-async function loadRegistrySpecs(ideaId: string): Promise<RegistrySpec[]> {
-  try {
-    const API = getApiBase();
-    const res = await fetch(`${API}/api/ideas/${encodeURIComponent(ideaId)}/specs`, { cache: "no-store" });
-    if (!res.ok) return [];
-    const data = await res.json();
-    return Array.isArray(data) ? data : [];
-  } catch {
-    return [];
-  }
-}
 
 async function loadChildIdeas(ideaId: string): Promise<ChildIdea[]> {
   try {
@@ -355,37 +277,18 @@ export default async function IdeaDetailPage({ params }: { params: Promise<{ ide
           <Link href="/ideas" className="underline hover:text-foreground">
             Back to ideas
           </Link>
-          <a
-            href={`${getApiBase()}/api/ideas/${encodeURIComponent(ideaId)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline hover:text-foreground"
-          >
-            Open upstream API
-          </a>
         </div>
       </main>
     );
   }
 
   const idea = ideaResult.idea;
-  const cookieStore = await cookies();
-  const contributorName = cookieStore.get("coh_contributor_name")?.value || null;
-  const [flowResult, stakes, activity, registrySpecs, childIdeas] = await Promise.all([
+  const [flowResult, activity, childIdeas] = await Promise.all([
     loadFlowForIdea(ideaId),
-    loadIdeaStakes(ideaId),
     loadIdeaActivity(ideaId),
-    loadRegistrySpecs(ideaId),
     loadChildIdeas(ideaId),
   ]);
   const flow = flowResult.flow;
-  const apiBase = getApiBase();
-  const linkedPlanIds = flow?.spec.spec_ids ?? [];
-  const linkedTaskIds = flow?.process.task_ids ?? [];
-  const linkedRefs = flow?.implementation.implementation_refs ?? [];
-  const contributorCount = flow?.contributors.all.length ?? 0;
-  const usageEventsCount = flow?.contributions.usage_events_count ?? 0;
-  const measuredValueTotal = flow?.contributions.measured_value_total ?? 0;
 
   return (
     <main className="min-h-screen px-4 sm:px-6 lg:px-8 py-8 max-w-5xl mx-auto space-y-6">
@@ -420,7 +323,6 @@ export default async function IdeaDetailPage({ params }: { params: Promise<{ ide
           ideaId={idea.id}
           name={idea.name}
           description={idea.description}
-          valueGap={idea.value_gap}
           status={humanizeManifestationStatus(idea.manifestation_status)}
           url={`${BASE_URL}/ideas/${encodeURIComponent(idea.id)}`}
         />
@@ -430,57 +332,18 @@ export default async function IdeaDetailPage({ params }: { params: Promise<{ ide
       <IdeaDetailTabs
         idea={idea}
         flow={flow}
-        stakes={stakes}
         activity={activity}
-        apiBase={apiBase}
-        flowDetails={flowResult.details}
         display={{
           manifestationLabel: humanizeManifestationStatus(idea.manifestation_status),
           priorityLabel: humanizeIdeaPriority(idea.free_energy_score),
           priorityExplain: explainIdeaPriority(idea.free_energy_score),
-          valueGap: formatUsd(idea.value_gap),
           confidence: formatConfidence(idea.confidence),
-          measuredValueTotal: formatUsd(measuredValueTotal),
         }}
-        linkedPlanIds={linkedPlanIds}
-        linkedTaskIds={linkedTaskIds}
-        linkedRefs={linkedRefs}
-        flowSearchParams={buildFlowSearchParams({ ideaId: idea.id }).toString()}
-        registrySpecs={registrySpecs}
         childIdeas={childIdeas}
       >
-        {/* Interactive server-rendered client components placed as Overview tab children */}
+        {/* Interactive server-rendered client component placed in the Overview tab */}
         <IdeaLensPanel ideaId={idea.id} defaultLens="libertarian" />
 
-        <IdeaProgressEditor
-          ideaId={idea.id}
-          initialActualValue={idea.actual_value}
-          initialActualCost={idea.actual_cost}
-          initialConfidence={idea.confidence}
-          initialManifestationStatus={idea.manifestation_status as "none" | "partial" | "validated"}
-        />
-
-        <IdeaTaskQuickCreate
-          ideaId={idea.id}
-          ideaName={idea.name}
-          unansweredQuestions={idea.open_questions.filter((q) => !q.answer).map((q) => q.question)}
-        />
-
-        <IdeaDsssSpecBuilder
-          ideaId={idea.id}
-          ideaName={idea.name}
-          description={idea.description}
-          potentialValue={idea.potential_value}
-          estimatedCost={idea.estimated_cost}
-          openQuestions={idea.open_questions.filter((q) => !q.answer).map((q) => q.question)}
-          existingSpecIds={flow?.spec.spec_ids ?? []}
-          contributorName={contributorName}
-        />
-
-        <div className="border-t border-amber-200/40 dark:border-amber-800/20 pt-4">
-          <h3 className="text-sm font-semibold text-amber-900 dark:text-amber-200 mb-3">Back this idea</h3>
-          <IdeaStakeForm ideaId={idea.id} ideaName={idea.name} />
-        </div>
       </IdeaDetailTabs>
 
       {/* Where to go next */}
@@ -488,14 +351,10 @@ export default async function IdeaDetailPage({ params }: { params: Promise<{ ide
         <p className="text-xs text-muted-foreground/80 uppercase tracking-wider">Where to go next</p>
         <div className="flex flex-wrap justify-center gap-4 text-sm">
           <Link href="/ideas" className="text-amber-600 dark:text-amber-400 hover:underline">All Ideas</Link>
-          <Link href={`/flow?idea_id=${encodeURIComponent(idea.id)}`} className="text-amber-600 dark:text-amber-400 hover:underline">Progress</Link>
-          <Link href="/contribute" className="text-amber-600 dark:text-amber-400 hover:underline">Contribute</Link>
+          <Link href="/resonance" className="text-amber-600 dark:text-amber-400 hover:underline">Resonance</Link>
+          <Link href="/ideas/new" className="text-amber-600 dark:text-amber-400 hover:underline">Share an idea</Link>
         </div>
       </nav>
-
-      <section className="max-w-3xl mx-auto px-4 pb-4">
-        <ProposalOrigin ideaId={idea.id} />
-      </section>
 
       <section className="max-w-3xl mx-auto px-4 pb-10">
         <ReactionBar entityType="idea" entityId={idea.id} />

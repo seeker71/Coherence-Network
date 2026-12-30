@@ -4,13 +4,12 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 47
+**Total files**: 37
 
 | File | Purpose |
 |---|---|
 | [AnonymousMeetingTrace.tsx](AnonymousMeetingTrace.tsx) | _no top-of-file purpose_ |
 | [AskingThread.tsx](AskingThread.tsx) | _no top-of-file purpose_ |
-| [AssetRenderer.tsx](AssetRenderer.tsx) | _no top-of-file purpose_ |
 | [ChromeGate.tsx](ChromeGate.tsx) | ChromeGate — hides the site-wide chrome (header, bottom nav, badge) on |
 | [FeedTabs.tsx](FeedTabs.tsx) | _no top-of-file purpose_ |
 | [FirstTimeWelcome.tsx](FirstTimeWelcome.tsx) | _no top-of-file purpose_ |
@@ -21,7 +20,6 @@
 | [KinActivity.tsx](KinActivity.tsx) | _no top-of-file purpose_ |
 | [LensesNav.tsx](LensesNav.tsx) | _no top-of-file purpose_ |
 | [LiveBreathPanel.tsx](LiveBreathPanel.tsx) | _no top-of-file purpose_ |
-| [LiveLost.tsx](LiveLost.tsx) | _no top-of-file purpose_ |
 | [LocaleSwitcher.tsx](LocaleSwitcher.tsx) | _no top-of-file purpose_ |
 | [LocaleSwitcherCompact.tsx](LocaleSwitcherCompact.tsx) | _no top-of-file purpose_ |
 | [MeButton.tsx](MeButton.tsx) | _no top-of-file purpose_ |
@@ -32,25 +30,17 @@
 | [Panel.tsx](Panel.tsx) | _no top-of-file purpose_ |
 | [PersonInspiredBy.tsx](PersonInspiredBy.tsx) | _no top-of-file purpose_ |
 | [PersonalFeed.tsx](PersonalFeed.tsx) | _no top-of-file purpose_ |
-| [ProposalLift.tsx](ProposalLift.tsx) | _no top-of-file purpose_ |
-| [ProposalOrigin.tsx](ProposalOrigin.tsx) | _no top-of-file purpose_ |
-| [ProposeForm.tsx](ProposeForm.tsx) | _no top-of-file purpose_ |
 | [ReactionBar.tsx](ReactionBar.tsx) | _no top-of-file purpose_ |
 | [RecentlyAlive.tsx](RecentlyAlive.tsx) | _no top-of-file purpose_ |
 | [SecondaryLayerNav.tsx](SecondaryLayerNav.tsx) | _no top-of-file purpose_ |
-| [SubstrateBadge.tsx](SubstrateBadge.tsx) | SubstrateBadge — every page reveals what cells compose it. |
 | [active_nav_link.tsx](active_nav_link.tsx) | _no top-of-file purpose_ |
 | [expert-mode-context.tsx](expert-mode-context.tsx) | _no top-of-file purpose_ |
-| [hash-scroller.tsx](hash-scroller.tsx) | _no top-of-file purpose_ |
 | [idea_share.tsx](idea_share.tsx) | _no top-of-file purpose_ |
-| [idea_stake_form.tsx](idea_stake_form.tsx) | _no top-of-file purpose_ |
 | [idea_submit_form.tsx](idea_submit_form.tsx) | _no top-of-file purpose_ |
 | [inline-link.tsx](inline-link.tsx) | Shared inline-link helper for prose paragraphs. |
-| [live_updates_controller.tsx](live_updates_controller.tsx) | _no top-of-file purpose_ |
 | [markdown-prose.tsx](markdown-prose.tsx) | Tiny markdown subset renderer for translated body prose. |
 | [mobile-bottom-nav.tsx](mobile-bottom-nav.tsx) | _no top-of-file purpose_ |
 | [mode-switcher.tsx](mode-switcher.tsx) | _no top-of-file purpose_ |
-| [runtime-beacon.tsx](runtime-beacon.tsx) | _no top-of-file purpose_ |
 | [site_header.tsx](site_header.tsx) | _no top-of-file purpose_ |
 | [theme-provider.tsx](theme-provider.tsx) | _no top-of-file purpose_ |
 | [theme-toggle.tsx](theme-toggle.tsx) | _no top-of-file purpose_ |

@@ -10,7 +10,7 @@
  *
  * Trust-by-default: author_name is asked for once and remembered in
  * localStorage; no sign-in flow. The same component serves concepts,
- * ideas, specs, contributors, communities, workspaces, assets, etc.
+ * ideas, contributors, communities, workspaces, assets, etc.
  */
 
 import Link from "next/link";
@@ -21,12 +21,10 @@ import { useT, useLocale } from "@/components/MessagesProvider";
 type EntityType =
   | "concept"
   | "idea"
-  | "spec"
   | "contributor"
   | "community"
   | "workspace"
   | "asset"
-  | "contribution"
   | "story"
   | "voice"
   | "blog";

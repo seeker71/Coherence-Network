@@ -238,8 +238,7 @@ export function MeetingSurface({
       try {
         invitedBy = localStorage.getItem("cc-invited-by") || "";
       } catch { /* ignore */ }
-      // For concepts, store as a voice (richer shape + ripens into proposals
-      // later). For any other entity, store as a reaction with a comment.
+      // For concepts, store as a voice (richer shape). For any other entity, store as a reaction with a comment.
       //
       // Auto-graduation: if the viewer doesn't have a contributor_id yet,
       // the server mints one keyed by her name + device fingerprint and

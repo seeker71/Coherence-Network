@@ -134,10 +134,9 @@ export function MorningNudge() {
         fetch(`${base}/api/news/feed?source=resilience&limit=3&lang=${lang}`, { cache: "no-store" })
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null),
-        // The personal feed surfaces reactions on her voices, replies
-        // to her reactions, proposals she supported becoming ideas —
-        // the full shape of "the organism received you". We filter it
-        // down to what happened *since her last visit*.
+        // The personal feed surfaces reactions on her voices and replies
+        // to her reactions — the full shape of "the organism received
+        // you". We filter it down to what happened *since her last visit*.
         fetch(`${base}/api/feed/personal?${personalParams}`, { cache: "no-store" })
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null),
@@ -188,8 +187,6 @@ export function MorningNudge() {
         const warmthReasons = new Set([
           "reaction_on_my_voice",
           "replied_to_me",
-          "lifted_from_my_proposal",
-          "lifted_from_proposal_i_supported",
         ]);
         for (const it of items) {
           if (!it.reason || !warmthReasons.has(it.reason)) continue;

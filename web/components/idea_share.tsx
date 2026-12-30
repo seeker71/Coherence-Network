@@ -6,7 +6,6 @@ interface IdeaShareProps {
   ideaId: string;
   name: string;
   description: string;
-  valueGap: number;
   status: string;
   url: string;
 }
@@ -20,7 +19,6 @@ export default function IdeaShare({
   ideaId,
   name,
   description,
-  valueGap,
   status,
   url,
 }: IdeaShareProps) {
@@ -29,7 +27,7 @@ export default function IdeaShare({
   const twitterText = `"${truncate(description, 200)}"\n\nThis idea needs help \u2192\n${url}`;
   const twitterHref = `https://twitter.com/intent/tweet?text=${encodeURIComponent(twitterText)}`;
 
-  const linkedInText = `${name}\n\n${truncate(description, 300)}\n\nValue opportunity: ${valueGap.toFixed(0)} CC | Status: ${status}\n\nSee the full idea and contribute: ${url}`;
+  const linkedInText = `${name}\n\n${truncate(description, 300)}\n\nStatus: ${status}\n\nSee the full idea and contribute: ${url}`;
   const linkedInHref = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}&summary=${encodeURIComponent(linkedInText)}`;
 
   const redditTitle = `${name} \u2014 ${truncate(description, 250)}`;

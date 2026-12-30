@@ -50,37 +50,29 @@ const LAYER_SUBNAV: Array<{
     prefix: "/ideas",
     items: [
       { href: "/ideas", labelKey: "nav.sub.ideas" },
-      { href: "/contribute", labelKey: "nav.sub.contribute" },
-      { href: "/pipeline", labelKey: "nav.sub.pipeline" },
-      { href: "/tasks", labelKey: "nav.workCards" },
-      { href: "/contributors", labelKey: "nav.sub.contributors" },
-      { href: "/assets", labelKey: "nav.sub.assets" },
+      { href: "/ideas/new", labelKey: "nav.sub.shareIdea" },
+      { href: "/concepts", labelKey: "nav.sub.concepts" },
     ],
   },
   {
     prefix: "/resonance",
     items: [
       { href: "/resonance", labelKey: "nav.sub.resonance" },
-      { href: "/nodes", labelKey: "nav.sub.nodes" },
-      { href: "/vitality", labelKey: "nav.vitality" },
-      { href: "/pulse", labelKey: "nav.pulse" },
+      { href: "/news", labelKey: "nav.news" },
+      { href: "/feed", labelKey: "nav.sub.feed" },
+      { href: "/here", labelKey: "nav.sub.here" },
+      { href: "/practice", labelKey: "nav.sub.practice" },
     ],
   },
 ];
 
 // Pages that live inside a layer but don't share its url prefix.
-// /contributors + /assets are work-ledger views (who's tending,
-// what's been built + what it cost) — both belong under The Work.
 const LAYER_ALIASES: Record<string, string> = {
-  "/contribute": "/ideas",
-  "/pipeline": "/ideas",
-  "/tasks": "/ideas",
-  "/contributors": "/ideas",
-  "/assets": "/ideas",
-  "/nodes": "/resonance",
-  "/vitality": "/resonance",
-  "/pulse": "/resonance",
-  "/substrate": "/resonance",
+  "/concepts": "/ideas",
+  "/news": "/resonance",
+  "/feed": "/resonance",
+  "/here": "/resonance",
+  "/practice": "/resonance",
 };
 
 export function SecondaryLayerNav() {
