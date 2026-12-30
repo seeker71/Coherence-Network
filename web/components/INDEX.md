@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 37
+**Total files**: 36
 
 | File | Purpose |
 |---|---|
@@ -31,7 +31,6 @@
 | [PersonInspiredBy.tsx](PersonInspiredBy.tsx) | _no top-of-file purpose_ |
 | [PersonalFeed.tsx](PersonalFeed.tsx) | _no top-of-file purpose_ |
 | [ReactionBar.tsx](ReactionBar.tsx) | _no top-of-file purpose_ |
-| [RecentlyAlive.tsx](RecentlyAlive.tsx) | _no top-of-file purpose_ |
 | [SecondaryLayerNav.tsx](SecondaryLayerNav.tsx) | _no top-of-file purpose_ |
 | [active_nav_link.tsx](active_nav_link.tsx) | _no top-of-file purpose_ |
 | [expert-mode-context.tsx](expert-mode-context.tsx) | _no top-of-file purpose_ |

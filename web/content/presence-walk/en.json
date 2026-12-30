@@ -256,8 +256,8 @@
     "traces": {
       "liquid-bloom": {
         "traceLabel": "in the listening trace",
-        "traceHref": "/api/field-stories/urs-field-story/trace/author/Liquid%20Bloom%20-%20Topic",
-        "traceMetric": "643 listening events",
+        "traceHref": "/field/urs",
+        "traceMetric": "715 listening events",
         "traceSource": "docs/field/urs/trace/author_index.jsonl",
         "traceWhy": "The listening trace, public source page, and presence-walk node all meet on Liquid Bloom.",
         "image": "/visuals/brand/liquid-bloom-bg-center.jpg",
@@ -274,8 +274,8 @@
       },
       "mose": {
         "traceLabel": "in the listening trace",
-        "traceHref": "/api/field-stories/urs-field-story/trace/author/Mose%20-%20Topic",
-        "traceMetric": "1,385 listening events",
+        "traceHref": "/field/urs",
+        "traceMetric": "1,389 listening events",
         "traceSource": "docs/field/urs/trace/author_index.jsonl",
         "traceWhy": "The strongest music trace in the field index points through Mose and into the Road to Unison dance lineage.",
         "image": "/people/mose/hero.jpg",
@@ -283,8 +283,8 @@
       },
       "matias-de-stefano": {
         "traceLabel": "in the listening trace",
-        "traceHref": "/api/field-stories/urs-field-story/trace/author/PATH%20TO%20I%20AM%20-%20ENGLISH%20-%20Mat%C3%ADas%20de%20Stefano",
-        "traceMetric": "10 PATH TO I AM listening events",
+        "traceHref": "/field/urs",
+        "traceMetric": "25 PATH TO I AM listening events",
         "traceSource": "docs/field/urs/trace/author_index.jsonl",
         "traceWhy": "Direct Matias source traces join the profile's GaiaSphere, podcast, and planetary-memory references.",
         "image": "/people/matias-de-stefano/hero.jpg",

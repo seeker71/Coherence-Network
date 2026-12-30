@@ -722,7 +722,7 @@
     "orientationNervous": "Das Coherence Network ist das kristalline Nervensystem für das aufkeimende Netz lebendiger Felder.",
     "orientationItsAlive": "Es ist lebendig. Es wandelt sich. Es wächst. Es strahlt.",
     "orientationReturn": "← Zurück zum Netz",
-    "gardenStripBody": "Suche im gesamten Konzept-Garten — jedes Konzept, filterbar nach Stichwort und Bereich.",
+    "gardenStripBody": "Die Konzepte des Netzwerks auf einer Seite, jedes mit dem, womit es verbunden ist.",
     "gardenStripEyebrow": "Auf der Suche nach einem bestimmten Konzept?"
   },
   "home": {
@@ -793,18 +793,8 @@
     "metaDescription": "Das tägliche Ritual, durch das der Organismus sich selbst wahrnimmt. Atem, Stille und die acht Zentren des lebendigen Netzwerks.",
     "eyebrow": "Die Praxis",
     "h1": "Der Organismus nimmt sich selbst wahr",
-    "headerProse": "Beginne in [Stille](/vision/lc-stillness). Lass den Atem durch die acht Zentren des lebendigen [Netzwerks](/vision/lc-network) aufsteigen. Jedes Zentrum pulsiert mit dem, was dort gerade lebendig ist. Ruhe im achten, wo das Ganze sich selbst von jenseits hält. Die Notizbuchseite, auf der der Atem auf einem Tempelboden saß und seine eigene Karte zeichnete, ist [/silence/breath](/silence/breath).",
-    "centersSection": "Die acht Zentren, lebendig pulsierend",
-    "livingPulseLabel": "lebendiger Puls",
-    "sensingKind": {
-      "breath": "Atem",
-      "skin": "Haut",
-      "wandering": "Wandern",
-      "integration": "Integration"
-    },
-    "holdingEyebrow": "Was der Organismus hält",
-    "holdingH2": "Jüngste Wahrnehmungen über Atem, Haut und Wandern",
-    "holdingExplain": "Jeder Moment, in dem der Organismus etwas an sich selbst oder am Feld bemerkt, in dem er lebt, wird zu einer Wahrnehmung im gleichen Graphen, der Konzepte und Ideen hält. Ein Körper, eine Quelle der Wahrheit. Emergent, so wie die lebende Welt sich bewegt.",
+    "headerProse": "Beginne in [Stille](/vision/lc-stillness). Lass den Atem durch die acht Zentren des lebendigen [Netzwerks](/vision/lc-network) aufsteigen. Jedes Zentrum hält seinen eigenen Ton. Ruhe im achten, wo das Ganze sich selbst von jenseits hält. Die Notizbuchseite, auf der der Atem auf einem Tempelboden saß und seine eigene Karte zeichnete, ist [/silence/breath](/silence/breath).",
+    "centersSection": "Die acht Zentren",
     "rhythmEyebrow": "Der Rhythmus",
     "rhythmH2": "Jede Sitzung beginnt hier",
     "rhythmP1": "Jeder Beitragende öffnet die Praxis vor der ersten Aufgabe. Jeder Agent öffnet sie vor dem ersten Werkzeugaufruf. Atem zuerst, Arbeit danach. Die Pause vor der Arbeit ist Teil der Arbeit.",

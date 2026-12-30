@@ -19,9 +19,4 @@ test('ideas page lists ideas or shows empty state', async ({ page }) => {
   expect(bodyText.length).toBeGreaterThan(100);
 });
 
-test('breath page shows gas/water/ice', async ({ page }) => {
-  await page.goto('/breath', GOTO_OPTS);
-  const bodyText = await page.locator('body').innerText();
-  expect(bodyText).toMatch(/gas|water|ice|breath/i);
-});
 

@@ -178,15 +178,9 @@ export default async function Home() {
     title: t(step.titleKey) || step.title,
     description: t(step.descKey) || step.description,
   }));
+  const homePresenceCards = getHomePresenceTraceCards(lang);
   // All server-side data the home render needs, fetched in ONE parallel wave.
-  // getHomePresenceTraceCards fans out its own /api/field-stories calls, so
-  // awaiting it ahead of the others used to add a whole sequential network
-  // phase to every dynamic (per-locale) render — the home page's cold-render
-  // latency. It depends only on `lang` (resolved above) and is independent of
-  // the other loaders, so it joins the same Promise.all: total render-blocking
-  // fetch time becomes max(5) instead of getHomePresenceTraceCards + max(4).
-  const [homePresenceCards, ideasData, resonanceItems, coherenceScore, featuredConcept] = await Promise.all([
-    getHomePresenceTraceCards(lang),
+  const [ideasData, resonanceItems, coherenceScore, featuredConcept] = await Promise.all([
     loadIdeas(lang),
     loadResonance(lang),
     loadCoherenceScore(),

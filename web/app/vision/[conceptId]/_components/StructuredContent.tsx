@@ -329,7 +329,7 @@ export function StructuredContent({
             <div className="space-y-2 text-sm">
               <Link href="/vision" className="block text-stone-400 hover:text-amber-300/80 transition-colors">&larr; The Living Collective</Link>
               <Link href="/vision/join" className="block text-stone-400 hover:text-teal-300/80 transition-colors">Join the vision</Link>
-              <Link href="/concepts/garden?domain=living-collective" className="block text-stone-400 hover:text-teal-300/80 transition-colors">Browse all concepts</Link>
+              <Link href="/concepts" className="block text-stone-400 hover:text-teal-300/80 transition-colors">Browse all concepts</Link>
             </div>
           </section>
 

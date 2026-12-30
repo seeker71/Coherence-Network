@@ -1,0 +1,143 @@
+{
+  "date": "2026-12-30",
+  "thread_branch": "claude/site-stands-alone",
+  "commit_scope": "The pages that stay ask only for what NUMS answers.",
+  "files_owned": [
+    "Dockerfile.web",
+    "MANIFEST.md",
+    "api/app/data/web_routes.json",
+    "docs/system_audit/commit_evidence_2026-12-30_site_stands_alone.json",
+    "web/app/INDEX.md",
+    "web/app/breath/page.tsx",
+    "web/app/concepts/garden/ConceptGardenClient.tsx",
+    "web/app/concepts/garden/page.tsx",
+    "web/app/concepts/page.tsx",
+    "web/app/field/urs/page.tsx",
+    "web/app/meet/[entityType]/[entityId]/page.tsx",
+    "web/app/page.tsx",
+    "web/app/practice/page.tsx",
+    "web/app/vision/[conceptId]/_components/StructuredContent.tsx",
+    "web/app/vision/page.tsx",
+    "web/components/INDEX.md",
+    "web/components/MeetingSurface.tsx",
+    "web/components/RecentlyAlive.tsx",
+    "web/components/presence/PresenceRefineForm.tsx",
+    "web/content/presence-walk/en.json",
+    "web/lib/home-presence-traces.ts",
+    "web/messages/de.json",
+    "web/messages/en.json",
+    "web/messages/es.json",
+    "web/messages/fr.json",
+    "web/messages/id.json",
+    "web/messages/pt-br.json",
+    "web/next.config.ts",
+    "web/tests/e2e/content-rendering.spec.ts",
+    "web/tests/e2e/links.spec.ts",
+    "web/tests/e2e/page-loads.spec.ts",
+    "web/tests/homepage-presence-lineage.test.ts"
+  ],
+  "change_files": [
+    "Dockerfile.web",
+    "MANIFEST.md",
+    "api/app/data/web_routes.json",
+    "docs/system_audit/commit_evidence_2026-12-30_site_stands_alone.json",
+    "web/app/INDEX.md",
+    "web/app/breath/page.tsx",
+    "web/app/concepts/garden/ConceptGardenClient.tsx",
+    "web/app/concepts/garden/page.tsx",
+    "web/app/concepts/page.tsx",
+    "web/app/field/urs/page.tsx",
+    "web/app/meet/[entityType]/[entityId]/page.tsx",
+    "web/app/page.tsx",
+    "web/app/practice/page.tsx",
+    "web/app/vision/[conceptId]/_components/StructuredContent.tsx",
+    "web/app/vision/page.tsx",
+    "web/components/INDEX.md",
+    "web/components/MeetingSurface.tsx",
+    "web/components/RecentlyAlive.tsx",
+    "web/components/presence/PresenceRefineForm.tsx",
+    "web/content/presence-walk/en.json",
+    "web/lib/home-presence-traces.ts",
+    "web/messages/de.json",
+    "web/messages/en.json",
+    "web/messages/es.json",
+    "web/messages/fr.json",
+    "web/messages/id.json",
+    "web/messages/pt-br.json",
+    "web/next.config.ts",
+    "web/tests/e2e/content-rendering.spec.ts",
+    "web/tests/e2e/links.spec.ts",
+    "web/tests/e2e/page-loads.spec.ts",
+    "web/tests/homepage-presence-lineage.test.ts"
+  ],
+  "change_intent": "runtime_feature",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "site-stands-alone-20261230"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "Types clean, 109 of 109 web tests, the production build passes, and every page answers 200 in English and German. A production-shaped folder served the field story without the API.",
+    "commands": [
+      "cd web && npx tsc --noEmit",
+      "cd web && npx vitest run",
+      "cd web && npm run build",
+      "python3 scripts/validate_commit_evidence.py --file docs/system_audit/commit_evidence_2026-12-30_site_stands_alone.json"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The API suite, the web build and the deployment checks run on Linux."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "Deployment follows the merged commit."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "web/components/MeetingSurface.tsx",
+    "web/app/field/urs/page.tsx",
+    "web/next.config.ts"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "The meeting page, field story, practice and home pages no longer ask the Python API. The breath and garden pages lead to the silence and concept pages.",
+    "public_endpoints": [
+      "https://coherencycoin.com/field/urs",
+      "https://coherencycoin.com/practice",
+      "https://coherencycoin.com/breath",
+      "https://coherencycoin.com/concepts/garden"
+    ],
+    "test_flows": [
+      "After the deployment, open each page and each old address"
+    ]
+  }
+}
