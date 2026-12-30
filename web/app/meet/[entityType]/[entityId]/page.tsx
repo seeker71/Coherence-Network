@@ -7,6 +7,7 @@ import { DEFAULT_LOCALE, isSupportedLocale, type LocaleCode } from "@/lib/locale
 import { createTranslator } from "@/lib/i18n";
 import { MeetingSurface } from "@/components/MeetingSurface";
 import { InviteBanner } from "@/components/InviteBanner";
+import { MEETABLE_TYPES } from "@/lib/meetable";
 
 /**
  * /meet/[entityType]/[entityId] — full-screen meeting with a single entity.
@@ -21,16 +22,6 @@ import { InviteBanner } from "@/components/InviteBanner";
  */
 
 export const dynamic = "force-dynamic";
-
-const SUPPORTED_TYPES = new Set([
-  "concept",
-  "idea",
-  "contributor",
-  "community",
-  "workspace",
-  "asset",
-  "story",
-]);
 
 interface EntityFacet {
   title: string;
@@ -120,7 +111,7 @@ export async function generateMetadata({
   params: Promise<{ entityType: string; entityId: string }>;
 }): Promise<Metadata> {
   const { entityType, entityId } = await params;
-  if (!SUPPORTED_TYPES.has(entityType)) {
+  if (!MEETABLE_TYPES.has(entityType)) {
     return { title: "Meeting | Coherence Network" };
   }
   const cookieLocale = (await cookies()).get("NEXT_LOCALE")?.value;
@@ -167,7 +158,7 @@ export default async function MeetingPage({
   params: Promise<{ entityType: string; entityId: string }>;
 }) {
   const { entityType, entityId } = await params;
-  if (!SUPPORTED_TYPES.has(entityType)) notFound();
+  if (!MEETABLE_TYPES.has(entityType)) notFound();
 
   const cookieLocale = (await cookies()).get("NEXT_LOCALE")?.value;
   const headerLang = (await headers()).get("accept-language")?.split(",")[0]?.split("-")[0];

@@ -17,6 +17,7 @@ import { FeedTabs } from "@/components/FeedTabs";
  */
 
 import type { Metadata } from "next";
+import { MEETABLE_TYPES } from "@/lib/meetable";
 
 export const dynamic = "force-dynamic";
 
@@ -137,7 +138,7 @@ export default async function FeedPage() {
 
   const items: FeedItem[] = [];
 
-  for (const r of reactions) {
+  for (const r of reactions.filter((it) => MEETABLE_TYPES.has(it.entity_type))) {
     const ts = parseTs(r.created_at);
     const href = entityHref(r.entity_type, r.entity_id);
     const meetHref = `/meet/${r.entity_type}/${encodeURIComponent(r.entity_id)}`;
