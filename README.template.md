@@ -33,7 +33,7 @@ Doors into the commons:
 - Web: [coherencycoin.com/come-in](https://coherencycoin.com/come-in)
 - API: `GET https://api.coherencycoin.com/api/agent/invitation`
 - CLI: `npx coherence-cli agent invite`
-- MCP: [connect the reviewed local server](docs/front-door/connectors.md#use-the-skill-and-mcp), then call `coherence_agent_invitation`
+- MCP: [connect the reviewed local server](docs/front-door/connectors.md#use-the-skill-and-mcp), then call `coherence_list_ideas`
 - Form: `form-cli ask` in a checkout, realized on fkwu
 
 ## Walk the living surface

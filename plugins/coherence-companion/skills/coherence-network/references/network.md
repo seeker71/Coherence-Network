@@ -19,7 +19,7 @@ file-backed configuration: [MCP source guide](https://github.com/seeker71/Cohere
 Do not assume a published package contains the same changes as a local checkout.
 
 The current source defaults to the `companion` capability profile: public
-idea/spec/blueprint reads, invitation, showcase, grounded lookup, and rewriting.
+idea and spec reads, and rewriting.
 Tasks, messages, identity operations, publication, and learning capture belong
 to the optional `advanced` profile. An owner can choose it with
 `mcp.capability_profile` in `~/.coherence-network/config.json`, then restart the
@@ -56,10 +56,9 @@ availability and live results decide what works in the connected installation.
 
 | Intent | Existing MCP tools to inspect |
 |---|---|
-| Explore public ideas | `coherence_list_ideas`, `coherence_get_idea`, `coherence_idea_progress` |
+| Explore public ideas | `coherence_list_ideas`, `coherence_get_idea` |
 | Read specifications | `coherence_list_specs`, `coherence_get_spec` |
 | Understand attribution and value flow | `coherence_list_lineage`, `coherence_lineage_valuation`, `coherence_contributor_ledger` |
-| Understand the network's invitation | `coherence_agent_invitation` |
 | Browse a requested workspace | `coherence_list_workspaces`, `coherence_get_workspace`, `coherence_get_workspace_activity` |
 | Create a deliberately shared idea | `coherence_create_idea`, `coherence_update_idea` |
 | Record authorized work and credit | `coherence_record_contribution` |

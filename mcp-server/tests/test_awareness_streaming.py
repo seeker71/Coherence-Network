@@ -18,12 +18,10 @@ def advanced_profile(monkeypatch):
 
 def test_awareness_tools_are_registered() -> None:
     required = {
-        "coherence_agent_invitation",
         "coherence_awareness_publish",
         "coherence_awareness_stream",
         "coherence_node_message_send",
         "coherence_node_messages",
-        "coherence_grounded_ask",
         "coherence_get_field_story",
         "coherence_get_field_story_artifact",
         "coherence_contribute_field_story",
@@ -82,62 +80,13 @@ def test_field_story_tools_route_to_api(monkeypatch) -> None:
     ]
 
 
-def test_agent_invitation_dispatch_routes_to_api(monkeypatch) -> None:
-    calls: list[tuple[str, dict | None]] = []
-
-    def fake_get(path: str, params: dict | None = None) -> dict:
-        calls.append((path, params))
-        return {"id": "agent-resonance-onboarding"}
-
-    monkeypatch.setattr(mcp_server, "api_get", fake_get)
-
-    result = mcp_server.dispatch("coherence_agent_invitation", {})
-
-    assert result == {"id": "agent-resonance-onboarding"}
-    assert calls == [("/api/agent/invitation", None)]
-
-
-def test_grounded_ask_dispatch_and_retired_evaluator(monkeypatch) -> None:
-    calls: list[tuple[str, dict, float]] = []
-
-    def fake_post(path: str, body: dict, *, timeout: float) -> dict:
-        calls.append((path, body, timeout))
-        return {"path": "native", "sufficient": False, "answer": ""}
-
-    monkeypatch.setattr(mcp_server, "api_post", fake_post)
-    monkeypatch.setitem(mcp_server._SETTINGS, "grounded_ask_timeout_seconds", 90)
-
-    result = mcp_server.dispatch(
-        "coherence_grounded_ask",
-        {"query": "What is grounded trust?"},
-    )
-    retired = mcp_server.dispatch(
-        "coherence_substrate_form",
-        {"expression": "?lattice"},
-    )
-    assert result == {"path": "native", "sufficient": False, "answer": ""}
-    assert "Unknown tool" in retired["error"]
-    assert "coherence_substrate_form" not in mcp_server.TOOL_MAP
-    for query in ("", "  ", None, 42):
-        assert "error" in mcp_server.dispatch("coherence_grounded_ask", {"query": query})
-    assert calls == [
-        ("/api/substrate/grounded-ask", {"query": "What is grounded trust?"}, 90),
-    ]
-
-
-def test_post_forwards_selected_timeout(monkeypatch) -> None:
-    import httpx
-
-    calls = []
-
-    def fake_post(url, **kwargs):
-        calls.append(kwargs["timeout"])
-        return httpx.Response(200, json={"answer": "observed"}, request=httpx.Request("POST", url))
-
-    monkeypatch.setattr(mcp_server.httpx, "post", fake_post)
-    assert mcp_server.api_post("/api/substrate/grounded-ask", {}, timeout=90) == {"answer": "observed"}
-    mcp_server.api_post("/api/other", {})
-    assert calls == [90, 15.0]
+@pytest.mark.parametrize("name", [
+    "coherence_agent_invitation", "coherence_grounded_ask", "coherence_idea_progress",
+    "coherence_showcase", "coherence_substrate_form",
+])
+def test_a_tool_without_a_route_is_not_offered(name) -> None:
+    assert name not in mcp_server.TOOL_MAP
+    assert "Unknown tool" in mcp_server.dispatch(name, {})["error"]
 
 
 def test_decode_sse_events_handles_json_keepalive_and_raw_text() -> None:

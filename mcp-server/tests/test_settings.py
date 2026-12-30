@@ -22,19 +22,18 @@ def test_defaults_and_file_overlay_ignore_environment(tmp_path, monkeypatch):
     assert defaults["api_base"] == "https://api.coherencycoin.com"
     assert defaults["api_key"] == ""
     assert defaults["capability_profile"] == "companion"
-    assert defaults["grounded_ask_timeout_seconds"] == 90
     assert defaults["kernel_path"] == str(repo / "form" / "fkwu")
     write_config(repo / "api/config/api.json", {"mcp": {
         "api_base": "http://localhost:8000/", "api_key": "repo-key",
     }})
     write_config(home / ".coherence-network/config.json", {"mcp": {
-        "api_key": "local-key", "grounded_ask_timeout_seconds": 120,
+        "api_key": "local-key", "grounded_ask_timeout_seconds": "ignored",
         "capability_profile": "advanced",
     }})
     selected = load_settings(repo=repo, home=home)
     assert selected["api_base"] == "http://localhost:8000"
     assert selected["api_key"] == "local-key"
-    assert selected["grounded_ask_timeout_seconds"] == 120
+    assert "grounded_ask_timeout_seconds" not in selected
     assert selected["capability_profile"] == "advanced"
 
 
@@ -45,10 +44,6 @@ def test_defaults_and_file_overlay_ignore_environment(tmp_path, monkeypatch):
     {"mcp": {"api_base": "https://example.com?key=secret"}},
     {"mcp": {"api_base": "https://example.com:bad"}},
     {"mcp": {"catalog_path": "relative.jsonl"}},
-    {"mcp": {"grounded_ask_timeout_seconds": True}},
-    {"mcp": {"grounded_ask_timeout_seconds": 0}},
-    {"mcp": {"grounded_ask_timeout_seconds": 901}},
-    {"mcp": {"grounded_ask_timeout_seconds": "90"}},
     {"mcp": {"capability_profile": "all"}},
     {"mcp": {"capability_profile": ""}},
     {"mcp": {"capability_profile": True}},

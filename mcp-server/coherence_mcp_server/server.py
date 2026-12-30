@@ -54,10 +54,10 @@ def api_get(path: str, params: dict[str, Any] | None = None) -> Any:
         return {"error": str(exc)}
 
 
-def api_post(path: str, body: dict[str, Any], *, timeout: float = 15.0) -> Any:
+def api_post(path: str, body: dict[str, Any]) -> Any:
     url = f"{API_BASE}{path}"
     try:
-        r = httpx.post(url, json=body, headers=_headers(), timeout=timeout)
+        r = httpx.post(url, json=body, headers=_headers(), timeout=15.0)
         r.raise_for_status()
         return r.json()
     except httpx.HTTPStatusError as exc:
@@ -267,15 +267,6 @@ TOOLS: list[Tool] = [
         },
     ),
     Tool(
-        name="coherence_idea_progress",
-        description="Get progress for an idea: stage, tasks by phase, CC staked/spent, contributors.",
-        inputSchema={
-            "type": "object",
-            "properties": {"idea_id": {"type": "string"}},
-            "required": ["idea_id"],
-        },
-    ),
-    Tool(
         name="coherence_select_idea",
         description="Let the selection engine choose the next high-signal idea to work on. Temperature controls exploration vs exploitation.",
         inputSchema={
@@ -284,11 +275,6 @@ TOOLS: list[Tool] = [
                 "temperature": {"type": "number", "description": "0=deterministic, >1=explore (default 0.5)", "default": 0.5},
             },
         },
-    ),
-    Tool(
-        name="coherence_showcase",
-        description="List validated, shipped ideas that have proven their value.",
-        inputSchema={"type": "object", "properties": {}},
     ),
     Tool(
         name="coherence_resonance",
@@ -303,7 +289,6 @@ TOOLS: list[Tool] = [
             "type": "object",
             "properties": {
                 "limit": {"type": "number", "default": 20},
-                "search": {"type": "string", "description": "Search keyword"},
                 "workspace_id": {"type": "string", "description": "Optional workspace filter. Defaults to all workspaces."},
             },
         },
@@ -421,31 +406,7 @@ TOOLS: list[Tool] = [
             "properties": {"window_days": {"type": "number", "default": 30}},
         },
     ),
-    Tool(
-        name="coherence_agent_invitation",
-        description="Receive the shared invitation and compact agent start packet so anyone or anything can ask what is alive, read lineage/Form/core vision/wrongness practice/frequencies, and return a web/API/CLI/MCP/Form/source trace.",
-        inputSchema={"type": "object", "properties": {}},
-    ),
     # Substrate
-    Tool(
-        name="coherence_grounded_ask",
-        description=(
-            "Ask the configured Coherence service for a grounded read of public knowledge. "
-            "The query is sent to that service; omit private conversation details. "
-            "Return the actual evidence and sufficiency receipt, including an honest miss."
-        ),
-        inputSchema={
-            "type": "object",
-            "required": ["query"],
-            "properties": {
-                "query": {
-                    "type": "string",
-                    "minLength": 1,
-                    "description": "A public-knowledge question, without personal or confidential context.",
-                },
-            },
-        },
-    ),
     Tool(
         name="coherence_cross_modal_twins",
         description=(
@@ -1443,14 +1404,10 @@ TOOLS: list[Tool] = [
 # Advanced exposure is configuration, not authorization for a particular action.
 COMPANION_TOOLS = {
     "coherence_transmute": "Rewrite selected text",
-    "coherence_agent_invitation": "Meet Coherence",
     "coherence_list_ideas": "Explore public ideas",
     "coherence_get_idea": "Read a public idea",
-    "coherence_idea_progress": "See an idea's progress",
-    "coherence_showcase": "Explore completed work",
     "coherence_list_specs": "Explore public project plans",
     "coherence_get_spec": "Read a project plan",
-    "coherence_grounded_ask": "Ask public knowledge",
 }
 
 for _tool in TOOLS:
@@ -1518,7 +1475,7 @@ def dispatch(name: str, args: dict[str, Any]) -> Any:
         # Ideas
         case "coherence_list_ideas":
             if args.get("search"):
-                return api_get("/api/ideas/cards", {"search": args["search"], "limit": args.get("limit", 20)})
+                return api_get("/api/graph/nodes", {"type": "idea", "search": args["search"], "limit": args.get("limit", 20)})
             params = {"limit": args.get("limit", 20)}
             if args.get("workspace_id"):
                 params["workspace_id"] = args["workspace_id"]
@@ -1532,21 +1489,12 @@ def dispatch(name: str, args: dict[str, Any]) -> Any:
             if idea_id is None:
                 return {"error": "idea_id must name one public idea, without path separators or escapes"}
             return api_get(f"/api/ideas/{idea_id}")
-        case "coherence_idea_progress":
-            idea_id = _public_resource_id(args.get("idea_id"))
-            if idea_id is None:
-                return {"error": "idea_id must name one public idea, without path separators or escapes"}
-            return api_get(f"/api/ideas/{idea_id}/progress")
         case "coherence_select_idea":
             return api_post("/api/ideas/select", {"temperature": args.get("temperature", 0.5)})
-        case "coherence_showcase":
-            return api_get("/api/ideas/showcase")
         case "coherence_resonance":
             return api_get("/api/ideas/resonance")
         # Specs
         case "coherence_list_specs":
-            if args.get("search"):
-                return api_get("/api/spec-registry/cards", {"search": args["search"], "limit": args.get("limit", 20)})
             params = {"limit": args.get("limit", 20)}
             if args.get("workspace_id"):
                 params["workspace_id"] = args["workspace_id"]
@@ -1601,18 +1549,7 @@ def dispatch(name: str, args: dict[str, Any]) -> Any:
             }
         case "coherence_friction_report":
             return api_get("/api/friction/report", {"window_days": args.get("window_days", 30)})
-        case "coherence_agent_invitation":
-            return api_get("/api/agent/invitation")
         # Substrate
-        case "coherence_grounded_ask":
-            query = args.get("query")
-            if not isinstance(query, str) or not query.strip():
-                return {"error": "query must be a non-empty string"}
-            # Native execution and its before/after observations exceed the ordinary HTTP budget.
-            return api_post(
-                "/api/substrate/grounded-ask", {"query": query},
-                timeout=_SETTINGS["grounded_ask_timeout_seconds"],
-            )
         case "coherence_cross_modal_twins":
             canonical_name = args.get("canonical_name", "")
             if not canonical_name:

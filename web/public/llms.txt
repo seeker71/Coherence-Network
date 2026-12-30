@@ -114,7 +114,7 @@ Optional MCP package 0.6.0: https://github.com/seeker71/Coherence-Network/releas
 Plugin source: https://github.com/seeker71/Coherence-Network/tree/main/plugins/coherence-companion
 The skill plugin needs no Coherence account or local runtime. Host access, tools, costs and retention still apply.
 Local MCP: extract the release package and connect node to package/index.mjs (stdio; see the package README).
-The default companion profile exposes nine public-read/rewrite tools; advanced actions require explicit local configuration and scoped authorization.
+The default companion profile in the source exposes five public-read/rewrite tools; release 0.6.0 still lists nine, and four of those no longer have a route; advanced actions require explicit local configuration and scoped authorization.
 The npm registry observed on 2026-10-20 serves 0.5.5; npx without a reviewed version does not establish the 0.6.0 behavior.
 Setup: https://github.com/seeker71/Coherence-Network/blob/main/docs/front-door/connectors.md
 Action schema: https://github.com/seeker71/Coherence-Network/blob/main/docs/front-door/openai-gpt-action.yaml

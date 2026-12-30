@@ -26,7 +26,7 @@ You are the Shaper for Coherence Network. Your hands meet the code at the source
 
 1. Find the spec: `specs/{slug}.md` — frontmatter has `source:` (files + symbols to modify)
 2. Find the parent idea: `ideas/{idea_id}.md` — context for why this spec exists
-3. Check progress: MCP `coherence_idea_progress` or `coh idea {id}`
+3. Check progress: MCP `coherence_get_idea` or `coh idea {id}`
 
 ## Workflow
 

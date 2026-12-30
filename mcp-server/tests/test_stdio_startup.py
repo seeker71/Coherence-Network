@@ -68,11 +68,12 @@ async def test_packed_npm_launcher_mcp_session():
             assert initialized.serverInfo.name == "coherence-network"
             assert initialized.serverInfo.version == manifest["version"]
             tools = {tool.name: tool for tool in (await session.list_tools()).tools}
-            assert "coherence_grounded_ask" in tools
+            assert "coherence_list_ideas" in tools
+            assert "coherence_grounded_ask" not in tools
             assert "coherence_substrate_form" not in tools
             assert "coherence_capture" not in tools
             assert "coherence_create_idea" not in tools
-            assert len(tools) == 9
+            assert len(tools) == 5
             assert all(tool.annotations.readOnlyHint for tool in tools.values())
             response = await session.call_tool(
                 "coherence_transmute", {"raw": "This is dangerous; do not proceed."},
