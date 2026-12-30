@@ -170,8 +170,8 @@ export async function deleteEdge(args) {
 
   const answer = await request("DELETE", `/api/edges/${encodeURIComponent(edgeId)}`);
   if (!answer.ok) {
-    const refused = answer.status === 401 || answer.status === 403;
-    const why = refused ? "only its maker or its contributor can delete it, with their API key" : errorText(answer.json);
+    const words = { 401: "it needs your API key", 403: "it is somebody's own word, and stays with them" };
+    const why = words[answer.status] ?? errorText(answer.json);
     console.error(`Edge not deleted: ${edgeId} — ${why}`);
     process.exit(1);
   }

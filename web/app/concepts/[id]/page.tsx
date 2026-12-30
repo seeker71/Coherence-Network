@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getApiBase } from "@/lib/api";
+import { createLocaleFetch } from "@/lib/locale-fetch";
 
 export const dynamic = "force-dynamic";
 
@@ -36,9 +37,9 @@ type RelatedItems = {
 };
 
 async function fetchConcept(id: string): Promise<Concept | null> {
-  const base = getApiBase();
   try {
-    const res = await fetch(`${base}/api/concepts/${id}`, { next: { revalidate: 30 } });
+    const { fetchWithLocale } = await createLocaleFetch();
+    const res = await fetchWithLocale(`/api/concepts/${id}`, { next: { revalidate: 30 } });
     if (!res.ok) return null;
     return res.json();
   } catch {

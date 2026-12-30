@@ -116,7 +116,7 @@ export default async function HerePage() {
     fetchJson<{ voices: RecentVoice[] }>("/api/concepts/voices/recent?limit=10"),
     // Grab a generous set so we can shuffle and surface a variable feel
     fetchJson<{ items: WaitingConcept[] }>(
-      "/api/concepts/domain/living-collective?limit=30",
+      `/api/concepts/domain/living-collective?limit=30&lang=${lang}`,
     ),
   ]);
 

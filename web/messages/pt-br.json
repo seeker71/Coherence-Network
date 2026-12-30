@@ -620,6 +620,23 @@
     "copy": "Copiar",
     "signOut": "Sair"
   },
+  "tending": {
+    "title": "Cuidar desta página",
+    "body": "Todas as pessoas daqui cuidam desta página. Se algo puder falar com mais verdade de {name}, refine.",
+    "refine": "Refinar",
+    "invite": "Quem tem um nome aqui cuida desta página. Escolha o seu e participe.",
+    "chooseName": "Escolher um nome",
+    "nameFirst": "Escolha um nome primeiro e salve de novo. O que você escreveu continua aqui.",
+    "theirOwn": "São palavras de alguém sobre si, por isso ficam como a pessoa escreveu. O que você escreveu continua aqui.",
+    "notKept": "Isso não foi guardado. Tente de novo em um momento.",
+    "whatChanged": "O que mudou",
+    "nothingYet": "Nada mudou aqui ainda.",
+    "unread": "Não foi possível ler o que mudou agora. Tente de novo em um momento.",
+    "someone": "alguém",
+    "before": "{field} antes:",
+    "bringBack": "Trazer isto de volta",
+    "broughtBack": "Está de volta."
+  },
   "join": {
     "title": "Entrar na Rede",
     "breadcrumb": "Entrar",

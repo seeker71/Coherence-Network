@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getApiBase } from "@/lib/api";
+import { createLocaleFetch } from "@/lib/locale-fetch";
 
 export const metadata: Metadata = {
   title: "Concepts — Coherence Network",
@@ -38,9 +39,9 @@ type StatsResponse = {
 };
 
 async function fetchConcepts(limit = 200): Promise<ConceptsResponse> {
-  const base = getApiBase();
   try {
-    const res = await fetch(`${base}/api/concepts?limit=${limit}`, { next: { revalidate: 60 } });
+    const { fetchWithLocale } = await createLocaleFetch();
+    const res = await fetchWithLocale(`/api/concepts?limit=${limit}`, { next: { revalidate: 60 } });
     if (!res.ok) return { items: [], total: 0, limit, offset: 0 };
     return res.json();
   } catch {

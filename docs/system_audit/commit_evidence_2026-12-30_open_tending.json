@@ -1,0 +1,130 @@
+{
+  "date": "2026-12-30",
+  "thread_branch": "claude/open-tending",
+  "commit_scope": "Everyone with a name may tend public pages; what changed is shown and can be brought back; concepts answer in the visitor's language.",
+  "files_owned": [
+    "MANIFEST.md",
+    "cli/bin/coh.mjs",
+    "cli/lib/commands/edges.mjs",
+    "docs/system_audit/commit_evidence_2026-12-30_open_tending.json",
+    "web/app/concepts/[id]/page.tsx",
+    "web/app/concepts/page.tsx",
+    "web/app/here/page.tsx",
+    "web/app/ideas/[idea_id]/edit/_components/IdeaEditor.tsx",
+    "web/app/ideas/[idea_id]/page.tsx",
+    "web/app/people/[id]/edit/page.tsx",
+    "web/components/people/TemplateInfluenceWeb.tsx",
+    "web/components/presence/NodeHistory.tsx",
+    "web/components/presence/PresencePage.tsx",
+    "web/components/presence/PresenceRefineForm.tsx",
+    "web/components/presence/RefineDoorway.tsx",
+    "web/components/presence/TendingNote.tsx",
+    "web/lib/INDEX.md",
+    "web/lib/node-history.ts",
+    "web/messages/de.json",
+    "web/messages/en.json",
+    "web/messages/es.json",
+    "web/messages/fr.json",
+    "web/messages/id.json",
+    "web/messages/pt-br.json",
+    "web/tests/claim-token.test.ts",
+    "web/tests/tending.test.tsx"
+  ],
+  "change_files": [
+    "MANIFEST.md",
+    "cli/bin/coh.mjs",
+    "cli/lib/commands/edges.mjs",
+    "docs/system_audit/commit_evidence_2026-12-30_open_tending.json",
+    "web/app/concepts/[id]/page.tsx",
+    "web/app/concepts/page.tsx",
+    "web/app/here/page.tsx",
+    "web/app/ideas/[idea_id]/edit/_components/IdeaEditor.tsx",
+    "web/app/ideas/[idea_id]/page.tsx",
+    "web/app/people/[id]/edit/page.tsx",
+    "web/components/people/TemplateInfluenceWeb.tsx",
+    "web/components/presence/NodeHistory.tsx",
+    "web/components/presence/PresencePage.tsx",
+    "web/components/presence/PresenceRefineForm.tsx",
+    "web/components/presence/RefineDoorway.tsx",
+    "web/components/presence/TendingNote.tsx",
+    "web/lib/INDEX.md",
+    "web/lib/node-history.ts",
+    "web/messages/de.json",
+    "web/messages/en.json",
+    "web/messages/es.json",
+    "web/messages/fr.json",
+    "web/messages/id.json",
+    "web/messages/pt-br.json",
+    "web/tests/claim-token.test.ts",
+    "web/tests/tending.test.tsx"
+  ],
+  "change_intent": "runtime_fix",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "open-tending-20261230"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "Types are clean, 136 web tests and 10 CLI tests pass and the production build succeeds. The history was opened and a state brought back in a browser against a stand-in for the API, not against NUMS.",
+    "commands": [
+      "cd web && npx tsc --noEmit",
+      "cd web && npx vitest run",
+      "cd web && npm run build",
+      "python3 scripts/validate_commit_evidence.py --file docs/system_audit/commit_evidence_2026-12-30_open_tending.json"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "Web build, CLI and API suites run on the pull request."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "Deployment follows the merged commit."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "web/lib/node-history.ts",
+    "web/components/presence/NodeHistory.tsx",
+    "web/tests/tending.test.tsx"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "Whoever has a name can refine a public page, see what changed and bring a state back; the concept pages answer in the visitor's language. NUMS has to answer the history route first.",
+    "public_endpoints": [
+      "https://coherencycoin.com/concepts",
+      "https://coherencycoin.com/version.json"
+    ],
+    "test_flows": [
+      "Refine a public page, open What changed, bring the state back",
+      "Open /concepts in French"
+    ]
+  }
+}

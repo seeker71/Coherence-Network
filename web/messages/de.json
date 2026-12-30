@@ -620,6 +620,23 @@
     "copy": "Kopieren",
     "signOut": "Abmelden"
   },
+  "tending": {
+    "title": "Diese Seite pflegen",
+    "body": "Diese Seite wird von allen hier gepflegt. Wenn etwas {name} noch treffender zeigen könnte, verfeinere es.",
+    "refine": "Verfeinern",
+    "invite": "Diese Seite wird von allen gepflegt, die hier einen Namen haben. Wähle deinen und mach mit.",
+    "chooseName": "Einen Namen wählen",
+    "nameFirst": "Wähle zuerst einen Namen und speichere dann noch einmal. Was du geschrieben hast, bleibt hier.",
+    "theirOwn": "Das sind eigene Worte eines Menschen über sich selbst, darum bleiben sie, wie sie sind. Was du geschrieben hast, ist noch hier.",
+    "notKept": "Das wurde nicht aufbewahrt. Versuch es gleich noch einmal.",
+    "whatChanged": "Was sich geändert hat",
+    "nothingYet": "Hier hat sich noch nichts geändert.",
+    "unread": "Was sich geändert hat, war gerade nicht zu lesen. Versuch es gleich noch einmal.",
+    "someone": "jemand",
+    "before": "{field} vorher:",
+    "bringBack": "Das zurückholen",
+    "broughtBack": "Es ist wieder da."
+  },
   "join": {
     "title": "Komm ins Netz",
     "breadcrumb": "Mitmachen",

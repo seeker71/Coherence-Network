@@ -620,6 +620,23 @@
     "copy": "Copier",
     "signOut": "Se déconnecter"
   },
+  "tending": {
+    "title": "Prendre soin de cette page",
+    "body": "Tout le monde ici prend soin de cette page. Si quelque chose peut parler plus justement de {name}, affinez-le.",
+    "refine": "Affiner",
+    "invite": "Toutes les personnes qui ont un nom ici prennent soin de cette page. Choisissez le vôtre et participez.",
+    "chooseName": "Choisir un nom",
+    "nameFirst": "Choisissez d'abord un nom, puis enregistrez à nouveau. Ce que vous avez écrit reste ici.",
+    "theirOwn": "Ce sont les mots d'une personne sur elle-même, ils restent donc comme elle les a écrits. Ce que vous avez écrit est toujours là.",
+    "notKept": "Cela n'a pas été gardé. Réessayez dans un instant.",
+    "whatChanged": "Ce qui a changé",
+    "nothingYet": "Rien n'a encore changé ici.",
+    "unread": "Impossible de lire ce qui a changé pour le moment. Réessayez dans un instant.",
+    "someone": "quelqu'un",
+    "before": "{field} avant :",
+    "bringBack": "Faire revenir ceci",
+    "broughtBack": "C'est de retour."
+  },
   "join": {
     "title": "Rejoindre le Réseau",
     "breadcrumb": "Rejoindre",

@@ -16,15 +16,16 @@
  *   POST   /api/edges
  *   DELETE /api/edges/{edge_id}
  *
- * The contributor a presence belongs to, and whoever added it, may change it;
- * an edge from a contributor needs that contributor. Edits land immediately,
- * visible to everyone. The form shows only to somebody signed in, and says in
- * words when the API answers that this one is not theirs to change.
+ * What is shared here is tended by everyone: whoever has a name here may
+ * refine it, and edits land immediately, visible to everyone. A contributor's
+ * own profile and what is said in their name stay theirs.
  */
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useT } from "@/components/MessagesProvider";
 import { useSignedInName } from "@/components/identity/SignIn";
+import { TendingNote } from "@/components/presence/TendingNote";
 import { getApiBase } from "@/lib/api";
 import { readIdentity } from "@/lib/identity";
 import {
@@ -110,6 +111,7 @@ const ALL_EDGE_TYPES: { type: string; family: EdgeFamilySlug }[] = Object.entrie
   .sort((a, b) => a.type.localeCompare(b.type));
 
 export function PresenceRefineForm({ node }: { node: GraphNode }) {
+  const t = useT();
   const signedInAs = useSignedInName();
   return (
     <div className="space-y-10">
@@ -122,11 +124,10 @@ export function PresenceRefineForm({ node }: { node: GraphNode }) {
         </>
       ) : (
         <p className="text-sm text-muted-foreground leading-relaxed">
-          Whoever this presence belongs to, or whoever added it, can change it here.{" "}
+          {t("tending.invite")}{" "}
           <Link href="/welcome" className="underline">
-            Sign in
-          </Link>{" "}
-          first, then come back to this page.
+            {t("tending.chooseName")}
+          </Link>
         </p>
       )}
       <footer className="pt-6 border-t border-border/30">
@@ -169,7 +170,7 @@ function IdentitySection({ node }: { node: GraphNode }) {
         }),
       },
     );
-    setStatus(statusAfter(res));
+    setStatus(res.ok ? "saved" : res);
     if (res.ok) setTimeout(() => setStatus("idle"), 2400);
   }
 
@@ -297,7 +298,7 @@ function ContentSection({ node }: { node: GraphNode }) {
         }),
       },
     );
-    setStatus(statusAfter(res));
+    setStatus(res.ok ? "saved" : res);
     if (res.ok) setTimeout(() => setStatus("idle"), 2400);
   }
 
@@ -528,7 +529,7 @@ function PresencesSection({ node }: { node: GraphNode }) {
         body: JSON.stringify({ properties: { presences: items } }),
       },
     );
-    setStatus(statusAfter(res));
+    setStatus(res.ok ? "saved" : res);
     if (res.ok) setTimeout(() => setStatus("idle"), 2400);
   }
 
@@ -637,7 +638,7 @@ function InfluencesSection({ node }: { node: GraphNode }) {
       `${getApiBase()}/api/edges/${encodeURIComponent(edgeId)}`,
       { method: "DELETE" },
     );
-    setStatus(res.ok ? "idle" : statusAfter(res));
+    setStatus(res.ok ? "idle" : res);
     if (res.ok) setEdges(edges.filter((e) => e.id !== edgeId));
   }
 
@@ -651,7 +652,7 @@ function InfluencesSection({ node }: { node: GraphNode }) {
         type: edgeType,
       }),
     });
-    setStatus(res.ok ? "idle" : statusAfter(res));
+    setStatus(res.ok ? "idle" : res);
     if (res.ok) {
       const created = await res.json();
       setEdges([created, ...edges]);
@@ -709,7 +710,7 @@ function InfluencesSection({ node }: { node: GraphNode }) {
             })}
           </ul>
           <AddEdgeForm onAdd={addEdge} />
-          <SaveNote status={status} />
+          <TendingNote answer={status instanceof Response ? status : null} />
         </>
       )}
     </Section>
@@ -780,39 +781,8 @@ function AddEdgeForm({
 
 // ── shared bits ─────────────────────────────────────────────────────
 
-type SaveStatus = "idle" | "saving" | "saved" | "sign-in" | "not-yours" | "error";
-
-export function statusAfter(res: Response): SaveStatus {
-  if (res.ok) return "saved";
-  if (res.status === 401) return "sign-in";
-  return res.status === 403 ? "not-yours" : "error";
-}
-
-function SaveNote({ status }: { status: SaveStatus }) {
-  if (status === "sign-in") {
-    return (
-      <span role="alert" className="text-xs text-amber-700 dark:text-amber-300">
-        Please{" "}
-        <Link href="/welcome" target="_blank" className="underline">
-          sign in
-        </Link>{" "}
-        first, then try again here. What you wrote stays on this page.
-      </span>
-    );
-  }
-  if (status === "not-yours") {
-    return (
-      <span role="alert" className="text-xs text-amber-700 dark:text-amber-300">
-        Only the contributor this belongs to, or whoever added it, can change it. What you wrote
-        stays on this page.
-      </span>
-    );
-  }
-  if (status === "error") {
-    return <span className="text-xs text-rose-400">couldn&apos;t save — try again</span>;
-  }
-  return null;
-}
+/** Where a save stands, or the answer that says why it was not kept. */
+type SaveStatus = "idle" | "saving" | "saved" | Response;
 
 function Section({
   title,
@@ -882,7 +852,7 @@ function SaveBar({
       {status === "saved" && (
         <span className="text-xs text-[hsl(var(--chart-2))]">✓ saved</span>
       )}
-      <SaveNote status={status} />
+      <TendingNote answer={status instanceof Response ? status : null} />
     </div>
   );
 }
