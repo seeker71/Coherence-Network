@@ -1,14 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { NextRequest } from "next/server";
 
 import { DELETE as removed, POST as proxied } from "@/app/api/[...path]/route";
 import { POST as welcome } from "@/app/session/welcome/route";
-import { PresenceRefineForm, statusAfter } from "@/components/presence/PresenceRefineForm";
-import { RefineDoorway } from "@/components/presence/RefineDoorway";
 import { signIn } from "@/lib/contributor-sign-in";
 import { CONTRIBUTOR_KEY, claimTokenFor, clearLocalIdentity, ensureContributorId, keepContributor, NAME_KEY } from "@/lib/identity";
 import { needsProof } from "@/lib/error-text";
@@ -173,20 +169,8 @@ describe("speaking for a contributor", () => {
     expect([401, 403, 404, 500, 200].map((status) => needsProof(new Response(null, { status })))).toEqual([
       true, true, false, false, false,
     ]);
-    expect([200, 401, 403, 500].map((status) => statusAfter(new Response(null, { status })))).toEqual([
-      "saved", "sign-in", "not-yours", "error",
-    ]);
     for (const bundle of Object.values(BUNDLES)) {
       expect((bundle.signIn as Record<string, string>).proof_needed).toMatch(/\w/);
     }
-  });
-
-  it("shows the controls that change a presence only to somebody signed in", () => {
-    const html = (element: React.ReactElement) => renderToStaticMarkup(element);
-    const form = html(createElement(PresenceRefineForm, { node: { id: "contributor:maya-1", type: "contributor" } }));
-    expect(form).toContain('href="/welcome"');
-    expect(form).not.toMatch(/<(input|textarea|button)/);
-    const identity = { id: "contributor:maya-1", name: "Maya" } as React.ComponentProps<typeof RefineDoorway>["identity"];
-    expect(html(createElement(RefineDoorway, { identity }))).toBe("");
   });
 });

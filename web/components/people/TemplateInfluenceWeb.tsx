@@ -13,7 +13,7 @@
  * the moment a visitor saves a refinement.
  */
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getApiBase } from "@/lib/api";
 import { BodyOfEvidence } from "@/components/presence/BodyOfEvidence";
 import { RefineDoorway } from "@/components/presence/RefineDoorway";
@@ -32,20 +32,20 @@ export function TemplateInfluenceWeb({ graphSlug }: { graphSlug: string }) {
   const [node, setNode] = useState<GraphNode | null>(null);
   const [loaded, setLoaded] = useState(false);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const r = await fetch(
-          `${getApiBase()}/api/graph/nodes/${encodeURIComponent(graphSlug)}`,
-        );
-        if (r.ok) setNode(await r.json());
-      } catch {
-        // page still renders — the data layer is just absent
-      } finally {
-        setLoaded(true);
-      }
-    })();
+  const load = useCallback(async () => {
+    try {
+      const r = await fetch(
+        `${getApiBase()}/api/graph/nodes/${encodeURIComponent(graphSlug)}`,
+      );
+      if (r.ok) setNode(await r.json());
+    } catch {
+      // page still renders — the data layer is just absent
+    } finally {
+      setLoaded(true);
+    }
   }, [graphSlug]);
+
+  useEffect(() => void load(), [load]);
 
   if (!loaded || !node) return null;
 
@@ -70,7 +70,7 @@ export function TemplateInfluenceWeb({ graphSlug }: { graphSlug: string }) {
         presenceId={node.id}
         externalPresences={node.presences || []}
       />
-      <RefineDoorway identity={identity} />
+      <RefineDoorway identity={identity} onRestored={load} />
     </div>
   );
 }

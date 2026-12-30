@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { TendingNote } from "@/components/presence/TendingNote";
+import { needsProof } from "@/lib/error-text";
 import type { IdeaWithScore } from "@/lib/types";
 
 type EditableFields = {
@@ -24,6 +26,7 @@ export function IdeaEditor({ idea }: { idea: IdeaWithScore }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [refusal, setRefusal] = useState<Response | null>(null);
 
   const update = <K extends keyof EditableFields>(key: K, value: EditableFields[K]) => {
     setFields((prev) => ({ ...prev, [key]: value }));
@@ -33,6 +36,7 @@ export function IdeaEditor({ idea }: { idea: IdeaWithScore }) {
   const handleSave = async () => {
     setSaving(true);
     setError(null);
+    setRefusal(null);
     setSaved(false);
     try {
       const patch: Partial<EditableFields> = {};
@@ -52,6 +56,10 @@ export function IdeaEditor({ idea }: { idea: IdeaWithScore }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(patch),
       });
+      if (needsProof(res)) {
+        setRefusal(res);
+        return;
+      }
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         throw new Error(data.detail || `Save failed (${res.status})`);
@@ -123,6 +131,8 @@ export function IdeaEditor({ idea }: { idea: IdeaWithScore }) {
           />
         </label>
       </div>
+
+      <TendingNote answer={refusal} />
 
       {error && (
         <div className="rounded-xl border border-red-800/30 bg-red-900/10 p-3 text-sm text-red-300">

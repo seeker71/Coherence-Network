@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 31
+**Total files**: 32
 
 | File | Purpose |
 |---|---|
@@ -30,6 +30,7 @@
 | [locales.ts](locales.ts) | _no top-of-file purpose_ |
 | [meetable.ts](meetable.ts) | The kinds of things that have a meeting page. |
 | [named-lineage.ts](named-lineage.ts) | named-lineage — slugs of the load-bearing humans in the lineage, |
+| [node-history.ts](node-history.ts) | What was changed on a node of the graph, newest first, and the way back to an earlier state. |
 | [presence-node.ts](presence-node.ts) | Shared canonical-id, slug, and alias resolution for presence routes. |
 | [public-config.ts](public-config.ts) | _no top-of-file purpose_ |
 | [reception-policy.ts](reception-policy.ts) | reception-policy.ts — the frozen (ice) projection of the body's |

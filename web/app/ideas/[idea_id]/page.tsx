@@ -14,6 +14,7 @@ import { inlineMarkdownToHtml } from "@/lib/vision-utils";
 import IdeaShare from "@/components/idea_share";
 import IdeaLensPanel from "@/components/ideas/IdeaLensPanel";
 import IdeaDetailTabs from "@/components/ideas/IdeaDetailTabs";
+import { NodeHistory } from "@/components/presence/NodeHistory";
 import { ReactionBar } from "@/components/ReactionBar";
 import { loadPublicWebConfig } from "@/lib/app-config";
 import type { IdeaWithScore } from "@/lib/types";
@@ -345,6 +346,8 @@ export default async function IdeaDetailPage({ params }: { params: Promise<{ ide
         <IdeaLensPanel ideaId={idea.id} defaultLens="libertarian" />
 
       </IdeaDetailTabs>
+
+      <NodeHistory nodeId={idea.id} />
 
       {/* Where to go next */}
       <nav className="py-8 text-center space-y-2 border-t border-border/20" aria-label="Where to go next">

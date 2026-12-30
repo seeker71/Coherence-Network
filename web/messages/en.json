@@ -620,6 +620,23 @@
     "copy": "Copy",
     "signOut": "Sign out"
   },
+  "tending": {
+    "title": "Tend this page",
+    "body": "This page is tended by everyone here. If something could speak more truly of {name}, refine it.",
+    "refine": "Refine",
+    "invite": "This page is tended by everyone who has a name here. Choose yours and join in.",
+    "chooseName": "Choose a name",
+    "nameFirst": "Choose a name first, then save again. What you wrote stays here.",
+    "theirOwn": "These are someone's own words about themselves, so they stay as that person wrote them. What you wrote is still here.",
+    "notKept": "That was not kept. Try again in a moment.",
+    "whatChanged": "What changed",
+    "nothingYet": "Nothing has changed here yet.",
+    "unread": "What changed could not be read just now. Try again in a moment.",
+    "someone": "someone",
+    "before": "{field} before:",
+    "bringBack": "Bring this back",
+    "broughtBack": "It is back."
+  },
   "join": {
     "title": "Join the Network",
     "breadcrumb": "Join",

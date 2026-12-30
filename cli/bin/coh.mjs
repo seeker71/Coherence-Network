@@ -716,7 +716,7 @@ function showHelp() {
   edges <id> --type <t>  Filter edges by relationship type
   edge types              Print all 46 canonical edge types
   edge create <from> <type> <to>  Create a typed edge (needs your API key)
-  edge delete <edge-id>   Delete an edge (its maker or its contributor, with their API key)
+  edge delete <edge-id>   Delete an edge (needs your API key)
 
 \x1b[1m${t("help.sectionGovernance")}\x1b[0m
   governance              List change requests

@@ -620,6 +620,23 @@
     "copy": "Salin",
     "signOut": "Keluar"
   },
+  "tending": {
+    "title": "Rawat halaman ini",
+    "body": "Halaman ini dirawat oleh semua orang di sini. Jika ada yang bisa menggambarkan {name} dengan lebih tepat, perhaluslah.",
+    "refine": "Perhalus",
+    "invite": "Halaman ini dirawat oleh semua yang punya nama di sini. Pilih namamu dan ikutlah.",
+    "chooseName": "Pilih nama",
+    "nameFirst": "Pilih nama dulu, lalu simpan lagi. Yang kamu tulis tetap di sini.",
+    "theirOwn": "Ini kata-kata seseorang tentang dirinya sendiri, jadi tetap seperti yang ia tulis. Tulisanmu masih di sini.",
+    "notKept": "Itu belum tersimpan. Coba lagi sebentar.",
+    "whatChanged": "Apa yang berubah",
+    "nothingYet": "Belum ada yang berubah di sini.",
+    "unread": "Perubahan belum bisa dibaca sekarang. Coba lagi sebentar.",
+    "someone": "seseorang",
+    "before": "{field} sebelumnya:",
+    "bringBack": "Kembalikan ini",
+    "broughtBack": "Sudah kembali."
+  },
   "join": {
     "title": "Bergabung dengan Jejaring",
     "breadcrumb": "Bergabung",
