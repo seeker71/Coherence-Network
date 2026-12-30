@@ -39,7 +39,13 @@ _VALID_LIFECYCLE_STATES = frozenset({"gas", "ice", "water"})
 # Generic graph reads are public infrastructure. Dedicated private cells keep
 # their own authenticated routers and must be invisible to generic consumers by
 # default; those routers use purpose-built raw snapshot helpers.
-DEDICATED_PRIVATE_NODE_TYPES = frozenset({"grocery_spend"})
+DEDICATED_PRIVATE_NODE_TYPES = frozenset({
+    "grocery_spend",
+    "household_gathering",
+    "household_member",
+    "household_place",
+    "service_request",
+})
 _SOURCE_PROVENANCE_REQUIRED_KEYS = (
     "source_artifact_id",
     "sensing_id",

@@ -291,8 +291,9 @@ async def save_shop(body: ShopBody) -> ShopResponse:
         name=body.name,
         description=body.default_description,
         properties=props,
+        _include_private=True,
     )
-    node = graph_service.get_node(shop_id) or {"id": shop_id, **props}
+    node = graph_service.get_node_unfiltered(shop_id) or {"id": shop_id, **props}
     return _node_to_shop(node)
 
 
@@ -315,7 +316,7 @@ async def edit_shop(shop_id: str, body: ShopEdit) -> ShopResponse:
     _require_writer(body.actor_token)
     if body.name is None and body.default_description is None:
         raise HTTPException(status_code=400, detail="nothing to change")
-    node = graph_service.get_node(shop_id)
+    node = graph_service.get_node_unfiltered(shop_id)
     if not node or node.get("kind") != _SHOP_KIND:
         raise HTTPException(status_code=404, detail=f"shop {shop_id!r} not found")
     # Spends already recorded keep the description they were written with —
@@ -335,8 +336,8 @@ async def edit_shop(shop_id: str, body: ShopEdit) -> ShopResponse:
         updates["properties"]["name"] = body.name
     if body.origin_suggestion and not node.get("origin_suggestion"):
         updates["properties"]["origin_suggestion"] = body.origin_suggestion
-    graph_service.update_node(shop_id, **updates)
-    node = graph_service.get_node(shop_id) or node
+    graph_service.update_node(shop_id, **updates, _include_private=True)
+    node = graph_service.get_node_unfiltered(shop_id) or node
     return _node_to_shop(node)
 
 
@@ -354,10 +355,10 @@ async def forget_shop(
     actor_token: str = Query(..., description="the device token of the recorder or a resident"),
 ) -> ShopDeleteResponse:
     _require_writer(actor_token)
-    node = graph_service.get_node(shop_id)
+    node = graph_service.get_node_unfiltered(shop_id)
     if not node or node.get("kind") != _SHOP_KIND:
         raise HTTPException(status_code=404, detail=f"shop {shop_id!r} not found")
-    graph_service.delete_node(shop_id)
+    graph_service.delete_node(shop_id, _include_private=True)
     return ShopDeleteResponse(deleted=shop_id)
 
 
@@ -649,7 +650,7 @@ async def record_spend(body: SpendCreate, background: BackgroundTasks) -> SpendR
     # The place: an explicit shop, else the nearest pinned shop to the GPS.
     shop: dict | None = None
     if body.place_id:
-        node = graph_service.get_node(body.place_id)
+        node = graph_service.get_node_unfiltered(body.place_id)
         if not node or node.get("type") != _PLACE_TYPE:
             raise HTTPException(status_code=404, detail=f"place {body.place_id!r} not found")
         shop = node
@@ -661,7 +662,7 @@ async def record_spend(body: SpendCreate, background: BackgroundTasks) -> SpendR
             token=body.actor_token,
         )
         if near is not None:
-            shop = graph_service.get_node(near.id)
+            shop = graph_service.get_node_unfiltered(near.id)
 
     spent_on = (body.spent_on or "").strip() or _today_local()
     try:

@@ -1,0 +1,86 @@
+{
+  "date": "2026-12-30",
+  "thread_branch": "claude/household-rows-private",
+  "commit_scope": "Household rows belong to the household routes alone, as grocery entries already do.",
+  "files_owned": [
+    "api/app/routers/grocery.py",
+    "api/app/routers/household.py",
+    "api/app/services/graph_service.py",
+    "api/config/native_api.json",
+    "api/tests/test_household_service_board.py",
+    "docs/system_audit/commit_evidence_2026-12-30_household_rows_dedicated.json"
+  ],
+  "change_files": [
+    "api/app/routers/grocery.py",
+    "api/app/routers/household.py",
+    "api/app/services/graph_service.py",
+    "api/config/native_api.json",
+    "api/tests/test_household_service_board.py",
+    "docs/system_audit/commit_evidence_2026-12-30_household_rows_dedicated.json"
+  ],
+  "change_intent": "runtime_fix",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "household-rows-dedicated-20261230"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "The new test passes, and fails when the household types are taken off the list. The graph layer tests pass. The household flows need the kernel and run in CI.",
+    "commands": [
+      "cd api && python3 -m pytest -q tests/test_household_service_board.py -k generic_graph",
+      "cd api && python3 -m pytest -q tests/test_graph_layer.py tests/test_graph_model_boundaries.py",
+      "python3 scripts/validate_commit_evidence.py --file docs/system_audit/commit_evidence_2026-12-30_household_rows_dedicated.json"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The full suite runs on Linux with the kernel."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "Deployment follows the merged commit."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "api/app/services/graph_service.py",
+    "api/tests/test_household_service_board.py"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "The general graph routes no longer know household rows. The household and grocery apps work as before.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/graph/nodes"
+    ],
+    "test_flows": [
+      "After the deployment, ask every read route whether it knows a household row"
+    ]
+  }
+}
