@@ -142,3 +142,5 @@ experiments/rune-galdr/.ecapa-model/
 *.lowfk
 *.fkb.w*
 *.sym.w*
+
+mobile/sema-companion/.gradle/

@@ -1,0 +1,109 @@
+{
+  "date": "2026-12-30",
+  "thread_branch": "claude/doors",
+  "commit_scope": "The phone looks at the public doors people use and says on the mesh what it saw, and it updates itself without asking.",
+  "files_owned": [
+    ".github/workflows/hostinger-auto-deploy.yml",
+    ".github/workflows/sema-companion-apk.yml",
+    ".gitignore",
+    "config/doors.json",
+    "docs/system_audit/commit_evidence_2026-12-30_every_device_watches.json",
+    "mobile/sema-companion/README.md",
+    "mobile/sema-companion/app/build.gradle.kts",
+    "mobile/sema-companion/app/src/main/AndroidManifest.xml",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/SelfUpdate.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/SemaDeviceAdminReceiver.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/data/Doors.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/DoorWatch.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresencePulse.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresenceService.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/SovereignWorker.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/data/DoorsTest.kt",
+    "scripts/validate_commit_evidence.py"
+  ],
+  "change_files": [
+    ".github/workflows/hostinger-auto-deploy.yml",
+    ".github/workflows/sema-companion-apk.yml",
+    ".gitignore",
+    "config/doors.json",
+    "docs/system_audit/commit_evidence_2026-12-30_every_device_watches.json",
+    "mobile/sema-companion/README.md",
+    "mobile/sema-companion/app/build.gradle.kts",
+    "mobile/sema-companion/app/src/main/AndroidManifest.xml",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/SelfUpdate.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/SemaDeviceAdminReceiver.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/data/Doors.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/DoorWatch.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresencePulse.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresenceService.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/SovereignWorker.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/data/DoorsTest.kt",
+    "scripts/validate_commit_evidence.py"
+  ],
+  "change_intent": "runtime_fix",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "every-device-watches-20261230"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "Four tests with doors of every kind on this machine pass, and the APK builds with the permission, the door list and the key of the installed app. All nine real doors hold what the list expects.",
+    "commands": [
+      "cd mobile/sema-companion && ./gradlew testDebugUnitTest assembleDebug -PsemaVersionCode=18",
+      "python3 scripts/validate_commit_evidence.py --file docs/system_audit/commit_evidence_2026-12-30_every_device_watches.json"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "The phone takes the new APK with its next beat."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "config/doors.json",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/data/DoorsTest.kt"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "The phone is on the mesh with a newer version and a line about the doors.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Read the active channels of the phone on the mesh after its update"
+    ]
+  }
+}

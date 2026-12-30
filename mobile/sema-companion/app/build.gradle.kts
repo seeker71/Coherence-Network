@@ -52,13 +52,23 @@ android {
         compose = true
         buildConfig = true
     }
+    // The public doors people use: one list for the phone, the Mac and the server.
+    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("doors"))
     composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
     packaging {
         jniLibs { useLegacyPackaging = true }
     }
 }
 
+val doorList = tasks.register<Copy>("doorList") {
+    from(rootProject.file("../../config/doors.json"))
+    into(layout.buildDirectory.dir("doors"))
+}
+tasks.named("preBuild") { dependsOn(doorList) }
+
 dependencies {
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
     val composeBom = platform("androidx.compose:compose-bom:2024.06.00")
     implementation(composeBom)
     implementation("androidx.core:core-ktx:1.13.1")

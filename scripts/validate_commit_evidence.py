@@ -13,6 +13,7 @@ VALID_STATUS = {"pass", "fail", "pending"}
 VALID_CHANGE_INTENTS = {"runtime_feature", "runtime_fix", "process_only", "docs_only", "test_only"}
 VALID_E2E_STATUS = {"pass", "fail", "pending"}
 RUNTIME_PATH_PREFIXES = (
+    "mobile/sema-companion/app/src/main/",
     "api/app/",
     "mcp-server/coherence_mcp_server/",
     "web/app/",

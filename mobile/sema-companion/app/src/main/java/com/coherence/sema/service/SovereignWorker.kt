@@ -60,7 +60,7 @@ class SovereignWorker(context: Context, params: WorkerParameters) :
                 organId = organ,
                 displayName = DeviceIdentity.displayName(ctx),
                 dwelling = "Hati Suci",
-                capabilities = listOf("sense", "journey-phase", "self-update"),
+                capabilities = listOf("sense", "journey-phase", "self-update", "watch-doors"),
                 lanes = listOfNotNull(
                     "pressure".takeIf { hpa != null },
                     "light".takeIf { sample.lux != null },
@@ -72,7 +72,7 @@ class SovereignWorker(context: Context, params: WorkerParameters) :
             MeshClient.heartbeat(
                 organId = organ,
                 listening = true,
-                activeChannels = listOf("sovereign-beat"),
+                activeChannels = listOfNotNull("sovereign-beat", DoorWatch.said(ctx), SelfUpdate.refused(ctx)),
             )
         } catch (e: Exception) { /* the mesh ages the silent honestly; next beat retries */ }
 
@@ -157,9 +157,13 @@ class SovereignWorker(context: Context, params: WorkerParameters) :
                 ExistingPeriodicWorkPolicy.KEEP,
                 PeriodicWorkRequestBuilder<SovereignWorker>(15, TimeUnit.MINUTES).build(),
             )
-            wm.enqueueUniqueWork(
+            now(context, ExistingWorkPolicy.REPLACE)
+        }
+
+        fun now(context: Context, policy: ExistingWorkPolicy = ExistingWorkPolicy.KEEP) {
+            WorkManager.getInstance(context).enqueueUniqueWork(
                 WORK_NAME + "-now",
-                ExistingWorkPolicy.REPLACE,
+                policy,
                 // Expedited so a fresh schedule/boot announces NOW rather than queuing; falls
                 // back to a normal job when the foreground quota is spent (never dropped).
                 OneTimeWorkRequestBuilder<SovereignWorker>()

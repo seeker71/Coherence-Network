@@ -44,12 +44,13 @@ object PresencePulse {
             organId = organ,
             displayName = DeviceIdentity.displayName(ctx),
             dwelling = "Hati Suci",
-            capabilities = listOf("presence", "sense", "self-update"),
+            capabilities = listOf("presence", "sense", "self-update", "watch-doors"),
             lanes = listOf("wifi", "cellular"),
             stewardLabel = "urs",
             appVersion = BuildConfig.VERSION_NAME,
         )
-        val heard = MeshClient.heartbeat(organ, listening = true, activeChannels = listOf("presence"))
+        val heard = MeshClient.heartbeat(organ, listening = true, activeChannels = listOfNotNull("presence", DoorWatch.kept(ctx)))
+        SovereignWorker.now(ctx)   // the walk through the doors takes longer than an alarm may
         Log.i("sema-presence", "pulse (doze-alarm) announce=${announced.ok} heartbeat=${heard.ok} organ=$organ")
         return announced.ok && heard.ok
     }
