@@ -23,7 +23,7 @@ def forbid(*args, **kwargs):
 @pytest.mark.asyncio
 async def test_companion_discovery_is_small_and_describes_real_effects():
     tools = await server.handle_list_tools()
-    assert len(tools) == 9
+    assert len(tools) == 5
     assert {tool.name for tool in tools} == set(server.COMPANION_TOOLS)
     for tool in tools:
         assert tool.annotations.title
@@ -40,7 +40,7 @@ def test_every_hidden_tool_is_denied_before_arguments_or_effects(name, monkeypat
     class UnreadArguments(dict):
         get = forbid
         __getitem__ = forbid
-    for operation in ("api_get", "api_post", "api_patch", "api_sse"):
+    for operation in ("api_get", "api_post", "api_patch"):
         monkeypatch.setattr(server, operation, forbid)
     monkeypatch.setattr(form_cli_tools, "catalog_capture", forbid)
     monkeypatch.setattr(form_cli_tools, "kernel_route", forbid)
@@ -93,15 +93,14 @@ def test_default_public_read_needs_no_credential(monkeypatch):
                 return {"ideas": []}
         return Reply()
     monkeypatch.setattr(server.httpx, "get", get)
-    assert server.dispatch("coherence_showcase", {}) == {"ideas": []}
-    assert calls[0][0].endswith("/api/ideas/showcase")
+    assert server.dispatch("coherence_list_ideas", {}) == {"ideas": []}
+    assert calls[0][0].endswith("/api/ideas")
     assert "X-API-Key" not in calls[0][1]["headers"]
     assert "Authorization" not in calls[0][1]["headers"]
 
 
 @pytest.mark.parametrize("name,field", [
     ("coherence_get_idea", "idea_id"),
-    ("coherence_idea_progress", "idea_id"),
     ("coherence_get_spec", "spec_id"),
 ])
 @pytest.mark.parametrize("identifier", ["..", "../agent/tasks/next", "%2e%2e%2fadmin", "x\\..\\admin", "", None, "x\nheader"])
@@ -117,9 +116,16 @@ def test_public_id_is_encoded_as_one_segment(monkeypatch):
     assert calls == ["/api/ideas/caf%C3%A9%3Fview%3Dall%23part"]
 
 
+def test_idea_search_reads_the_published_graph(monkeypatch):
+    calls = []
+    monkeypatch.setattr(server, "api_get", lambda path, params: calls.append((path, params)) or {})
+    server.dispatch("coherence_list_ideas", {"search": "trust"})
+    assert calls == [("/api/graph/nodes", {"type": "idea", "search": "trust", "limit": 20})]
+
+
 @pytest.mark.asyncio
 async def test_invalid_runtime_profile_stays_closed(monkeypatch):
     monkeypatch.setitem(server._SETTINGS, "capability_profile", "unexpected")
     monkeypatch.setattr(server, "api_get", forbid)
     assert await server.handle_list_tools() == []
-    assert server.dispatch("coherence_showcase", {})["error_code"] == "capability_profile_denied"
+    assert server.dispatch("coherence_list_ideas", {})["error_code"] == "capability_profile_denied"

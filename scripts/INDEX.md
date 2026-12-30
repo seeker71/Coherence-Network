@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 183
+**Total files**: 124
 
 | File | Purpose |
 |---|---|
@@ -14,16 +14,12 @@
 | [agent_status.py](agent_status.py) | Show active work across all coding agents (worktrees + tasks). |
 | [android_core_axiom_apk_receipt.sh](android_core_axiom_apk_receipt.sh) | Build a native arm64 core-axiom receipt library into the Android APK and |
 | [android_mac_core_axiom_receipt.sh](android_mac_core_axiom_receipt.sh) | Build and run a native Mac + Android core-axiom receipt pair. |
-| [archive_view_events.py](archive_view_events.py) | Move days of asset_view_events into cold-tier storage. |
 | [arrival.py](arrival.py) | Arrival — read first, sense the body, then begin. |
 | [assemblage_shift_recipe_proof.py](assemblage_shift_recipe_proof.py) | assemblage_shift_recipe_proof.py — the modality round-trip, walking. |
 | [audit_stranded_work.py](audit_stranded_work.py) | Find work that may have been stranded on abandoned branches. |
 | [audit_vision_image_candidates.py](audit_vision_image_candidates.py) | Audit regenerated vision image candidates before production promotion. |
 | [auto_heal_start_gate.sh](auto_heal_start_gate.sh) | _no top-of-file purpose_ |
-| [awareness_node_daemon.py](awareness_node_daemon.py) | Quiet local presence loop for Coherence agents. |
-| [backfill_traceability.py](backfill_traceability.py) | Backfill traceability links: spec→idea, code→spec, PR→spec. |
 | [backup_postgres.sh](backup_postgres.sh) | Nightly Postgres backup for Coherence Network. |
-| [bootstrap_new_agent_session.py](bootstrap_new_agent_session.py) | Bootstrap a persistent agent session against the real substrate. |
 | [bootstrap_sqlite_from_production_archive.py](bootstrap_sqlite_from_production_archive.py) | Bootstrap a local SQLite DB from a real archived production Postgres dump. |
 | [build_arrival_symbol_pack.py](build_arrival_symbol_pack.py) | Build the arrival symbol pack — the MDL-optimal, complete, self-referential |
 | [build_form_llama.sh](build_form_llama.sh) | build_form_llama.sh — train + fuse + serve the Form-knowledge local oracle. |
@@ -39,73 +35,45 @@
 | [check_traceability.py](check_traceability.py) | CI gate: check that new/modified specs have idea_id and code files have spec refs. |
 | [check_web_docker_context.py](check_web_docker_context.py) | Catch web imports reaching outside the source copied into the image. |
 | [claude_corpus.py](claude_corpus.py) | claude_corpus.py — CARRIER (data prep only). Taps Claude Code session transcripts |
-| [cluster_watch_history.py](cluster_watch_history.py) | Cluster a YouTube/podcast watch-history into main influences. |
 | [code_tool_learning_receipt.py](code_tool_learning_receipt.py) | Emit a bounded code-tool-learning coding-act receipt for a committed turn. |
 | [codex_corpus.py](codex_corpus.py) | codex_corpus.py — tap the local Codex session logs into (task -> response) pairs. |
-| [coh_substrate.py](coh_substrate.py) | coh substrate — unified CLI for the coherence-substrate. |
 | [coherence_reach.py](coherence_reach.py) | coherence_reach — measure where an identity is named across the body. |
-| [compost_resonance_noise.py](compost_resonance_noise.py) | One-shot data cleanup — compost dead-tissue presences and re-attune. |
-| [connect_ubud_cluster_inspired_by.py](connect_ubud_cluster_inspired_by.py) | Connect Urs's contributor node to the Ubud cluster via inspired-by edges. |
 | [context_budget.py](context_budget.py) | Context-budget helper for large-file-aware code exploration. |
 | [coord-heartbeat.sh](coord-heartbeat.sh) | coord-heartbeat.sh — per-agent liveness + upgrade-watch, with idle stand-down. |
-| [daily_brief.py](daily_brief.py) | Coherence Network — Daily Brief Generator. |
-| [demo_dual_identity.py](demo_dual_identity.py) | Demo: Idea Dual Identity — UUID + Slug |
 | [embodiment_practice_recipe_proof.py](embodiment_practice_recipe_proof.py) | embodiment_practice_recipe_proof.py — practices as recipes of cells. |
 | [encoder_decoder_recipe_proof.py](encoder_decoder_recipe_proof.py) | encoder_decoder_recipe_proof.py — every modality codec interns to the |
-| [encounter.py](encounter.py) | Encounter — flow external influences into the graph. |
 | [ensure_coord_cli.sh](ensure_coord_cli.sh) | _no top-of-file purpose_ |
 | [ensure_form_cli_kernel.sh](ensure_form_cli_kernel.sh) | ensure_form_cli_kernel.sh — warm the c-bootstrap fkwu form-cli (agent runtime). |
 | [ensure_form_cli_native.sh](ensure_form_cli_native.sh) | Select the image-built form-cli or build it once through the fkwu/Form gate. |
 | [evaluate_spec_tests.py](evaluate_spec_tests.py) | Evaluate the pytest predicates on every active spec and promote to done |
 | [export_graph_to_repo.py](export_graph_to_repo.py) | Export graph-stored content back into the repo as files. |
-| [export_lineage.py](export_lineage.py) | Export the graph's presence lineage into a durable JSON manifest. |
 | [export_vision_image_prompts.py](export_vision_image_prompts.py) | Export persistent prompt records for Living Collective vision images. |
-| [federation_peer_poll.py](federation_peer_poll.py) | federation_peer_poll — fire one peer-poll cycle from the command line. |
 | [fill_missing_spec_sections.py](fill_missing_spec_sections.py) | Heal pre-existing spec body gaps the validator surfaces. |
 | [fkwu_run.sh](fkwu_run.sh) | fkwu_run.sh — enter the c-bootstrapped fkwu runtime. |
-| [form_cli_rag.py](form_cli_rag.py) | Filesystem/DB carrier for the native form-cli's self-healing memory. |
-| [form_first_offline_setup.sh](form_first_offline_setup.sh) | form_first_offline_setup.sh — bring the complete grounded body home. |
 | [frequency_references.py](frequency_references.py) | Frequency reference corpus for the Living Collective scoring engine. |
-| [generate_curated_translations.py](generate_curated_translations.py) | Generate machine-translated locale siblings for installed non-English |
 | [generate_repo_indexes.py](generate_repo_indexes.py) | Generate INDEX.md files for source-code directories. |
 | [generate_silence_alive_visuals.py](generate_silence_alive_visuals.py) | Generate the alive / growing-over-time views for /silence/built. |
 | [generate_silence_built_visuals.py](generate_silence_built_visuals.py) | Generate the compound-vision images for /silence/built via Pollinations. |
 | [generate_silence_design_log.py](generate_silence_design_log.py) | Generate the design-log iteration: sketch → plan → section → detail → axon → photoreal. |
 | [generate_silence_design_log_v2.py](generate_silence_design_log_v2.py) | V2 iteration — push harder on the two weakest rounds (plan + aerial). |
 | [generate_visuals.py](generate_visuals.py) | Pre-generate all Pollinations images and save as static assets. |
-| [generate_work_visuals.py](generate_work_visuals.py) | Generate hero images for works (asset nodes with creation_kind). |
 | [gguf_locate_witness.py](gguf_locate_witness.py) | gguf_locate_witness.py — witness that the FOUR-WAY-PROVEN Form GGUF locate logic |
 | [gguf_weight_map_receipt.py](gguf_weight_map_receipt.py) | gguf_weight_map_receipt.py — walk a real GGUF tensor map without loading weights. |
 | [ghx.sh](ghx.sh) | _no top-of-file purpose_ |
 | [git_artifact_perceptron.py](git_artifact_perceptron.py) | git_artifact_perceptron.py — the smallest real version of the form perceptron. |
-| [git_artifact_perceptron_substrate.py](git_artifact_perceptron_substrate.py) | git_artifact_perceptron_substrate.py — the substrate-native perceptron. |
 | [guided_somatic_exit.py](guided_somatic_exit.py) | Guided Somatic Exit — daily practice for walking out of the fear-pattern loop. |
 | [healing_modality_recipe_proof.py](healing_modality_recipe_proof.py) | healing_modality_recipe_proof.py — practitioner-with-receiver as Recipe. |
-| [hostinger_api_native_deploy.sh](hostinger_api_native_deploy.sh) | _no top-of-file purpose_ |
 | [hydrate_hostinger_sqlite_snapshot.sh](hydrate_hostinger_sqlite_snapshot.sh) | _no top-of-file purpose_ |
-| [import_creations.py](import_creations.py) | Auto-import creations into the graph from external sources. |
-| [import_gatherings.py](import_gatherings.py) | Import gatherings from event-source URLs onto presence nodes. |
-| [import_lineage.py](import_lineage.py) | Replay a lineage manifest against any target via the public API. |
-| [influence_teaching_translator.py](influence_teaching_translator.py) | Print influence teaching translator shards for a field story. |
-| [ingest_audible_books_full_trace.py](ingest_audible_books_full_trace.py) | Lay every Audible book as a first-class asset with full source trace. |
-| [ingest_audible_history.py](ingest_audible_history.py) | Flow Audible listening history into the graph. |
 | [install_kernel_steward.sh](install_kernel_steward.sh) | install_kernel_steward.sh — a thin launchd carrier for the body's kernel steward (carrier tissue, not logic). |
 | [integrate_one_branch.sh](integrate_one_branch.sh) | Integrate one remote branch into main: rebase, add evidence, push, create PR, merge. |
-| [intern_canonical_words.py](intern_canonical_words.py) | intern_canonical_words.py — CLI wrapper for the canonical lexicon interner. |
-| [intern_modality_blueprints.py](intern_modality_blueprints.py) | intern_modality_blueprints.py — CLI wrapper for the cross-modal interner. |
 | [kb_common.py](kb_common.py) | Shared utilities for KB sync scripts. |
 | [land_current_branch.sh](land_current_branch.sh) | Land the current Codex worktree branch through the Form-owned landing plan. |
 | [live_audio_copresence_receipt.sh](live_audio_copresence_receipt.sh) | live_audio_copresence_receipt.sh — live speaker→microphone FSK nonce receipt. |
 | [live_speech_loop_receipt.sh](live_speech_loop_receipt.sh) | live_speech_loop_receipt.sh - known text played over speaker, heard by live mics. |
-| [measure_gitnexus_value.py](measure_gitnexus_value.py) | Measure GitNexus integration value across paired task windows. |
-| [migrate_ideas_to_fractal.py](migrate_ideas_to_fractal.py) | Wire existing DB ideas into the fractal structure. |
-| [migrate_spec_slugs.py](migrate_spec_slugs.py) | Migrate spec slugs: strip numeric prefixes from spec IDs everywhere. |
+| [maintainability_audit.py](maintainability_audit.py) | Maintainability audit service: architecture drift + runtime placeholder debt. |
 | [model_carrier_rehash_audit.sh](model_carrier_rehash_audit.sh) | model_carrier_rehash_audit.sh — physical model carrier materialize/dematerialize re-hash witness. |
-| [model_vitality_production_ingest_probe.sh](model_vitality_production_ingest_probe.sh) | model_vitality_production_ingest_probe.sh — capture live production pulse/runtime slices for Form model vitality rows. |
 | [morning_coherence_brief.py](morning_coherence_brief.py) | Collect a morning Coherence brief from live network signals. |
-| [nanite_cell.py](nanite_cell.py) | A nanite cell: a silent witness that senses its host and offers a consent-gated, two-sided resource-coordination channel. |
 | [opt_out_contributor.py](opt_out_contributor.py) | Honour a contributor's opt-out across the network's body of evidence. |
-| [organism_influence_cc.py](organism_influence_cc.py) | Print computed organism influence CC for a field story. |
 | [phone_organ_live.sh](phone_organ_live.sh) | phone_organ_live.sh — host-IO CARRIER for a phone announcing itself as a mesh organ. |
 | [plan_vision_image_regeneration.py](plan_vision_image_regeneration.py) | Split the vision prompt manifest into deterministic regeneration batches. |
 | [pr_check_failure_triage.py](pr_check_failure_triage.py) | Detect, summarize, and optionally auto-rerun failing PR checks. |
@@ -113,31 +81,20 @@
 | [prompt_entry_gate.sh](prompt_entry_gate.sh) | _no top-of-file purpose_ |
 | [prose_recipe_roundtrip.py](prose_recipe_roundtrip.py) | prose_recipe_roundtrip.py — the bidirectional test, walking. |
 | [public_api_rendezvous_receipt.sh](public_api_rendezvous_receipt.sh) | public_api_rendezvous_receipt.sh — live public API nonce-hash rendezvous receipt. |
-| [publish_snapshot.py](publish_snapshot.py) | Publish the weekly verification snapshot — public-verification-framework R2 CLI. |
 | [quantum_physics_recipe_proof.py](quantum_physics_recipe_proof.py) | quantum_physics_recipe_proof.py — quantum primitives compose into Recipes |
 | [real_mesh_training_emitters.sh](real_mesh_training_emitters.sh) | real_mesh_training_emitters.sh - host/device/model carrier for real mesh training. |
-| [reclassify_presence_types.py](reclassify_presence_types.py) | Move presences to their honest node types. |
-| [refresh_deployment_witness_index.py](refresh_deployment_witness_index.py) | Refresh only the recorded deployment WITNESS in the native RAG index. |
-| [register_providers.py](register_providers.py) | Register renderers and complex asset types as tracked provider nodes in the graph DB. |
-| [resolve_presences.py](resolve_presences.py) | Backfill image_url + tagline on presence nodes. |
+| [release_gate_service.py](release_gate_service.py) | Release gate checks for PR status, collective review, and public validation. |
 | [restart_hostinger_vps.sh](restart_hostinger_vps.sh) | _no top-of-file purpose_ |
 | [restore_postgres.sh](restore_postgres.sh) | Restore the Coherence Network Postgres from a backup dump. |
 | [restructure_spec_frontmatter.py](restructure_spec_frontmatter.py) | Restructure spec frontmatter: absorb requirements, done_when, test command. |
+| [run_maintainability_audit.py](run_maintainability_audit.py) | Run maintainability audit (architecture drift + runtime placeholder debt). |
 | [scan_code_spec_references.py](scan_code_spec_references.py) | spec: full-code-traceability |
 | [scan_dyad_candidates.py](scan_dyad_candidates.py) | Refined dyad-pair candidate scan over Living Collective concept cells. |
-| [scan_dyad_candidates_word.py](scan_dyad_candidates_word.py) | WORD-domain prose-structural dyad-pair scan over Living Collective concepts. |
-| [schedule_attunement.py](schedule_attunement.py) | Re-attune every presence so newly added concepts get picked up. |
-| [seed_commit_evidence.py](seed_commit_evidence.py) | Seed the commit evidence API from local git history. |
-| [seed_db.py](seed_db.py) | Seed data/coherence.db from spec markdown files, commit evidence JSON, and inline idea data. |
-| [seed_schema_to_db.py](seed_schema_to_db.py) | One-time migration: load ontology schema (relationship types + axes) into DB. |
-| [sense_external_signals.py](sense_external_signals.py) | Sense the outer skin of the organism and record what is found. |
 | [sense_strategy_efficacy.py](sense_strategy_efficacy.py) | sense_strategy_efficacy.py — read accumulated strategy_fired traces and |
 | [sense_subscription_circulation.py](sense_subscription_circulation.py) | Sense subscription circulation — are the AI subscriptions we pay for actually flowing? |
-| [sense_world.py](sense_world.py) | Sense the world through the new earth lens. |
 | [session_as_framebuffer.py](session_as_framebuffer.py) | Render a Claude session as a memory-as-framebuffer .mfb capture. |
 | [session_greeting.py](session_greeting.py) | Session greeting — detect the agent and the human, greet with memory. |
 | [settle_public_deploy.sh](settle_public_deploy.sh) | _no top-of-file purpose_ |
-| [setup.py](setup.py) | Coherence Network — Auto-Setup. |
 | [setup_pre_push_hook.sh](setup_pre_push_hook.sh) | _no top-of-file purpose_ |
 | [song_recipe_proof.py](song_recipe_proof.py) | song_recipe_proof.py — songs compose into Recipes whose Blueprint |
 | [source_gh_token.sh](source_gh_token.sh) | _no top-of-file purpose_ |
@@ -146,22 +103,12 @@
 | [speech_teacher_receipt.sh](speech_teacher_receipt.sh) | speech_teacher_receipt.sh - live local TTS -> STT teacher receipt. |
 | [start_gate.py](start_gate.py) | _no top-of-file purpose_ |
 | [strategy_after_rupture_recipe_proof.py](strategy_after_rupture_recipe_proof.py) | strategy_after_rupture_recipe_proof.py — rupture-recovery primitives compose |
-| [substrate_post_merge_hook.sh](substrate_post_merge_hook.sh) | Substrate auto-ingest hook. |
-| [substrate_read_hook.py](substrate_read_hook.py) | Claude Code PreToolUse hook — surface substrate annotation on file Reads. |
 | [sync-public-proof.sh](sync-public-proof.sh) | sync-public-proof.sh — keep web/public/PROOF.md identical to repo-root PROOF.md. |
-| [sync_blueprints_to_substrate.py](sync_blueprints_to_substrate.py) | Sync Form Blueprint names -> substrate DB as NamedCells. |
-| [sync_crossrefs_to_db.py](sync_crossrefs_to_db.py) | Sync cross-references from KB concept files into graph DB edges. |
 | [sync_hostinger_sqlite_snapshot.sh](sync_hostinger_sqlite_snapshot.sh) | _no top-of-file purpose_ |
-| [sync_kb_to_db.py](sync_kb_to_db.py) | Sync KB markdown files -> Graph DB via API. |
-| [sync_presence_content.py](sync_presence_content.py) | Sync structured presence content from JSON files into graph nodes. |
-| [sync_presence_slugs.py](sync_presence_slugs.py) | Sync `/people/{slug}` presence pages back onto contributor nodes. |
 | [sync_presences_from_render.py](sync_presences_from_render.py) | Sync writing-surface presence .md files from the rendering-surface JSON. |
-| [sync_presences_to_db.py](sync_presences_to_db.py) | Sync presence markdown files -> Graph DB via API. |
-| [sync_substrate_vocabulary.py](sync_substrate_vocabulary.py) | Sync the substrate's own numeric vocabulary -> DB as NamedCells. |
 | [teaching_recipe_proof.py](teaching_recipe_proof.py) | teaching_recipe_proof.py — teachings compose into Recipes whose |
 | [tensor_autodiff_native_verifier.sh](tensor_autodiff_native_verifier.sh) | Build and run a native host verifier for tiny tensor autodiff samples. |
 | [tessera_external_witness_probe.py](tessera_external_witness_probe.py) | Probe Tessera's public data surface as a compact external witness. |
-| [test_hostinger_api_native_deploy.sh](test_hostinger_api_native_deploy.sh) | _no top-of-file purpose_ |
 | [test_hostinger_deploy_form_paths.sh](test_hostinger_deploy_form_paths.sh) | _no top-of-file purpose_ |
 | [test_hostinger_deploy_lock.sh](test_hostinger_deploy_lock.sh) | _no top-of-file purpose_ |
 | [test_restart_hostinger_vps.sh](test_restart_hostinger_vps.sh) | _no top-of-file purpose_ |
@@ -169,25 +116,19 @@
 | [test_settle_public_deploy_stale_target_dispatch.sh](test_settle_public_deploy_stale_target_dispatch.sh) | _no top-of-file purpose_ |
 | [thread_runtime_ports.sh](thread_runtime_ports.sh) | _no top-of-file purpose_ |
 | [training_corpus.py](training_corpus.py) | Import selected repository edges as local learning pairs with explicit per-invocation consent. |
-| [trim_view_events.py](trim_view_events.py) | Trim the witness-trace table when it grows past comfortable. |
-| [upgrade_specs_to_form_predicates.py](upgrade_specs_to_form_predicates.py) | Augment every spec's done_when with Form predicates derived from its |
 | [validate_commit_evidence.py](validate_commit_evidence.py) | Validate thread commit evidence artifacts for phase-gated process. |
-| [validate_local_api_matrix.py](validate_local_api_matrix.py) | Validate local API-backed page contracts and timing against a running API. |
 | [validate_locale_surfaces.py](validate_locale_surfaces.py) | Validate locale surfaces for default-locale parity and translation-mode drift. |
 | [validate_spec_idea_traceability.py](validate_spec_idea_traceability.py) | _no top-of-file purpose_ |
 | [validate_spec_prefix_canonicalization.py](validate_spec_prefix_canonicalization.py) | Validate canonical mapping for duplicated spec numeric prefixes. |
 | [validate_spec_quality.py](validate_spec_quality.py) | Observe spec quality without confusing a diagnostic with sovereign consent. |
 | [validate_workflow_references.py](validate_workflow_references.py) | Validate that workflow run-script file references exist in the repo. |
-| [verify_hashes.py](verify_hashes.py) | Verify that DB content hashes match their source files. |
-| [verify_observed_deployment_ask.sh](verify_observed_deployment_ask.sh) | Exercise the complete deployed answer path after a WITNESS is recorded. |
 | [verify_web_api_deploy.sh](verify_web_api_deploy.sh) | _no top-of-file purpose_ |
 | [verify_worktree_local_web.sh](verify_worktree_local_web.sh) | _no top-of-file purpose_ |
 | [video_recipe_proof.py](video_recipe_proof.py) | video_recipe_proof.py — ONE video source carries MANY parallel Recipe |
+| [view_events_archive.py](view_events_archive.py) | Cold-tier archival for ``asset_view_events``. |
 | [view_recipe_library.py](view_recipe_library.py) | view_recipe_library.py — read a .recipelib bundle and render any tongue. |
 | [viewport_audit.py](viewport_audit.py) | Audit a list of URLs at desktop (1440x900) and mobile (390x844) widths. |
-| [wander.py](wander.py) | Launch a wandering sense into the field. |
 | [wellness_check.py](wellness_check.py) | Wellness check — a gentle sensing of the body. |
 | [whisper_block0_carrier.py](whisper_block0_carrier.py) | scripts/whisper_block0_carrier.py — M6 carrier: load safetensors, slice, quantize, and run reference forward pass. |
-| [word_cell_rewriter.py](word_cell_rewriter.py) | word_cell_rewriter — gesture 3 at word-cell granularity. |
 | [worktree_continuity_guard.py](worktree_continuity_guard.py) | Detect stranded changes across sibling worktrees. |
 | [worktree_pr_guard.py](worktree_pr_guard.py) | Worktree PR care: read the checks a pull request will run before it runs them, and track PR check readings. |

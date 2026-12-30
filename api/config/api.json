@@ -4,8 +4,7 @@
     "_doc": "Existing MCP carrier. Personal overrides live under mcp in ~/.coherence-network/config.json; no environment fallbacks.",
     "api_base": "https://api.coherencycoin.com",
     "api_key": "",
-    "capability_profile": "companion",
-    "grounded_ask_timeout_seconds": 90
+    "capability_profile": "companion"
   },
   "database": {
     "_doc": "Primary database. Used by graph_nodes, graph_edges, specs, ideas, etc.",
@@ -35,16 +34,6 @@
       "http://localhost:3000",
       "http://localhost:3001"
     ]
-  },
-  "translator": {
-    "_doc": "View attunement backend selection. Secrets belong in ~/.coherence-network/config.json or keys.json.",
-    "backend": "libretranslate",
-    "libretranslate_url": "https://libretranslate.com",
-    "libretranslate_key": null,
-    "anthropic_api_key": null,
-    "anthropic_api_url": "https://api.anthropic.com/v1/messages",
-    "anthropic_model": "claude-haiku-4-5-20251001",
-    "timeout_seconds": 120
   },
   "news": {
     "_doc": "News ingestion source list and fetch behavior.",

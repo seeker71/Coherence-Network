@@ -119,7 +119,7 @@ gh run watch <hostinger-run-id> --repo seeker71/Coherence-Network
 ./scripts/verify_web_api_deploy.sh https://api.coherencycoin.com https://coherencycoin.com
 ```
 
-- If `/api/gates/main-head` reports the new SHA but `/api/health` still reports the previous SHA while `Hostinger Auto Deploy` is running, treat it as rollout lag, not as a new code defect.
+- If the website's `/version.json` still reports the previous SHA while `Hostinger Auto Deploy` is running, treat it as rollout lag, not as a new code defect.
 - Re-run the public verify once the host job finishes.
 - Only escalate to repair when the host job is complete or failed and SHA parity still does not settle.
 

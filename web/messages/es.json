@@ -419,12 +419,8 @@
     "stepInCount1": "entra · 1 sostenido",
     "stepInCountN": "entra · {n} sostenidos",
     "signInEyebrow": "¿Vuelves desde un nuevo dispositivo?",
-    "signInLede": "Tu presencia vive en el campo, no en este navegador. Escribe el correo con el que te registraste y tu rincón completo se abre también aquí.",
-    "signInPlaceholder": "tu@ejemplo.com",
-    "signInCta": "Abrir en este dispositivo",
-    "signInWorking": "Abriendo…",
-    "signInNotFound": "Ese correo aún no está registrado. Entra en El Colectivo Viviente para unirte.",
-    "signInError": "El campo está en silencio ahora. Inténtalo en un momento.",
+    "signInLede": "Tu presencia vive en el campo, no en este navegador. Entra con tu nombre y la clave que guardaste, y tu rincón se abre también aquí.",
+    "signInCta": "Iniciar sesión",
     "surfaceFeed": "Tu feed",
     "surfaceInspiredBy": "Quién te inspira",
     "surfacePresence": "Tu página de presencia",
@@ -614,6 +610,7 @@
     "signed_in": "Este navegador tiene la sesión iniciada como {signedInAs}. Para continuar como {name}, dejará esa clave.",
     "bad_request": "Eso no funcionó. Recarga la página e inténtalo de nuevo.",
     "api_unavailable": "No se pudo llegar a la red. Inténtalo de nuevo en un momento.",
+    "proof_needed": "Este nombre solo se abre con su clave. Inicia sesión con la clave que guardaste y vuelve a intentarlo.",
     "keyLabel": "Tu clave de API para {name}",
     "useKey": "Usar esta clave",
     "switchTo": "Cambiar a {name}",
@@ -1177,15 +1174,11 @@
     ],
     "alreadyEyebrow": "Lo que ya está aquí",
     "alreadyH2": "Un cuerpo ya respirando",
-    "alreadyLead": "Coherence Network ya corre como un cuerpo — joven y pequeño, y aun así probado por cuatro vías donde cuenta: web, API, base de datos de grafos, un runtime de Form/sustrato cuyos kernels concuerdan a través de cuatro brazos, memoria de relación entre agentes, chrome multilingüe, un testigo que mide el pulso del cuerpo continuamente, Coherence Coin y una tesorería que deja fluir el valor de vuelta a la economía existente.",
+    "alreadyLead": "Coherence Network ya corre como un cuerpo — joven y pequeño, y aun así probado por cuatro vías donde cuenta: web, API, base de datos de grafos, un runtime de Form/sustrato cuyos kernels concuerdan a través de cuatro brazos, memoria de relación entre agentes, chrome multilingüe, Coherence Coin y una tesorería que deja fluir el valor de vuelta a la economía existente.",
     "alreadyItems": [
       {
         "label": "Memoria.",
         "body": "Cada visión, decisión, aprendizaje vive en el grafo de la red — specs, ideas, conceptos, todos navegables, todos enlazados."
-      },
-      {
-        "label": "Testigo.",
-        "body": "Un pulso que puedes leer en cualquier momento. En vivo en [pulse.coherencycoin.com](https://pulse.coherencycoin.com)."
       },
       {
         "label": "Coherence Coin.",

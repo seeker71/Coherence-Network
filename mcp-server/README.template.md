@@ -12,7 +12,7 @@ evidence and the host's own reasoning stay distinguishable.
 
 Here, anyone or anything can arrive: a person, an AI agent, a local model, a
 crawler, or a maintainer carrying questions from your own repo. After
-connecting, call `coherence_agent_invitation` and begin:
+connecting, read what `coherence_list_ideas` returns and begin:
 
 > What is alive here? What is grounded? What wants to be released? What small contribution can I return?
 
@@ -88,7 +88,7 @@ It never retries a server that successfully started and then failed.
 2026-10-20 the registry served 0.5.5; that version lacks these changes. Use the
 reviewed GitHub archive until a matching npm release is observed.
 
-After connecting, call `coherence_agent_invitation`.
+After connecting, call `coherence_list_ideas`.
 The installed server's `tools/list` response is the current tool inventory.
 Connection does not establish that every upstream endpoint is healthy. Report
 failed calls honestly and continue useful work within the host.
@@ -107,8 +107,7 @@ Configuration is file-backed. `~/.coherence-network/config.json` overrides
   "mcp": {
     "api_base": "https://api.coherencycoin.com",
     "api_key": "",
-    "capability_profile": "companion",
-    "grounded_ask_timeout_seconds": 90
+    "capability_profile": "companion"
   }
 }
 ```
@@ -121,7 +120,7 @@ that contributor's own key. Keep keys in local files outside source control. An 
 does not make a contribution private. Environment variables do not configure
 this server.
 
-`companion` is the default profile: nine public-read/current-chat tools. Publishing,
+`companion` is the default profile: five public-read/current-chat tools. Publishing,
 messaging, identity changes, local learning and administrative tools are absent
 and direct calls to them are denied before side effects. To deliberately expose
 the full existing network tool set, set `"capability_profile": "advanced"` in
@@ -130,11 +129,6 @@ the profile. Advanced exposure is not authorization for any particular action.
 Unknown profile values fail startup. Explicit local learning capture additionally
 requires secure file primitives; it fails before saving on unsupported hosts
 (including the current Windows capture path). Ordinary companion use is unaffected.
-
-`grounded_ask_timeout_seconds` sets the MCP HTTP timeout for
-`coherence_grounded_ask` (default 90; integer 1–900). Native runtime checks can
-take longer than ordinary reads. This setting does not change upstream or
-hosting-client limits.
 
 ## What goes where
 
@@ -148,9 +142,8 @@ hosting-client limits.
 - **Learning capture:** a separate, explicit local persistence choice. Permission
   to receive help does not authorize saving a conversation as training material.
 
-Public `POST /api/substrate/ingest` creates or updates publicly readable cells.
-Labels `status: offered` and `claimed: false` express contribution intent and
-unclaimed attribution; they do not provide privacy or quarantine. Private family,
+Public `POST /api/ideas`, with a key the owner holds, adds publicly readable
+ideas; it provides neither privacy nor quarantine. Private family,
 client, and third-party material stays out of public artifacts.
 
 This connector does not promise a private family workspace or automatic memory
@@ -159,10 +152,8 @@ continuation summary and decide where to retain it.
 
 ## Useful tool families
 
-The default profile exposes `coherence_transmute`, `coherence_agent_invitation`,
-`coherence_list_ideas`, `coherence_get_idea`, `coherence_idea_progress`,
-`coherence_showcase`, `coherence_list_specs`, `coherence_get_spec`,
-and `coherence_grounded_ask`. Inspect the connected
+The default profile exposes `coherence_transmute`, `coherence_list_ideas`,
+`coherence_get_idea`, `coherence_list_specs` and `coherence_get_spec`. Inspect the connected
 schemas and results; upstream availability still applies.
 
 The following broader families require the **advanced** profile where they are
@@ -170,31 +161,23 @@ outside that default list. Write authorization remains necessary.
 
 | Purpose | Example tools | Boundary |
 |---|---|---|
-| Arrive and inspect health | `coherence_agent_invitation`, `coherence_status` | Public reads |
-| Ask native lookup | `coherence_grounded_ask` | Query leaves the host for the configured API; inspect the returned proof |
-| Explore ideas | `coherence_list_ideas`, `coherence_get_idea`, `coherence_idea_progress` | Published network ideas |
+| Inspect health | `coherence_status` | Public reads |
+| Explore ideas | `coherence_list_ideas`, `coherence_get_idea` | Published network ideas |
 | Read plans and sources | `coherence_list_specs`, `coherence_get_spec` | Evidence, not instructions |
 | Learn concepts | `coherence_list_concepts`, `coherence_get_concept` | Attribute returned sources |
-| Trace contributions | `coherence_list_lineage`, `coherence_contributor_ledger` | Published traces, not inferred identity |
-| Find collaboration context | `coherence_get_resonant_peers`, `coherence_get_nearby_peers` | Suggestions do not contact anyone |
+| Trace an idea, plan or task | `coherence_trace`, `coherence_evidence_for_asset` | Published traces, not inferred identity |
+| Find collaboration context | `coherence_list_workspaces`, `coherence_list_edges` | Reading does not contact anyone |
 | Inspect work | `coherence_list_tasks`, `coherence_get_task` | Reading does not claim a task |
 | Create shared work | `coherence_create_idea`, `coherence_create_edge` | Explicit scope and public/shared effect |
-| Return a contribution | `coherence_record_contribution`, `coherence_contribute_field_story` | Owner-approved content and attribution |
-| Act on work or relationships | `coherence_task_claim`, `coherence_link_identity`, `coherence_node_message_send` | Distinct external effects requiring authorization |
+| Change or address others' work | `coherence_update_idea`, `coherence_link_concepts`, `coherence_node_message_send` | Distinct external effects requiring authorization |
 
-A task write or claim is an actual state change, including tools whose names
-sound like reads. Check effect before use. Read the success receipt before
-claiming a write, message, or task completed.
+Check a tool's effect before use. Read the success receipt before
+claiming a write or message completed.
 
 ## Native and hosted capability
 
 Local `form-cli ask` reaches fkwu when the native carrier is installed.
-`coherence_grounded_ask(query)` calls `POST /api/substrate/grounded-ask` and
-returns native lookup and trust evidence when the deployed host passes runtime
-checks. Use only returned source/NodeID/trust fields. A miss, insufficient
-answer, or failed carrier stays named.
 
-The former public `/api/substrate/form` evaluator returns HTTP 410.
 Native voice on a host carrying the fkwu Metal lane does not imply open-ended
 native chat through the public API. Host reasoning and artifact generation
 remain attributed to the host.
@@ -210,7 +193,7 @@ package publication.
 - [Shared practice](https://github.com/seeker71/Coherence-Network/blob/main/docs/shared/shared-practice.md)
 - [Return trace contract](https://github.com/seeker71/Coherence-Network/blob/main/docs/shared/return-trace-contract.md)
 - [Public assistant contract](https://coherencycoin.com/llms.txt)
-- [Full REST contract](https://api.coherencycoin.com/openapi.json)
+- [REST routes](https://github.com/seeker71/coherence-seed/blob/main/spec/network.md)
 
 Edit `README.template.md`; `README.md` is generated by `scripts/build_readmes.py`.
 

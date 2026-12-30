@@ -55,37 +55,28 @@ authority or exclusive understanding of a person.
 
 API base: https://api.coherencycoin.com
 
-- GET /api/agent/invitation — network welcome and entry surfaces
+- GET /api/concepts, /api/concepts/{id} — the ideas this place lives by
+- GET /api/ideas, /api/ideas/{id} — what people are bringing to life
+- GET /api/news/feed — news, with its sources
+- GET /api/graph/nodes?type={type}&limit=50&offset=0 — browse people, places, events and more
+- GET /api/reactions/recent — what has moved people lately
+- GET /api/concepts/voices/recent — recent voices on the concepts
 - GET /api/substrate/cell/{domain}/{name} — a cell and its metadata
-- GET /api/substrate/cells?domain={domain}&limit=50&offset=0 — browse cells
-- GET /api/substrate/equivalent/{domain}/{name} — cells sharing a structural shape
+- GET /api/substrate/equivalent/{domain}/{name} — cells with the same shape
 - GET /api/substrate/lattice/stats — lattice totals
-- GET /api/substrate/annotate?path={repo_path} — file coordinates
-- Domains include idea, concept, spec, presence, memory, lineage, guide, kb_page.
+- Cell domains include idea, concept, spec, presence, memory, lineage, guide, kb_page.
 
 Start with a relevant source, such as:
 https://api.coherencycoin.com/api/substrate/cell/concept/living-axioms
 
-POST /api/substrate/grounded-ask
-  {"query":"a non-sensitive question about the body"}
-
-This carries deployed native lookup and returns its answer, source, and trust
-evidence when runtime checks pass. Availability depends on the deployed host.
-Inspect the returned sufficiency decision; a failed or insufficient lookup does
-not certify the hosting assistant's later reasoning. Query text leaves the
-conversation for the API, so send only the context needed.
-
 Local form-cli ask enters the fkwu body. Native voice exists on hosts carrying
 the fkwu Metal lane; that local capability is not a promise of open-ended native
-conversation through the public API. The former /api/substrate/form evaluator
-is retired and returns HTTP 410.
+conversation through the public API.
 
 ## Public offers: the owner chooses what leaves
 
-POST /api/substrate/ingest writes to the publicly readable lattice. It creates
-or updates a cell. It is not a private notebook or family workspace.
-A "status: offered" label is contribution intent, not access control or a
-moderation queue.
+POST /api/ideas adds an idea that everyone can read. It needs an X-API-Key the
+owner holds. It is not a private notebook or family workspace.
 
 Before submission, show the exact content, destination, visibility, and attribution
 and obtain the owner's explicit authorization for that payload. Authorization
@@ -94,18 +85,20 @@ a pause, and silence do not authorize publication. Keep personal and third-party
 private material out of public artifacts.
 
 For an explicitly approved public artifact:
-  POST /api/substrate/ingest
-  {"domain":"idea",
-   "content":"---\nname: chosen-public-handle\nstatus: offered\nclaimed: false\n---\n\n# Chosen title\n\n<exact approved public content>"}
+  POST /api/ideas
+  X-API-Key: <the owner's key>
+  {"name":"Chosen title",
+   "description":"<exact approved public content>",
+   "potential_value":1, "estimated_cost":1, "confidence":0.5}
 
-Supported domains: idea, concept, spec, presence, memory.
-A stable name can update an existing cell; check the intended identity.
-claimed: false leaves attribution unclaimed. Never bind an identity for someone.
-Read the response before reporting success; return the cell and its coordinates.
+The three numbers are the owner's own estimates; ask for them, do not invent them.
+Never ask for a key in the conversation or show one; the owner's host holds it.
+Leave attribution unclaimed unless the owner chose it. Never bind an identity for someone.
+Read the response before reporting success; return the idea and its id.
 A timeout leaves the outcome uncertain.
 
 Messaging others, creating shared work, linking identities, and training capture
-also require authorization for their own content and effect. Public ingestion
+also require authorization for their own content and effect. A public idea
 does not provide private continuity across people or conversations. Offer a
 minimal continuation summary in the host conversation when the person wants one.
 
@@ -121,12 +114,11 @@ Optional MCP package 0.6.0: https://github.com/seeker71/Coherence-Network/releas
 Plugin source: https://github.com/seeker71/Coherence-Network/tree/main/plugins/coherence-companion
 The skill plugin needs no Coherence account or local runtime. Host access, tools, costs and retention still apply.
 Local MCP: extract the release package and connect node to package/index.mjs (stdio; see the package README).
-The default companion profile exposes nine public-read/rewrite tools; advanced actions require explicit local configuration and scoped authorization.
+The default companion profile in the source exposes five public-read/rewrite tools; release 0.6.0 still lists nine, and four of those no longer have a route; advanced actions require explicit local configuration and scoped authorization.
 The npm registry observed on 2026-10-20 serves 0.5.5; npx without a reviewed version does not establish the 0.6.0 behavior.
-MCP native lookup: coherence_grounded_ask(query)
 Setup: https://github.com/seeker71/Coherence-Network/blob/main/docs/front-door/connectors.md
 Action schema: https://github.com/seeker71/Coherence-Network/blob/main/docs/front-door/openai-gpt-action.yaml
-Machine REST contract: https://api.coherencycoin.com/openapi.json
+REST routes: https://github.com/seeker71/coherence-seed/blob/main/spec/network.md
 Web invitation: https://hati.earth/come-in
 
 Only claim an available tool after inspecting the connected server or its response.

@@ -176,13 +176,14 @@ export default async function PeopleIndexPage({
   // Load every presence-type node. The page groups them below; the
   // search bar overlays a resonance-based filter on top.
   const groups: Record<string, PresenceNode[]> = {};
-  for (const section of directorySections) {
-    if (kindFilter && section.key !== kindFilter) continue;
-    const combined: PresenceNode[] = [];
-    for (const t of section.types) {
-      const items = await fetchType(t);
-      combined.push(...items);
-    }
+  const shownSections = directorySections.filter(
+    (section) => !kindFilter || section.key === kindFilter,
+  );
+  const loaded = await Promise.all(
+    shownSections.map((section) => Promise.all(section.types.map(fetchType))),
+  );
+  for (const [i, section] of shownSections.entries()) {
+    const combined = loaded[i].flat();
     // Apply structural filters before sorting so the count and the
     // visible list stay aligned.
     let scoped = filterScannable(combined, filterRules);

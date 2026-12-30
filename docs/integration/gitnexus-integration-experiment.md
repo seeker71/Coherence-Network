@@ -82,7 +82,7 @@ The body has two graph layers running in parallel during the trial. They serve d
 | "Which idea owns this work?" | `coherence_trace` | idea → spec → contributors |
 | "Which spec covers this file?" | `coherence_trace` (file → spec) | spec frontmatter `source:` match |
 | "Which contributor staked CC on this idea?" | `coherence_lineage` | CC stake graph |
-| "What's the next pending task in this idea?" | `coherence_task_seed` / `coherence_select_idea` | task queue |
+| "What's the next pending task in this idea?" | `coherence_list_tasks` | task queue |
 | "How is this concept used across ideas?" | `coherence_concept_*` | concept-resonance graph |
 
 **The discipline**: if the agent's question is "what code is connected to this code," GitNexus first. If the question is "what intent / contributor / value is connected to this code," our tools first. The two layers compose only at the agent's discretion — no pre-built joiners exist during the trial.

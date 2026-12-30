@@ -4,169 +4,34 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 162
+**Total files**: 27
 
 | File | Purpose |
 |---|---|
 | [conftest.py](conftest.py) | Pytest configuration and fixtures. |
 | [test_active_recipe_trace_index.py](test_active_recipe_trace_index.py) | Proof that active recipes hydrate from the witness trace stream. |
 | [test_active_recipe_tracing_form.py](test_active_recipe_tracing_form.py) | Proof that active recipe tracing lives in Form. |
-| [test_agent_control_plane.py](test_agent_control_plane.py) | _no top-of-file purpose_ |
-| [test_agent_integration_api.py](test_agent_integration_api.py) | Tests for the agent-orchestration-api spec |
-| [test_agent_invitation.py](test_agent_invitation.py) | Agent invitation tests for API, CLI, web, and MCP entry surfaces. |
-| [test_agent_question_sse.py](test_agent_question_sse.py) | _no top-of-file purpose_ |
-| [test_agent_relationship.py](test_agent_relationship.py) | Agent relationship runtime — registration, continuation, durable memory. |
-| [test_agent_store_loading.py](test_agent_store_loading.py) | The task store is loaded by one caller at a time and stays readable while it is. |
-| [test_agent_task_claims.py](test_agent_task_claims.py) | Task claim tracking and ROI auto-pick deduplication. |
-| [test_anonymous_meeting_traces.py](test_anonymous_meeting_traces.py) | Anonymous meeting trace tests. |
 | [test_api_dockerfile_contract.py](test_api_dockerfile_contract.py) | _no top-of-file purpose_ |
-| [test_asset_registration.py](test_asset_registration.py) | Tests for POST /api/assets/register. |
-| [test_asset_renderer.py](test_asset_renderer.py) | Tests for the asset-renderer-plugin spec pure-logic pieces. |
-| [test_assets.py](test_assets.py) | Tests for the assets-api spec (specs/assets-api.md). |
-| [test_assets_content.py](test_assets_content.py) | Tests for GET /api/assets/{id}/content + /verification — spec R4 and R10. |
-| [test_assets_register_auto_fires.py](test_assets_register_auto_fires.py) | Auto-fire wiring tests for POST /api/assets/register. |
-| [test_attribution_middleware.py](test_attribution_middleware.py) | Tests for the attribution middleware. |
 | [test_audit_vision_image_candidates.py](test_audit_vision_image_candidates.py) | _no top-of-file purpose_ |
-| [test_auth_keys_api.py](test_auth_keys_api.py) | Tests for the /api/auth/keys HTTP layer. |
-| [test_automation_usage_api.py](test_automation_usage_api.py) | _no top-of-file purpose_ |
-| [test_awareness_node_daemon.py](test_awareness_node_daemon.py) | _no top-of-file purpose_ |
-| [test_breath_service.py](test_breath_service.py) | Tests for Breath-Aware Lifecycle — gas/water/ice phase distribution. |
-| [test_canonical_words.py](test_canonical_words.py) | Tests for the canonical-word lexicon interner. |
-| [test_cc_scoring.py](test_cc_scoring.py) | Tests for the coherence-algorithm-spec (specs/coherence-algorithm-spec.md). |
 | [test_check_generated_vision_assets.py](test_check_generated_vision_assets.py) | _no top-of-file purpose_ |
 | [test_check_pr_followthrough.py](test_check_pr_followthrough.py) | _no top-of-file purpose_ |
-| [test_coherence_credit.py](test_coherence_credit.py) | Tests for the cc-economics-and-value-coherence spec |
 | [test_commit_evidence_validator.py](test_commit_evidence_validator.py) | _no top-of-file purpose_ |
-| [test_concept_story_crud.py](test_concept_story_crud.py) | Flow-centric tests for concept story CRUD. |
-| [test_concept_views.py](test_concept_views.py) | Flow-centric tests for multilingual concept views. |
-| [test_config_exposure.py](test_config_exposure.py) | No public answer carries a credential, and the server's config needs the admin key. |
-| [test_contribution_flow.py](test_contribution_flow.py) | Tests for Contribution as Flow — resonance-weighted contribution scoring. |
-| [test_contribution_ledger_filters.py](test_contribution_ledger_filters.py) | Filters of GET /api/contributions/ledger/{contributor_id}: auto_only and since. |
-| [test_contributions.py](test_contributions.py) | Tests for the contributions-api spec (specs/contributions-api.md). |
-| [test_contributor_key_store.py](test_contributor_key_store.py) | DB-backed contributor API key store. |
-| [test_contributor_registration.py](test_contributor_registration.py) | Anyone gets a key for a free name; only its holder changes what is linked to it. |
-| [test_cross_instance_identity.py](test_cross_instance_identity.py) | Cross-instance identity — recognition by shared pubkey, not central registry. |
-| [test_db_contention_probe.py](test_db_contention_probe.py) | Stone: the DB write-lane contention leading-indicator (2026-07-02). |
-| [test_deployment_observer_oidc.py](test_deployment_observer_oidc.py) | _no top-of-file purpose_ |
-| [test_developer_quick_start.py](test_developer_quick_start.py) | Acceptance tests for spec: developer-quick-start (idea: developer-experience). |
-| [test_edge_cases_regression.py](test_edge_cases_regression.py) | Edge-case and regression tests that catch tricky bugs flow tests miss. |
-| [test_entity_view_attribution.py](test_entity_view_attribution.py) | Entity-view attribution: writing a view is a contribution, looking at one is not. |
-| [test_evidence_flow.py](test_evidence_flow.py) | Flow tests for /api/evidence — story-protocol-integration R9. |
-| [test_external_presence.py](test_external_presence.py) | Acceptance tests for spec: external-presence-bots-and-news (idea: external-presence). |
-| [test_failure_taxonomy_service.py](test_failure_taxonomy_service.py) | _no top-of-file purpose_ |
-| [test_federation_capabilities.py](test_federation_capabilities.py) | Acceptance tests for self-sovereign capability manifests. |
-| [test_federation_carrier_selection.py](test_federation_carrier_selection.py) | Selection and recovery witnesses for Form federation admission. |
-| [test_federation_layer.py](test_federation_layer.py) | Acceptance tests for spec: federation-network-layer (idea: federation-and-nodes). |
-| [test_federation_message_readback.py](test_federation_message_readback.py) | _no top-of-file purpose_ |
-| [test_federation_peer_poll.py](test_federation_peer_poll.py) | Acceptance tests for federation_peer_poll_service — the heartbeat. |
-| [test_federation_substance.py](test_federation_substance.py) | Federation substance payload — round-trip test. |
-| [test_federation_substrate_exchange.py](test_federation_substrate_exchange.py) | Acceptance tests for the federated substrate canonical exchange. |
-| [test_federation_value_flow.py](test_federation_value_flow.py) | Acceptance tests for the federated value flow. |
-| [test_federation_value_flow_e2e.py](test_federation_value_flow_e2e.py) | End-to-end federated value flow across two sovereign instances. |
-| [test_field_story_agent_surface.py](test_field_story_agent_surface.py) | _no top-of-file purpose_ |
-| [test_field_story_runtime_docs.py](test_field_story_runtime_docs.py) | _no top-of-file purpose_ |
-| [test_field_story_trace_index.py](test_field_story_trace_index.py) | _no top-of-file purpose_ |
-| [test_flow_activity.py](test_flow_activity.py) | Flow-centric tests for workspace activity feeds. |
-| [test_flow_agent_lifecycle.py](test_flow_agent_lifecycle.py) | Flow-centric tests for agent task lifecycle. |
-| [test_flow_cli.py](test_flow_cli.py) | Flow-centric CLI tests: command registration, API coverage, API contract, and smoke tests. |
-| [test_flow_core_api.py](test_flow_core_api.py) | Flow-centric integration tests for core API endpoints. |
-| [test_flow_enforcement.py](test_flow_enforcement.py) | Enforcement gate tests — file scope, task card validation, |
-| [test_flow_multilingual.py](test_flow_multilingual.py) | Flow-centric tests for the multilingual platform. |
-| [test_flow_personal_feed.py](test_flow_personal_feed.py) | Flow tests for the personal feed — your corner of the organism. |
-| [test_flow_pipeline.py](test_flow_pipeline.py) | Flow-centric integration tests for pipeline phase advancement. |
-| [test_flow_presence.py](test_flow_presence.py) | Flow tests for presence — felt-witness of others meeting the same thing. |
-| [test_flow_projects.py](test_flow_projects.py) | Flow-centric tests for Workspace Projects (Phase 4: Project Grouping). |
-| [test_flow_proposals.py](test_flow_proposals.py) | Flow tests for proposals — light governance via the meeting gesture. |
-| [test_flow_reactions.py](test_flow_reactions.py) | Flow tests for reactions — emoji + comment across any entity. |
-| [test_flow_vitality.py](test_flow_vitality.py) | Flow-centric tests for the Workspace Vitality + related sensing |
-| [test_flow_workspaces.py](test_flow_workspaces.py) | Flow-centric tests for the Workspace tenant primitive. |
+| [test_config_exposure.py](test_config_exposure.py) | No answer built from the config file or a database URL carries a credential. |
+| [test_edge_cases_regression.py](test_edge_cases_regression.py) | Edge cases of the service's middleware and of the repository's release and PR gates. |
 | [test_form_cli_mcp_tools.py](test_form_cli_mcp_tools.py) | Consent and native delegation at the existing local MCP carrier boundary. |
 | [test_form_kernel_bridge_structure_access.py](test_form_kernel_bridge_structure_access.py) | Tests for the structure-access capability in the Form kernel bridge. |
-| [test_frequency_profile_contributor_alias.py](test_frequency_profile_contributor_alias.py) | Contributor profile aliases resolve through the generic graph profile path. |
 | [test_generate_visuals_manifest.py](test_generate_visuals_manifest.py) | _no top-of-file purpose_ |
-| [test_governance_change_flow.py](test_governance_change_flow.py) | Contributor onboarding + governed change flow (spec: |
-| [test_governance_health.py](test_governance_health.py) | Tests for compute_governance_health (spec: portfolio-governance-effectiveness). |
 | [test_graph_layer.py](test_graph_layer.py) | Coverage for the universal node + edge data layer. |
 | [test_graph_model_boundaries.py](test_graph_model_boundaries.py) | _no top-of-file purpose_ |
 | [test_grocery_ledger.py](test_grocery_ledger.py) | Flow test for the grocery ledger (api/app/routers/grocery.py). |
-| [test_hati_mesh.py](test_hati_mesh.py) | _no top-of-file purpose_ |
 | [test_homepage_contrast.py](test_homepage_contrast.py) | WCAG AA contrast tests for homepage CSS palette (ux-homepage-readability). |
 | [test_household_service_board.py](test_household_service_board.py) | Flow test for the household resident-service board (api/app/routers/household.py). |
-| [test_idea_empty_description.py](test_idea_empty_description.py) | Idea read model tolerates empty description (real data: ~15% of ideas have none). |
-| [test_idea_lifecycle_closure.py](test_idea_lifecycle_closure.py) | Tests for idea lifecycle closure (spec: idea-lifecycle-closure). |
-| [test_idea_scoring.py](test_idea_scoring.py) | Tests for idea_scoring (spec: ideas-prioritization). |
-| [test_idea_standing_questions.py](test_idea_standing_questions.py) | Tests for idea_standing_questions (spec: standing-questions-roi-and-next-task-generation). |
-| [test_ideas_snapshot.py](test_ideas_snapshot.py) | Readers share one snapshot of the ideas; writers change copies and store only what they changed. |
-| [test_identity_proofs.py](test_identity_proofs.py) | An identity counts as verified only after a proof its holder alone can give. |
-| [test_import_lineage_edges.py](test_import_lineage_edges.py) | Lineage importer replays explicit graph edges from manifests. |
-| [test_ingest_lock_retry.py](test_ingest_lock_retry.py) | Stone: retry the ingest on a lock-timeout cancellation (2026-07-02). |
-| [test_inspired_by.py](test_inspired_by.py) | Flow-centric tests for the inspired-by resolver and /api/inspired-by. |
-| [test_interest_registration.py](test_interest_registration.py) | Flow-centric tests for interest registration — privacy-first community gathering. |
-| [test_intern_count_stone.py](test_intern_count_stone.py) | Stones for the substrate write-lane wedge (2026-07-02). |
-| [test_ip_registration.py](test_ip_registration.py) | Flow tests for ip_registration_service — story-protocol-integration R1, R7. |
-| [test_kernel_inline_latency.py](test_kernel_inline_latency.py) | Production execution authority checks for c-bootstrapped fkwu. |
-| [test_knowledge_resonance.py](test_knowledge_resonance.py) | Acceptance tests for spec: knowledge-resonance-engine (idea: knowledge-and-resonance). |
-| [test_lens_translation_boundaries.py](test_lens_translation_boundaries.py) | _no top-of-file purpose_ |
-| [test_libretranslate_backend.py](test_libretranslate_backend.py) | LibreTranslate backend — verifies translation + glossary post-substitution. |
-| [test_live_marks.py](test_live_marks.py) | Live marks, the stream that tells them, and the light rows and counts a task page reads. |
-| [test_mcp_remote_no_oauth.py](test_mcp_remote_no_oauth.py) | _no top-of-file purpose_ |
-| [test_mcp_substrate_tools.py](test_mcp_substrate_tools.py) | MCP compatibility exposure after Form execution moved to the native carrier. |
-| [test_modality_blueprints.py](test_modality_blueprints.py) | Tests for the cross-modal canonical-shape interner. |
-| [test_models_learning_dashboard.py](test_models_learning_dashboard.py) | _no top-of-file purpose_ |
 | [test_morning_coherence_brief.py](test_morning_coherence_brief.py) | _no top-of-file purpose_ |
-| [test_observation_liveness.py](test_observation_liveness.py) | Concurrent liveness while the compatibility carrier observes a request. |
-| [test_on_demand_attunement.py](test_on_demand_attunement.py) | Flow test for on-demand attunement. |
-| [test_peer_resonance_service.py](test_peer_resonance_service.py) | _no top-of-file purpose_ |
-| [test_permanent_storage.py](test_permanent_storage.py) | Flow tests for permanent_storage_service — story-protocol-integration R3, R10. |
 | [test_persistence_contract_config.py](test_persistence_contract_config.py) | _no top-of-file purpose_ |
-| [test_pipeline_live.py](test_pipeline_live.py) | What the pipeline page says is so: who is there, what ran, and when something last did. |
-| [test_pipeline_pulse.py](test_pipeline_pulse.py) | What the dashboard says is so: where work stands, what finished lately, and what holds it up. |
-| [test_pipeline_router.py](test_pipeline_router.py) | Tests for the coherence-network-agent-pipeline spec |
-| [test_portfolio_governance.py](test_portfolio_governance.py) | Acceptance tests for spec: portfolio-governance-health (idea: portfolio-governance). |
-| [test_presence_invitation.py](test_presence_invitation.py) | Acceptance tests for the graph-backed Presence invitation surface. |
-| [test_pytest_suite_budget.py](test_pytest_suite_budget.py) | _no top-of-file purpose_ |
-| [test_read_tracking.py](test_read_tracking.py) | Flow tests for read_tracking_service — story-protocol-integration R5 + R6. |
-| [test_read_tracking_lineage_backend.py](test_read_tracking_lineage_backend.py) | Lineage-backend tests for read_tracking_service — story-protocol-integration R5. |
-| [test_read_tracking_settlement_bridge.py](test_read_tracking_settlement_bridge.py) | Tests for the read → render-event bridge. |
 | [test_release_gate_service.py](test_release_gate_service.py) | Tests for the pure-helper layer of release_gate_service (spec: release-gates). |
-| [test_render_events_router.py](test_render_events_router.py) | Tests for POST /api/render-events — the economic loop closure. |
-| [test_renderers_router.py](test_renderers_router.py) | Route-level tests for /api/renderers/* endpoints. |
-| [test_request_logging.py](test_request_logging.py) | Tests for the api-request-logging-middleware spec |
-| [test_request_outcomes_middleware.py](test_request_outcomes_middleware.py) | Tests for the per-minute request outcomes counter. |
-| [test_runtime_api.py](test_runtime_api.py) | Tests for the canonical-route-registry-and-runtime-mapping spec |
-| [test_runtime_event_store_precedence.py](test_runtime_event_store_precedence.py) | Regression tests for runtime telemetry DB precedence. |
-| [test_runtime_mode_and_events.py](test_runtime_mode_and_events.py) | _no top-of-file purpose_ |
 | [test_session_greeting.py](test_session_greeting.py) | Session greeting — detect agent + human, greet with memory, across all agents. |
-| [test_settlement_flow.py](test_settlement_flow.py) | Tests for the settlement service — story-protocol-integration R8. |
-| [test_shared_read.py](test_shared_read.py) | However many ask at once, two readings serve them, and each answer was begun after its question. |
-| [test_source_artifact_sensing_graph.py](test_source_artifact_sensing_graph.py) | Source artifact -> sensing -> concept graph integration tests. |
 | [test_spec_quality_advisory.py](test_spec_quality_advisory.py) | _no top-of-file purpose_ |
-| [test_story_protocol.py](test_story_protocol.py) | Pure-logic tests for the story-protocol-integration spec. |
-| [test_story_protocol_e2e.py](test_story_protocol_e2e.py) | End-to-end integration flow for the story-protocol-integration arc. |
-| [test_substrate.py](test_substrate.py) | Flow-centric tests for the coherence-substrate. |
-| [test_substrate_artifact_domain.py](test_substrate_artifact_domain.py) | Tests for the ARTIFACT domain — git-tracked files as substrate cells. |
-| [test_substrate_discovery.py](test_substrate_discovery.py) | Tests for the substrate-using commands — discover, shape-check, ingest-paths. |
-| [test_substrate_edge_categories.py](test_substrate_edge_categories.py) | Edge-category sensing over source substrate files. |
-| [test_substrate_kernel_image_proposals.py](test_substrate_kernel_image_proposals.py) | Public kernel-image proposal preview contract. |
-| [test_substrate_numeric_schema.py](test_substrate_numeric_schema.py) | Numeric schema sentinels for the coherence-substrate vocabulary. |
-| [test_substrate_read_hook.py](test_substrate_read_hook.py) | Tests for the Claude Code PreToolUse hook that surfaces substrate |
-| [test_substrate_resonance.py](test_substrate_resonance.py) | Flow-centric tests for the dimensional vocabulary and resonance edges. |
-| [test_substrate_spec_idea_structured.py](test_substrate_spec_idea_structured.py) | Spec + Idea domains — structural composition discipline. |
-| [test_substrate_surprise_adjacency.py](test_substrate_surprise_adjacency.py) | Tests for the substrate-surprise adjacency refinement. |
-| [test_super_idea_rollup.py](test_super_idea_rollup.py) | Tests for super-idea rollup criteria (spec: super-idea-rollup-criteria). |
-| [test_sync_kb_to_db.py](test_sync_kb_to_db.py) | _no top-of-file purpose_ |
-| [test_task_dedup_service.py](test_task_dedup_service.py) | Tests for the task dedup service — prevents duplicate tasks per idea+phase. |
-| [test_tool_embodiment_rows.py](test_tool_embodiment_rows.py) | Real tool telemetry groups into the rows the Form embodiment gate consumes. |
 | [test_trace_symbol_spaces_form.py](test_trace_symbol_spaces_form.py) | Proof that trace symbol spaces stay grounded in raw field traces. |
-| [test_translations_router.py](test_translations_router.py) | Tests for POST /api/translations and GET /api/translations/{entity_type}/{entity_id}. |
-| [test_ttl_cache_ownership.py](test_ttl_cache_ownership.py) | Expensive reads publish fresh results and share an owned computation. |
-| [test_utils_breath_balance.py](test_utils_breath_balance.py) | Tests for /api/utils/breath_balance — the first kernel-served route to use a transcendental native (ln). |
-| [test_utils_coherence_weight.py](test_utils_coherence_weight.py) | Tests for /api/utils/coherence_weight — the first transmuted endpoint. |
-| [test_utils_nodeid_distance.py](test_utils_nodeid_distance.py) | Tests for /api/utils/nodeid_distance — transmuted under the habit pattern. |
-| [test_value_lineage.py](test_value_lineage.py) | Tests for the value lineage and payout attribution API. |
-| [test_verification.py](test_verification.py) | Flow-centric tests for the public verification framework. |
 | [test_view_recipe_library_choice.py](test_view_recipe_library_choice.py) | _no top-of-file purpose_ |
-| [test_views_tracking.py](test_views_tracking.py) | Flow-centric tests for view tracking, and wallet integration. |
-| [test_vision_content.py](test_vision_content.py) | _no top-of-file purpose_ |
 | [test_wellness_chain_duplicates.py](test_wellness_chain_duplicates.py) | Regression test: the chain organ tolerates duplicate ``test:`` keys. |
 | [test_worktree_continuity_guard.py](test_worktree_continuity_guard.py) | _no top-of-file purpose_ |

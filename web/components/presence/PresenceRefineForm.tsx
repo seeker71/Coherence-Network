@@ -16,13 +16,15 @@
  *   POST   /api/edges
  *   DELETE /api/edges/{edge_id}
  *
- * The whole network is wiki-shape: anyone signed in may edit, and edits
- * land immediately, visible to everyone. Without a key the API answers
- * 401 and the form asks the visitor to sign in.
+ * The contributor a presence belongs to, and whoever added it, may change it;
+ * an edge from a contributor needs that contributor. Edits land immediately,
+ * visible to everyone. The form shows only to somebody signed in, and says in
+ * words when the API answers that this one is not theirs to change.
  */
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useSignedInName } from "@/components/identity/SignIn";
 import { getApiBase } from "@/lib/api";
 import { readIdentity } from "@/lib/identity";
 import {
@@ -108,12 +110,25 @@ const ALL_EDGE_TYPES: { type: string; family: EdgeFamilySlug }[] = Object.entrie
   .sort((a, b) => a.type.localeCompare(b.type));
 
 export function PresenceRefineForm({ node }: { node: GraphNode }) {
+  const signedInAs = useSignedInName();
   return (
     <div className="space-y-10">
-      <IdentitySection node={node} />
-      <ContentSection node={node} />
-      <PresencesSection node={node} />
-      <InfluencesSection node={node} />
+      {signedInAs ? (
+        <>
+          <IdentitySection node={node} />
+          <ContentSection node={node} />
+          <PresencesSection node={node} />
+          <InfluencesSection node={node} />
+        </>
+      ) : (
+        <p className="text-sm text-muted-foreground leading-relaxed">
+          Whoever this presence belongs to, or whoever added it, can change it here.{" "}
+          <Link href="/welcome" className="underline">
+            Sign in
+          </Link>{" "}
+          first, then come back to this page.
+        </p>
+      )}
       <footer className="pt-6 border-t border-border/30">
         <Link
           href={`/people/${encodeURIComponent(node.slug || node.id)}`}
@@ -765,11 +780,12 @@ function AddEdgeForm({
 
 // ── shared bits ─────────────────────────────────────────────────────
 
-type SaveStatus = "idle" | "saving" | "saved" | "sign-in" | "error";
+type SaveStatus = "idle" | "saving" | "saved" | "sign-in" | "not-yours" | "error";
 
-function statusAfter(res: Response): SaveStatus {
+export function statusAfter(res: Response): SaveStatus {
   if (res.ok) return "saved";
-  return res.status === 401 ? "sign-in" : "error";
+  if (res.status === 401) return "sign-in";
+  return res.status === 403 ? "not-yours" : "error";
 }
 
 function SaveNote({ status }: { status: SaveStatus }) {
@@ -777,10 +793,18 @@ function SaveNote({ status }: { status: SaveStatus }) {
     return (
       <span role="alert" className="text-xs text-amber-700 dark:text-amber-300">
         Please{" "}
-        <Link href="/join" target="_blank" className="underline">
+        <Link href="/welcome" target="_blank" className="underline">
           sign in
         </Link>{" "}
         first, then try again here. What you wrote stays on this page.
+      </span>
+    );
+  }
+  if (status === "not-yours") {
+    return (
+      <span role="alert" className="text-xs text-amber-700 dark:text-amber-300">
+        Only the contributor this belongs to, or whoever added it, can change it. What you wrote
+        stays on this page.
       </span>
     );
   }

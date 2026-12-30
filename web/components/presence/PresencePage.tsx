@@ -25,6 +25,7 @@ import { brandFor, type BrandTone } from "./brand";
 import { UpcomingGatherings } from "./UpcomingGatherings";
 import { KindredPresences } from "./KindredPresences";
 import { BodyOfEvidence } from "./BodyOfEvidence";
+import { useSignedInName } from "@/components/identity/SignIn";
 import { RefineDoorway } from "./RefineDoorway";
 import { LocationChip } from "./LocationChip";
 import { CoLocated } from "./CoLocated";
@@ -684,6 +685,7 @@ function HeldOpen({
   accent: BrandTone;
   t: Translator;
 }) {
+  const signedInAs = useSignedInName();
   if (identity.claimed !== false) return null;
   return (
     <section>
@@ -694,13 +696,15 @@ function HeldOpen({
         <p className="text-sm text-white/80 leading-relaxed">
           {t("presence.heldOpenBody", { name: identity.name })}
         </p>
-        <Link
-          href={`/people/${encodeURIComponent(identity.id)}/edit`}
-          className="mt-3 inline-flex items-center gap-1 text-sm font-medium"
-          style={{ color: accent.bg }}
-        >
-          {t("presence.thisIsMe")} →
-        </Link>
+        {signedInAs && (
+          <Link
+            href={`/people/${encodeURIComponent(identity.id)}/edit`}
+            className="mt-3 inline-flex items-center gap-1 text-sm font-medium"
+            style={{ color: accent.bg }}
+          >
+            {t("presence.thisIsMe")} →
+          </Link>
+        )}
       </div>
     </section>
   );

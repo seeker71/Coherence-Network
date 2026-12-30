@@ -413,23 +413,21 @@ def test_generic_graph_access_cannot_read_or_change_the_household(client):
     guest = household._create_member(
         "Boundary guest", "guest", phone=None, write_access=False, status="active",
     )
-    guest_path = f"/api/graph/nodes/{guest['id']}"
+    graph = household.graph_service
 
-    listed = client.get("/api/graph/nodes?type=household_member&limit=500")
-    raised = client.patch(guest_path, json={"properties": {"write_access": True}})
-    deleted = client.delete(guest_path)
-    joined = client.post("/api/graph/nodes", json={
-        "id": "member-made-by-a-stranger",
-        "type": "household_member",
-        "name": "Stranger",
-        "properties": {"token": "chosen-by-a-stranger", "write_access": True},
-    })
-    answers = [listed, raised, deleted, joined, client.get(guest_path)]
+    listed = graph.list_nodes(type="household_member", limit=500)
+    assert listed["items"] == []
+    assert graph.get_node(guest["id"]) is None
+    assert graph.update_node(guest["id"], properties={"write_access": True}) is None
+    assert graph.delete_node(guest["id"]) is False
+    with pytest.raises(ValueError, match="dedicated private service"):
+        graph.create_node(
+            id="member-made-by-a-stranger",
+            type="household_member",
+            name="Stranger",
+            properties={"token": "chosen-by-a-stranger", "write_access": True},
+        )
 
-    assert raised.status_code == 403
-    assert deleted.status_code == 403
-    assert joined.status_code == 422
-    assert not any(member["token"] in answer.text for member in (resident, guest) for answer in answers)
     stored = household.graph_service.get_node_unfiltered(guest["id"])
     assert stored is not None and stored["write_access"] is False
     assert household.graph_service.get_node_unfiltered("member-made-by-a-stranger") is None

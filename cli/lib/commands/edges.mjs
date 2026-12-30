@@ -8,7 +8,7 @@
  *   coh edge types
  */
 
-import { get, post, del } from "../api.mjs";
+import { errorText, get, post, request } from "../api.mjs";
 
 // Family colour codes (ANSI 256-colour approximations)
 const FAMILY_COLORS = {
@@ -151,6 +151,8 @@ export async function createEdge(args) {
     throw err;
   }
 
+  if (!result) process.exit(1); // post() has said why
+
   if (!result.canonical) {
     console.warn(`\x1b[33mWarning: '${type}' is not a canonical edge type.\x1b[0m`);
   }
@@ -166,16 +168,13 @@ export async function deleteEdge(args) {
     process.exit(1);
   }
 
-  let result;
-  try {
-    result = await del(`/api/edges/${encodeURIComponent(edgeId)}`);
-  } catch (err) {
-    if (err.status === 404) {
-      console.error(`Edge not found: ${edgeId}`);
-      process.exit(1);
-    }
-    throw err;
+  const answer = await request("DELETE", `/api/edges/${encodeURIComponent(edgeId)}`);
+  if (!answer.ok) {
+    const refused = answer.status === 401 || answer.status === 403;
+    const why = refused ? "only its maker or its contributor can delete it, with their API key" : errorText(answer.json);
+    console.error(`Edge not deleted: ${edgeId} — ${why}`);
+    process.exit(1);
   }
 
-  console.log(`Deleted edge: ${result.deleted}`);
+  console.log(`Deleted edge: ${edgeId}`);
 }

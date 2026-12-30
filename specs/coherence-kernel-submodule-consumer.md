@@ -8,8 +8,7 @@ source:
     symbols: [tracked-files(), stw-files()]
   - file: form/form/form-stdlib/bml/native-socket-dispatch.bml
     symbols: [nsd-open(), nsd-serve()]
-  - file: pulse/http.bml
-    symbols: [cell_call(), nsd-open()]
+  - file: api/app/form_recipes/endpoint_grocery_reconcile_selection.bml
 requirements:
   - "Coherence Network consumes coherence-kernel as an exact gitlink at the existing form/ path."
   - "Authored fkwu changes land on kernel main; this consumer tracks that same source authority while pinning an immutable commit."
@@ -23,8 +22,8 @@ done_when:
   - "The immutable release build and affected public observation retain their exact source identity."
   - 'file_exists(".gitmodules")'
   - 'file_exists("form/runtime/fkwu-uni.c")'
-  - 'file_exists("pulse/http.bml")'
-test: "cd form && ./fkwu --check ../pulse/http.bml"
+  - 'file_exists("api/app/form_recipes/endpoint_grocery_reconcile_selection.bml")'
+test: "cd form && ./fkwu --check ../api/app/form_recipes/endpoint_grocery_reconcile_selection.bml"
 constraints:
   - "Preserve the admitted fkwu source/JIT layout and application recipe paths at the existing form/ gitlink."
   - "Do not use a compatibility symlink; Windows checkouts must receive a real directory tree."
@@ -102,7 +101,7 @@ gitlink, native source closure and affected application boundary above.
 
 Reuse current initialization, admission and release receipts. A changed pin,
 caller or observed failure gives the relevant boundary work. For an admission
-finding, the smallest source read is `cd form && ./fkwu --check ../pulse/http.bml`;
+finding, the smallest source read is `cd form && ./fkwu --check ../api/app/form_recipes/endpoint_grocery_reconcile_selection.bml`;
 do not repeat it when the matching immutable build has already admitted those
 bytes. No routine kernel or sibling suite is part of a consumer bump. Runtime
 changes, when genuinely needed, get their focused native observation at source.
@@ -119,7 +118,7 @@ neither is an exact-pin pass. Admission is a separate application observation.
 ```sh
 git ls-files --stage form
 git -C form rev-parse HEAD
-cd form && ./fkwu --check ../pulse/http.bml
+cd form && ./fkwu --check ../api/app/form_recipes/endpoint_grocery_reconcile_selection.bml
 ```
 
 ## Out of Scope

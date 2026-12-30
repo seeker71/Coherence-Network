@@ -423,12 +423,8 @@
     "stepInCount1": "step in · 1 held open",
     "stepInCountN": "step in · {n} held open",
     "signInEyebrow": "Returning on a new device?",
-    "signInLede": "Your presence lives on the field, not this browser. Type the email you registered with and your full corner opens on this device too.",
-    "signInPlaceholder": "you@example.com",
-    "signInCta": "Open on this device",
-    "signInWorking": "Opening…",
-    "signInNotFound": "That email hasn't registered yet. Step into The Living Collective to join.",
-    "signInError": "The field is quiet right now. Try again in a moment."
+    "signInLede": "Your presence lives on the field, not this browser. Sign in with the name and the key you kept, and your corner opens on this device too.",
+    "signInCta": "Sign in"
   },
   "invite": {
     "eyebrow": "Bring someone in",
@@ -614,6 +610,7 @@
     "signed_in": "This browser is signed in as {signedInAs}. To go on as {name}, it lets go of that key.",
     "bad_request": "That did not work. Reload the page and try again.",
     "api_unavailable": "The network could not be reached. Try again in a moment.",
+    "proof_needed": "This name opens only with its key. Sign in with the key you kept, then try again.",
     "keyLabel": "Your API key for {name}",
     "useKey": "Use this key",
     "switchTo": "Switch to {name}",
@@ -1177,15 +1174,11 @@
     ],
     "alreadyEyebrow": "What's already here",
     "alreadyH2": "A body already breathing",
-    "alreadyLead": "Coherence Network is already running as a body — young and small, with fkwu executing its Form substrate natively: web, API, graph database, agent relationship memory, multilingual chrome, a witness that measures the body's pulse continuously, Coherence Coin, and a treasury that lets value flow back to the existing economy.",
+    "alreadyLead": "Coherence Network is already running as a body — young and small, with fkwu executing its Form substrate natively: web, API, graph database, agent relationship memory, multilingual chrome, Coherence Coin, and a treasury that lets value flow back to the existing economy.",
     "alreadyItems": [
       {
         "label": "Memory.",
         "body": "Every vision, decision, learning lives in the network's graph — specs, ideas, concepts, all walkable, all linked."
-      },
-      {
-        "label": "Witness.",
-        "body": "A pulse you can read at any moment. Live at [pulse.coherencycoin.com](https://pulse.coherencycoin.com)."
       },
       {
         "label": "Coherence Coin.",

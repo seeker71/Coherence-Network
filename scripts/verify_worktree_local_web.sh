@@ -21,7 +21,6 @@ START_SERVERS=0
 AUTO_HEAL=0
 SHOW_PORTS=0
 DB_URL="${DB_URL:-${DATABASE_URL:-sqlite+pysqlite:///${ROOT_DIR}/.cache/local-instance/coherence_local.db}}"
-ADMIN_KEY=""
 
 THREAD_RUNTIME_HELPER="${ROOT_DIR}/scripts/thread_runtime_ports.sh"
 if [[ -f "${THREAD_RUNTIME_HELPER}" ]]; then
@@ -170,59 +169,11 @@ http_ok() {
 }
 
 api_ready() {
-  http_ok "${API_BASE}/api/health"
+  http_ok "${API_BASE}/api/ping"
 }
 
 web_ready() {
   http_ok "${WEB_BASE}/"
-}
-
-resolve_admin_key() {
-  python3 - "${ROOT_DIR}" <<'PY'
-import json
-import sys
-from pathlib import Path
-
-root = Path(sys.argv[1])
-merged = {}
-for path in (root / "api" / "config" / "api.json", Path.home() / ".coherence-network" / "config.json"):
-    if not path.exists():
-        continue
-    try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        continue
-    if isinstance(payload, dict):
-        merged.update(payload)
-auth = merged.get("auth") or {}
-if isinstance(auth, dict) and str(auth.get("admin_key") or "").strip():
-    print(str(auth["admin_key"]).strip())
-else:
-    print("dev-admin")
-PY
-}
-
-seed_local_verification_concepts() {
-  local concept_id="lc-pulse"
-  if http_ok "${API_BASE}/api/concepts/${concept_id}"; then
-    return 0
-  fi
-
-  if [[ ! -f "${ROOT_DIR}/docs/vision-kb/concepts/${concept_id}.md" ]]; then
-    echo "FAIL: local verification concept source missing: docs/vision-kb/concepts/${concept_id}.md"
-    return 1
-  fi
-
-  echo "Seeding local verification concept: ${concept_id}"
-  if ! python3 "${ROOT_DIR}/scripts/sync_kb_to_db.py" "${concept_id}" --api-url "${API_BASE}" --api-key "${ADMIN_KEY}" >/dev/null; then
-    echo "FAIL: could not seed local verification concept: ${concept_id}"
-    return 1
-  fi
-
-  if ! http_ok "${API_BASE}/api/concepts/${concept_id}"; then
-    echo "FAIL: seeded local verification concept is still unavailable: ${concept_id}"
-    return 1
-  fi
 }
 
 prepare_runtime_home() {
@@ -307,40 +258,6 @@ check_url() {
   echo "PASS"
 }
 
-check_web_api_route_provenance() {
-  check_url "Web API proxy health provenance seed" "${WEB_BASE}/api/health" "\"status\""
-  sleep 1
-  python3 - "${API_BASE}" <<'PY'
-import json
-import sys
-import urllib.parse
-import urllib.request
-
-base = sys.argv[1].rstrip("/")
-query = urllib.parse.urlencode({"seconds": 3600, "limit": 50, "source": "web_api"})
-url = f"{base}/api/runtime/endpoints/summary?{query}"
-with urllib.request.urlopen(url, timeout=10) as response:
-    payload = json.load(response)
-
-if payload.get("source") != "web_api":
-    raise SystemExit(f"runtime summary source filter not active: {payload.get('source')!r}")
-
-endpoints = payload.get("endpoints", [])
-health_rows = [
-    row for row in endpoints
-    if isinstance(row, dict) and row.get("endpoint") == "/api/health"
-]
-if not health_rows:
-    raise SystemExit("web_api runtime summary missing /api/health after web proxy request")
-
-by_source = health_rows[0].get("by_source", {})
-if not isinstance(by_source, dict) or int(by_source.get("web_api") or 0) < 1:
-    raise SystemExit(f"/api/health row missing by_source.web_api count: {by_source!r}")
-
-print("PASS: web_api runtime summary includes /api/health")
-PY
-}
-
 check_static_url() {
   local name="$1"
   local url="$2"
@@ -419,8 +336,6 @@ start_api_if_needed() {
   (
     cd "${API_DIR}"
     HOME="${RUNTIME_HOME}" \
-    AGENT_TASKS_PERSIST=0 \
-    RUNTIME_TELEMETRY_ENABLED=0 \
     API_URL="${API_URL}" \
     DATABASE_URL="${DATABASE_URL}" \
     DB_URL="${DB_URL}" \
@@ -430,7 +345,7 @@ start_api_if_needed() {
   API_STARTED=1
   trap cleanup EXIT
 
-  wait_for_url "API health" "${API_BASE}/api/health" 90
+  wait_for_url "API health" "${API_BASE}/api/ping" 90
   echo "API ready."
 }
 
@@ -510,34 +425,17 @@ cleanup() {
 trap cleanup EXIT
 
 run_validations() {
-  check_url "API health" "${API_BASE}/api/health"
-  check_url "API ideas" "${API_BASE}/api/ideas"
-  check_url "API tasks" "${API_BASE}/api/agent/tasks"
-  check_url "API system lineage" "${API_BASE}/api/inventory/system-lineage"
-  check_url "API endpoint runtime summary" "${API_BASE}/api/runtime/endpoints/summary"
-  python3 "${ROOT_DIR}/scripts/validate_local_api_matrix.py" --api-base "${API_BASE}"
-  (
-    cd "${WEB_DIR}"
-    API_BASE="${API_BASE}" node scripts/check_api_parity.js
-  )
-  sleep 2
+  check_url "Household service ping" "${API_BASE}/api/ping" '"pong":true'
+  check_url "Grocery categories" "${API_BASE}/api/grocery/categories"
 
-  check_url "Web root" "${WEB_BASE}/" "/ideas"
-  check_web_api_route_provenance
-  check_url "Web root nav resonance" "${WEB_BASE}/" "/resonance"
-  check_url "Web root nav vision" "${WEB_BASE}/" "/vision"
+  check_url "Web root" "${WEB_BASE}/"
   check_web_static_asset
-  check_url "Web ideas" "${WEB_BASE}/ideas"
-  check_url "Web vision" "${WEB_BASE}/vision"
-  check_url "Web concepts" "${WEB_BASE}/concepts"
-  check_url "Web people" "${WEB_BASE}/people"
-  check_url "Web resonance" "${WEB_BASE}/resonance"
-  check_url "Web news" "${WEB_BASE}/news"
-  check_url "Web grocery" "${WEB_BASE}/grocery"
+  check_url "Web Hati Suci" "${WEB_BASE}/hati-suci"
+  check_url "Web groceries" "${WEB_BASE}/grocery"
+  check_url "Web proxy to the household service" "${WEB_BASE}/api/grocery/categories"
 }
 
 parse_args "$@"
-ADMIN_KEY="$(resolve_admin_key)"
 configure_ports
 maybe_dump_thread_ports
 
@@ -571,7 +469,6 @@ else
   exit 1
 fi
 
-seed_local_verification_concepts
 run_validations
 echo
 echo "Local worktree web validation passed."

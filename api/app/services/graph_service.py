@@ -865,7 +865,6 @@ def create_provenance_edge(
             existing.strength = strength
             s.commit()
             s.refresh(existing)
-            _invalidate_profiles(from_id, to_id)
             return existing.to_dict()
 
         edge = Edge(
@@ -880,18 +879,7 @@ def create_provenance_edge(
         s.add(edge)
         s.commit()
         s.refresh(edge)
-        _invalidate_profiles(from_id, to_id)
         return edge.to_dict()
-
-
-def _invalidate_profiles(*entity_ids: str) -> None:
-    """Best-effort profile cache invalidation after graph writes."""
-    try:
-        from app.services import frequency_profile_service
-        for entity_id in entity_ids:
-            frequency_profile_service.invalidate(entity_id)
-    except Exception:
-        pass
 
 
 # ── Graph queries ────────────────────────────────────────────────────

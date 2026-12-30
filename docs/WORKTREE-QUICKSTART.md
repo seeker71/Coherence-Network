@@ -230,7 +230,7 @@ Interpretation:
 - `next: command not found`: run `cd web; npm.cmd ci --cache "$env:TEMP\coherence-npm-cache"` in PowerShell, or `cd web && npm ci --cache /tmp/npm-codex-cache` in Git Bash.
 - missing pytest in worktree: create the API venv with `cd api; py -3 -m venv .venv; .\.venv\Scripts\python.exe -m pip install -e ".[dev]"`, then run `.\.venv\Scripts\pytest.exe -q`.
 - maintainability gate fail: run
-  - `python3 api/scripts/run_maintainability_audit.py --output maintainability_audit_report.json --fail-on-regression`
+  - `python3 scripts/run_maintainability_audit.py --output maintainability_audit_report.json --fail-on-regression`
   and refactor before re-push.
 
 If running parallel threads, isolate runtime ports with:

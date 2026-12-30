@@ -13,6 +13,8 @@ import { useEffect, useState } from "react";
 import { getApiBase } from "@/lib/api";
 import { useT, useLocale } from "@/components/MessagesProvider";
 import { ReactionBar } from "@/components/ReactionBar";
+import { needsProof } from "@/lib/error-text";
+import { claimTokenFor, keepContributor, NAME_KEY, readIdentity } from "@/lib/identity";
 
 interface Voice {
   id: string;
@@ -44,6 +46,8 @@ export function ConceptVoices({ conceptId }: Props) {
   const [thanked, setThanked] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => setAuthorName(readIdentity().name), []);
+
   useEffect(() => {
     let cancelled = false;
     async function load() {
@@ -74,7 +78,13 @@ export function ConceptVoices({ conceptId }: Props) {
     setSubmitting(true);
     setError(null);
     try {
+      try {
+        localStorage.setItem(NAME_KEY, authorName.trim());
+      } catch {
+        /* ignore */
+      }
       const base = getApiBase();
+      const { contributorId, fingerprint, invitedBy } = readIdentity();
       const res = await fetch(`${base}/api/concepts/${conceptId}/voices`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -83,16 +93,20 @@ export function ConceptVoices({ conceptId }: Props) {
           body: body.trim(),
           locale,
           location: location.trim() || undefined,
+          author_id: contributorId || undefined,
+          claim_token: claimTokenFor(contributorId),
+          device_fingerprint: fingerprint,
+          invited_by: invitedBy || undefined,
         }),
       });
       if (!res.ok) {
         const payload = await res.json().catch(() => ({}));
-        setError(payload?.detail || "unable to offer voice");
+        setError(needsProof(res) ? t("signIn.proof_needed") : payload?.detail || "unable to offer voice");
         return;
       }
-      const newVoice: Voice = await res.json();
+      const { claim_token, ...newVoice }: Voice & { claim_token?: string | null } = await res.json();
+      keepContributor({ author_id: newVoice.author_id, claim_token });
       setVoices((prev) => [newVoice, ...(prev || [])]);
-      setAuthorName("");
       setBody("");
       setLocation("");
       setThanked(true);

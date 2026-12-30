@@ -8,6 +8,7 @@ import {
   CONTRIBUTOR_KEY,
   EMAIL_KEY,
   ensureFingerprint,
+  keepContributor,
 } from "@/lib/identity";
 import { INTEREST_CONSENT_DEFAULTS } from "@/lib/reception-policy";
 
@@ -110,23 +111,15 @@ export function InterestForm() {
         throw new Error(msg);
       }
 
-      // The backend register endpoint returns the interested-person
-      // id AND the contributor_id (same email → same contributor on
-      // every device the visitor ever opens the app on). Persisting
-      // both locally is what makes the 'You' page remember them.
-      //
-      // Backend is the source of truth for profile + identity;
-      // localStorage is a fast cache that can be rebuilt any time
-      // via /api/contributors/claim-by-identity on a new device.
+      // The answer says which contributor this visitor is. Keeping it here is
+      // what makes the 'You' page remember them.
       const data = await res.json().catch(() => ({}));
       try {
         const trimmed = form.name.trim();
         const emailTrimmed = form.email.trim();
         if (trimmed) localStorage.setItem(NAME_KEY, trimmed);
         if (emailTrimmed) localStorage.setItem(EMAIL_KEY, emailTrimmed);
-        if (data.contributor_id) {
-          localStorage.setItem(CONTRIBUTOR_KEY, data.contributor_id);
-        }
+        keepContributor(data);
         ensureFingerprint();
         // Signal other mounted components (the MeButton in the
         // header) that identity changed so they re-read without a

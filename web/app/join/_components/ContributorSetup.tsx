@@ -6,7 +6,7 @@ import { useT } from "@/components/MessagesProvider";
 import { SignInPrompt, useSignIn } from "@/components/identity/SignIn";
 import { signedInName } from "@/lib/contributor-sign-in";
 import { SpareKey } from "@/components/identity/SpareKey";
-import { CONTRIBUTOR_KEY, NAME_KEY } from "@/lib/identity";
+import { NAME_KEY, readIdentity } from "@/lib/identity";
 
 export function ContributorSetup() {
   const t = useT();
@@ -14,13 +14,12 @@ export function ContributorSetup() {
   const [joined, setJoined] = useState(false);
   const session = useSignIn();
 
-  useEffect(() => setContributorId(signedInName()), []);
+  useEffect(() => setContributorId(signedInName() || readIdentity().contributorId), []);
 
   const chooseName = () =>
     session.asContributor(contributorId.trim(), (id) => {
       setContributorId(id);
       localStorage.setItem("coherence_contributor_id", id);
-      localStorage.setItem(CONTRIBUTOR_KEY, id);
       localStorage.setItem(NAME_KEY, id);
       setJoined(true);
     });

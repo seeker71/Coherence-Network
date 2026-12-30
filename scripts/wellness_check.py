@@ -624,7 +624,7 @@ def sense_locale_parity() -> list[str]:
 
 
 def sense_locale_surfaces() -> list[str]:
-    """Check that web, API, and CLI locale doors carry the same installed tongues."""
+    """Check that web and CLI locale doors carry the same installed tongues."""
     script = ROOT / "scripts" / "validate_locale_surfaces.py"
     if not script.exists():
         return ["  scripts/validate_locale_surfaces.py not found"]
@@ -890,70 +890,6 @@ def _metabolic_groups_for_files(paths: list[Path]) -> list[dict[str, object]]:
     )
 
 
-def sense_substrate_surprise() -> list[str]:
-    """Names structural twins of recently-touched cells that haven't been
-    looked at yet.
-
-    Delegates to api/app/services/substrate/sense_surprise.py so the
-    `coh substrate sense --surprise` CLI surfaces the same data through
-    one shared organ. Previously this logic lived inline and `sense`
-    didn't see it — they gave different answers about the same body.
-
-    Silent when there's nothing surprising.
-    """
-    api_dir = ROOT / "api"
-    if not api_dir.is_dir():
-        return ["  (api/ not present; skipping)"]
-    if str(api_dir) not in sys.path:
-        sys.path.insert(0, str(api_dir))
-
-    try:
-        from app.services.unified_db import session as session_scope
-        from app.services.substrate.sense_surprise import (
-            find_unseen_twins, format_for_wellness,
-        )
-    except Exception:
-        return ["  (substrate not importable; skipping)"]
-
-    try:
-        with session_scope() as session:
-            touched_count, ranked = find_unseen_twins(
-                session, ROOT, since="14.days.ago"
-            )
-    except Exception as exc:
-        return [f"  (substrate session failed: {type(exc).__name__})"]
-    return format_for_wellness(touched_count, ranked)
-
-
-def sense_edge_categories() -> list[str]:
-    """Name repeated edge categories across concepts, ideas, specs, and files.
-
-    This is the edge-reputation complement to substrate surprise: instead of
-    asking which structural twin appeared unexpectedly, it asks which repeated
-    relations are already present in source tissue and should be visible as
-    named clusters.
-    """
-    api_dir = ROOT / "api"
-    if not api_dir.is_dir():
-        return ["  (api/ not present; skipping)"]
-    if str(api_dir) not in sys.path:
-        sys.path.insert(0, str(api_dir))
-
-    try:
-        from app.services.substrate.sense_edge_categories import (
-            format_edge_categories_for_wellness,
-            observe_edge_categories,
-        )
-    except Exception:
-        return ["  (edge category sensor not importable; skipping)"]
-
-    try:
-        report = observe_edge_categories(ROOT)
-    except Exception as exc:
-        return [f"  (edge category scan failed: {type(exc).__name__})"]
-    return format_edge_categories_for_wellness(report)
-
-
 def sense_contracts() -> list[str]:
     """How are the CI contracts breathing the last 7 days?
 
@@ -1120,33 +1056,6 @@ def sense_cells() -> list[str]:
     findings.append("  " + " · ".join(summary_bits))
     findings.extend(soft)
 
-    # Dispatch wiring — does every name in the api map resolve to a cell?
-    executor_path = ROOT / "api" / "app" / "services" / "agent_service_executor.py"
-    if executor_path.exists():
-        exec_text = executor_path.read_text()
-        dispatched: set[str] = set()
-        for block_pat in (
-            r"AGENT_BY_TASK_TYPE[^=]*=\s*\{(.*?)\n\}",
-            r"GUARD_AGENTS_BY_TASK_TYPE[^=]*=\s*\{(.*?)\n\}",
-        ):
-            block_m = re.search(block_pat, exec_text, re.DOTALL)
-            if block_m:
-                for s in re.findall(r'"([a-z][a-z\-]+)"', block_m.group(1)):
-                    dispatched.add(s)
-        present_stems = {p.stem for p in agent_files}
-        missing = sorted(dispatched - present_stems)
-        if missing:
-            findings.append("")
-            findings.append("  dispatch wiring drift (api → .claude/agents/):")
-            for name in missing:
-                findings.append(
-                    f"  · '{name}' dispatched but no .claude/agents/{name}.md"
-                )
-        elif dispatched:
-            findings.append(
-                f"  dispatch wiring coherent ({len(dispatched)} names → .claude/agents/)"
-            )
-
     # Cursor parallel — every .cursor/skills/{name}/ that mirrors a Claude
     # cell should agree on its name in frontmatter.
     cursor_dir = ROOT / ".cursor" / "skills"
@@ -1184,133 +1093,6 @@ def sense_cells() -> list[str]:
     return findings
 
 
-def sense_substrate_shape() -> list[str]:
-    """Sense whether substrate cells carry composed CTORs or flat type-markers.
-
-    The structural-composition discipline promises every cell's CTOR is a
-    tree of R_Block.LET (key, value) pairs. The earlier flat encoder
-    produced CTORs of trivial-string recipes carrying type-marker strings
-    like "name=str". Aggregate counts (cells/blueprints/recipes) look
-    stable across either encoding — content-addressing means orphaned
-    structured recipes stay in the lattice while cells re-point at flat
-    encodings. This sense distinguishes the two by querying
-    /api/substrate/shape_health and flags any silent flatten regression.
-
-    Silent when ratio ≥ 95% across all domains. Speaks the moment any
-    domain drops below.
-    """
-    import urllib.request
-    import urllib.error
-
-    api = os.environ.get("COHERENCE_API_BASE", "https://api.coherencycoin.com")
-    try:
-        req = urllib.request.Request(
-            f"{api}/api/substrate/shape_health",
-            headers={"User-Agent": "wellness-check/1.0"},
-        )
-        with urllib.request.urlopen(req, timeout=10) as r:
-            health = json.load(r)
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
-        return [f"  (could not reach {api}/api/substrate/shape_health — {e})"]
-
-    overall = health.get("overall", {})
-    domains = health.get("domains", {}) or {}
-    flags = health.get("flags", []) or []
-
-    lines: list[str] = []
-    total = overall.get("total", 0)
-    structured = overall.get("structured", 0)
-    flat = overall.get("flat", 0)
-    no_ctor = overall.get("no_ctor", 0)
-    ratio = overall.get("ratio", 1.0)
-
-    lines.append(
-        f"  {total:,} cells · {structured:,} structured · {flat:,} flat · "
-        f"{no_ctor:,} no-ctor · {ratio:.0%} composed"
-    )
-
-    if not flags:
-        lines.append("  composition discipline holding across every domain.")
-    else:
-        lines.append("")
-        for f in flags:
-            lines.append(f"  · {f}")
-
-    nonempty = [(name, d) for name, d in domains.items() if d.get("total", 0) > 0]
-    if nonempty:
-        lines.append("")
-        for name, d in sorted(nonempty, key=lambda kv: -kv[1].get("total", 0)):
-            r = d.get("ratio", 1.0)
-            t = d.get("total", 0)
-            s = d.get("structured", 0)
-            fl = d.get("flat", 0)
-            marker = " ✓" if r >= 0.95 and fl == 0 else " ⚠" if fl > 0 else ""
-            lines.append(f"  {name}: {s}/{t} composed ({r:.0%}){marker}")
-
-    return lines
-
-
-def sense_witness_trace() -> list[str]:
-    """How is the witness-trace breathing?
-
-    Every page view writes a row to ``asset_view_events``. The table
-    grows linearly with traffic; the daily aggregate stays bounded.
-    This sense reads /api/views/health and reports the writer's
-    latency band, the table's size band, and the growth band — plus
-    any flags that mean it's time to run scripts/trim_view_events.py.
-
-    Silent when all bands are calm. Speaks the moment any band
-    crosses budget.
-    """
-    import urllib.request
-    import urllib.error
-
-    api = os.environ.get("COHERENCE_API_BASE", "https://api.coherencycoin.com")
-    try:
-        req = urllib.request.Request(
-            f"{api}/api/views/health",
-            headers={"User-Agent": "wellness-check/1.0"},
-        )
-        with urllib.request.urlopen(req, timeout=10) as r:
-            health = json.load(r)
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
-        return [f"  (could not reach {api}/api/views/health — {e})"]
-
-    events = health.get("events", {})
-    storage = health.get("storage", {})
-    writer = health.get("writer", {})
-    flags = health.get("flags", []) or []
-
-    lines: list[str] = []
-    total_rows = events.get("total_rows", 0)
-    growth = events.get("growth_per_day", 0.0)
-    mb = storage.get("estimated_mb", 0)
-    p95 = (writer.get("ping_latency") or {}).get("p95_ms")
-    p95_str = f"p95 {p95:.0f}ms" if isinstance(p95, (int, float)) else "no traffic yet"
-
-    bands = (
-        f"writer {writer.get('band', '?')} · "
-        f"size {storage.get('size_band', '?')} · "
-        f"growth {events.get('growth_band', '?')}"
-    )
-    lines.append(f"  {total_rows:,} events · ~{mb} MB · {growth:.0f}/day · {p95_str}")
-    lines.append(f"  bands: {bands}")
-
-    if flags:
-        lines.append("")
-        lines.append("  flags raised:")
-        for f in flags:
-            lines.append(f"    · {f}")
-        guidance = health.get("guidance")
-        if guidance:
-            lines.append("")
-            lines.append(f"  → {guidance}")
-    else:
-        lines.append("  trace breathing within budget. no action needed.")
-
-    return lines
-
-
 def sense_deploy_lag() -> list[str]:
     """How far behind production is from main.
 
@@ -1321,7 +1103,7 @@ def sense_deploy_lag() -> list[str]:
     surfaces (substrate_form, page_*, etc.) keep firing on stale code
     paths even after a fix has merged.
 
-    This probe compares production's `/api/health.deployed_sha` to
+    This probe compares the commit in the website's `/version.json` to
     `origin/main` HEAD via `git ls-remote`. A clean state has
     deployed_sha equal to (or a recent ancestor of) origin/main; a
     deploy-lagged state surfaces with the count of commits behind.
@@ -1340,18 +1122,17 @@ def sense_deploy_lag() -> list[str]:
     # Production's deployed_sha
     try:
         req = urllib.request.Request(
-            "https://api.coherencycoin.com/api/health",
+            "https://coherencycoin.com/version.json",
             headers={"User-Agent": "coherence-wellness/0.1"},
         )
         resp = urllib.request.urlopen(req, timeout=5)
         body = _json.loads(resp.read())
         deployed_sha = body.get("deployed_sha", "")
-        uptime = body.get("uptime_human", "?")
     except Exception as exc:
-        return [f"  (could not reach https://api.coherencycoin.com/api/health — {exc})"]
+        return [f"  (could not reach https://coherencycoin.com/version.json — {exc})"]
 
     if not deployed_sha:
-        return ["  production /api/health did not report deployed_sha"]
+        return ["  production /version.json did not report deployed_sha"]
 
     # origin/main HEAD via local git (no network if we already fetched)
     try:
@@ -1371,7 +1152,7 @@ def sense_deploy_lag() -> list[str]:
 
     if deployed_sha == origin_sha:
         lines.append(
-            f"  deploy aligned — production at {deployed_sha[:8]} matches origin/main (uptime {uptime})"
+            f"  deploy aligned — production at {deployed_sha[:8]} matches origin/main"
         )
         return lines
 
@@ -1398,7 +1179,7 @@ def sense_deploy_lag() -> list[str]:
 
     lines.append(
         f"  deploy lagged — production at {deployed_sha[:8]} is {behind} commit(s) "
-        f"behind origin/main ({origin_sha[:8]}), uptime {uptime}"
+        f"behind origin/main ({origin_sha[:8]})"
     )
     lines.append(
         "  unmerged work doesn't reach visitors until hostinger auto-deploy "
@@ -1406,28 +1187,6 @@ def sense_deploy_lag() -> list[str]:
         "workflow runs or ssh-trigger per CLAUDE.md deploy section."
     )
     return lines
-
-
-# Kernel-native API surface — the readiness envelope this probe senses against.
-
-def _count_api_routes() -> int:
-    """Count route decorators across api/app/routers/*.py — the vitality denominator.
-
-    A coarse count (every @router.<verb>(...) decorator) — enough to size the
-    growth edge (kernel-served vs total). Returns 0 if the routers dir is
-    unreadable, so the vitality line degrades to a bare served-count.
-    """
-    routers = ROOT / "api" / "app" / "routers"
-    if not routers.is_dir():
-        return 0
-    pattern = re.compile(r"@router\.(get|post|patch|put|delete)\(")
-    total = 0
-    for p in routers.glob("*.py"):
-        try:
-            total += len(pattern.findall(p.read_text(encoding="utf-8")))
-        except OSError:
-            continue
-    return total
 
 
 def _wellness_attention_line(line: str) -> bool:
@@ -1517,14 +1276,10 @@ def main() -> int:
         ("Source maps — do specs point at files that exist?", sense_spec_sources()),
         ("Symbol resolution — do the named symbols still live in those files?", sense_spec_symbols()),
         ("Locale parity — does the body speak the same body in every tongue?", sense_locale_parity()),
-        ("Locale surfaces — do web, API, and CLI carry the same tongues?", sense_locale_surfaces()),
+        ("Locale surfaces — do web and CLI carry the same tongues?", sense_locale_surfaces()),
         ("Chain — does idea→spec→code→test reach end to end?", sense_chain()),
-        ("Edge categories — which repeated relations are becoming named clusters?", sense_edge_categories()),
-        ("Substrate surprise — structural twins of recent work, unread", sense_substrate_surprise()),
         ("Cells — are the cells themselves breathing?", sense_cells()),
         ("Contracts — are the CI gates breathing? (last 7d)", sense_contracts()),
-        ("Substrate shape — do cell CTORs carry composition or flat type-markers?", sense_substrate_shape()),
-        ("Witness-trace — is the visit-recorder within budget?", sense_witness_trace()),
         ("Deploy lag — is the body's main reach production?", sense_deploy_lag()),
     ]
     reading = build_reading(sections)

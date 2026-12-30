@@ -21,16 +21,9 @@ SEED_COPY_RATIO_LIMIT = 0.5
 WEB_MESSAGES_DIR = ROOT / "web" / "messages"
 CLI_MESSAGES_DIR = ROOT / "cli" / "lib" / "messages"
 WEB_MANIFEST = WEB_MESSAGES_DIR / "manifest.ts"
-API_MANIFEST = ROOT / "api" / "app" / "data" / "locale_manifest.json"
 TRANSLATION_POLICY_FILES = (
-    ROOT / "api" / "app" / "routers" / "concepts.py",
-    ROOT / "api" / "app" / "routers" / "locales.py",
-    ROOT / "api" / "app" / "routers" / "translations.py",
-    ROOT / "api" / "app" / "services" / "translation_cache_service.py",
-    ROOT / "api" / "app" / "routers" / "INDEX.md",
     ROOT / "cli" / "lib" / "commands" / "translate.mjs",
     ROOT / "specs" / "multilingual-web.md",
-    ROOT / "web" / "app" / "settings" / "translations" / "page.tsx",
 )
 
 NON_DEFAULT_BIASED_PHRASES = (
@@ -104,22 +97,6 @@ def _web_manifest_codes() -> list[str]:
     return sorted(entry["code"] for entry in json.loads(match.group(1)))
 
 
-def _api_manifest_entries() -> list[dict[str, str]]:
-    if not API_MANIFEST.exists():
-        return []
-    manifest = _read_json(API_MANIFEST)
-    entries = manifest.get("locales", []) if isinstance(manifest, dict) else []
-    return [entry for entry in entries if isinstance(entry, dict)]
-
-
-def _attunement_meta(bundle: dict[str, Any], code: str) -> dict[str, str]:
-    raw = bundle.get("_attunement", {}) if isinstance(bundle, dict) else {}
-    attunement = raw if isinstance(raw, dict) else {}
-    name = attunement.get("name") or attunement.get("languageName") or code
-    native_name = attunement.get("nativeName") or attunement.get("native_name") or name
-    return {"name": str(name), "native_name": str(native_name)}
-
-
 def validate() -> list[str]:
     errors: list[str] = []
     web_codes = _json_locale_codes(WEB_MESSAGES_DIR)
@@ -174,23 +151,6 @@ def validate() -> list[str]:
             f"web/messages/manifest.ts locales {manifest_codes or 'unreadable'} "
             f"do not match installed web bundles {web_codes}"
         )
-
-    api_entries = _api_manifest_entries()
-    api_codes = sorted(str(entry.get("code")) for entry in api_entries if entry.get("code"))
-    if api_codes != web_codes:
-        errors.append(
-            f"api/app/data/locale_manifest.json locales {api_codes or 'unreadable'} "
-            f"do not match installed web bundles {web_codes}"
-        )
-    else:
-        api_by_code = {entry["code"]: entry for entry in api_entries if entry.get("code")}
-        for code, bundle in web_bundles.items():
-            expected = _attunement_meta(bundle, code)
-            actual = api_by_code.get(code, {})
-            if actual.get("name") != expected["name"] or actual.get("native_name") != expected["native_name"]:
-                errors.append(
-                    f"api locale metadata for {code} does not match web _attunement metadata"
-                )
 
     if cli_codes != web_codes:
         errors.append(
@@ -248,7 +208,7 @@ def main() -> int:
 
     summary = (
         "locale surfaces aligned: "
-        f"{len(_json_locale_codes(WEB_MESSAGES_DIR))} web/API/CLI locales, "
+        f"{len(_json_locale_codes(WEB_MESSAGES_DIR))} web/CLI locales, "
         "message parity clean, bundles free of English-anchor and translation-mode hierarchy wording"
     )
     print(summary)

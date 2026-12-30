@@ -657,7 +657,7 @@ function showHelp() {
 
 \x1b[1m${t("help.sectionFederation")}\x1b[0m
   nodes                   List federation nodes
-  msg <node|all> <text>   Send message (accepts name, alias: mac/win)
+  msg <node|all> <text>   Send message (accepts name, alias: mac/win; needs your API key)
   cmd <node|all> <cmd>    Send command: update, status, restart, pause
   inbox                   Read your messages
   listen                  Real-time event stream
@@ -690,7 +690,6 @@ function showHelp() {
   rest ... -q limit=10 -H "X-Custom: 1"   Query + extra headers
 
 \x1b[1m${t("help.sectionAgentPipeline")}\x1b[0m
-  agent invite            Shared AI-agent invitation and entry map
   agent visibility        What agents are doing now
 
 \x1b[1m${t("help.sectionAssets")}\x1b[0m
@@ -716,8 +715,8 @@ function showHelp() {
   edg <id>                Shorthand alias for coh edges
   edges <id> --type <t>  Filter edges by relationship type
   edge types              Print all 46 canonical edge types
-  edge create <from> <type> <to>  Create a typed edge
-  edge delete <edge-id>   Delete an edge
+  edge create <from> <type> <to>  Create a typed edge (needs your API key)
+  edge delete <edge-id>   Delete an edge (its maker or its contributor, with their API key)
 
 \x1b[1m${t("help.sectionGovernance")}\x1b[0m
   governance              List change requests

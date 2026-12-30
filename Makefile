@@ -20,7 +20,7 @@ API_VENV_RUFF ?= .venv/bin/ruff
 API_VENV_UVICORN ?= .venv/bin/uvicorn
 endif
 
-.PHONY: test test-quick run setup dev-setup lint seed web-dev api-dev build web-worktree-validate spec-quality pr-preflight start-guide prompt-guide start-gate prompt-gate install-pre-push-hook wellness circulation carrier-tissue-census carrier-vitality carrier-tending cell-voice-tissue json-lens-tending audit-evidence-tending audit-evidence-index-cache native-route-goal-tending
+.PHONY: test test-quick run setup dev-setup lint web-dev api-dev build web-worktree-validate spec-quality pr-preflight start-guide prompt-guide start-gate prompt-gate install-pre-push-hook wellness circulation carrier-tissue-census carrier-vitality carrier-tending cell-voice-tissue json-lens-tending audit-evidence-tending audit-evidence-index-cache native-route-goal-tending
 
 test:
 	cd api && $(API_VENV_PYTEST) -v
@@ -42,13 +42,6 @@ ifeq ($(OS),Windows_NT)
 	cd api && $(API_VENV_RUFF) check . || exit 0
 else
 	cd api && $(API_VENV_RUFF) check . 2>/dev/null || true
-endif
-
-seed:
-ifeq ($(OS),Windows_NT)
-	api\.venv\Scripts\python.exe scripts/seed_db.py
-else
-	api/.venv/bin/python scripts/seed_db.py
 endif
 
 api-dev:

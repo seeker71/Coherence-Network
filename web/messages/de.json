@@ -419,12 +419,8 @@
     "stepInCount1": "eintreten · 1 offen gehalten",
     "stepInCountN": "eintreten · {n} offen gehalten",
     "signInEyebrow": "Auf einem neuen Gerät?",
-    "signInLede": "Deine Präsenz lebt im Feld, nicht in diesem Browser. Gib die E-Mail an, mit der du dich angemeldet hast, und dein ganzer Platz öffnet sich auch hier.",
-    "signInPlaceholder": "du@beispiel.de",
-    "signInCta": "Auf diesem Gerät öffnen",
-    "signInWorking": "Öffnet…",
-    "signInNotFound": "Diese E-Mail ist noch nicht angemeldet. Tritt in das Lebendige Kollektiv ein, um mitzumachen.",
-    "signInError": "Das Feld ist gerade still. Versuch es gleich nochmal.",
+    "signInLede": "Deine Präsenz lebt im Feld, nicht in diesem Browser. Melde dich mit deinem Namen und dem Schlüssel an, den du aufbewahrt hast, dann öffnet sich dein Platz auch hier.",
+    "signInCta": "Anmelden",
     "surfaceFeed": "Dein Feed",
     "surfaceInspiredBy": "Wer dich inspiriert",
     "surfacePresence": "Deine Präsenz-Seite",
@@ -614,6 +610,7 @@
     "signed_in": "Dieser Browser ist als {signedInAs} angemeldet. Um als {name} weiterzugehen, gibt er diesen Schlüssel ab.",
     "bad_request": "Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal.",
     "api_unavailable": "Das Netzwerk war nicht erreichbar. Versuche es gleich noch einmal.",
+    "proof_needed": "Dieser Name öffnet sich nur mit seinem Schlüssel. Melde dich mit dem Schlüssel an, den du aufbewahrt hast, und versuche es dann noch einmal.",
     "keyLabel": "Dein API-Schlüssel für {name}",
     "useKey": "Diesen Schlüssel verwenden",
     "switchTo": "Zu {name} wechseln",
@@ -1177,15 +1174,11 @@
     ],
     "alreadyEyebrow": "Was bereits hier ist",
     "alreadyH2": "Ein Körper, der bereits atmet",
-    "alreadyLead": "Coherence Network läuft bereits als Körper — jung und klein, doch vierfach bewiesen, wo es zählt: Web, API, Graphdatenbank, eine Form-/Substrat-Laufzeit, deren Kerne über vier Arme hinweg übereinstimmen, Beziehungs-Erinnerung der Agenten, mehrsprachiges Chrome, ein Zeuge, der den Puls des Körpers kontinuierlich misst, Coherence Coin und eine Schatzkammer, die Werte zurück in die bestehende Wirtschaft fließen lässt.",
+    "alreadyLead": "Coherence Network läuft bereits als Körper — jung und klein, doch vierfach bewiesen, wo es zählt: Web, API, Graphdatenbank, eine Form-/Substrat-Laufzeit, deren Kerne über vier Arme hinweg übereinstimmen, Beziehungs-Erinnerung der Agenten, mehrsprachiges Chrome, Coherence Coin und eine Schatzkammer, die Werte zurück in die bestehende Wirtschaft fließen lässt.",
     "alreadyItems": [
       {
         "label": "Erinnerung.",
         "body": "Jede Vision, Entscheidung, jedes Lernen lebt im Graphen des Netzwerks — Specs, Ideen, Konzepte, alles begehbar, alles verlinkt."
-      },
-      {
-        "label": "Zeuge.",
-        "body": "Ein Puls, den du jederzeit ablesen kannst. Live unter [pulse.coherencycoin.com](https://pulse.coherencycoin.com)."
       },
       {
         "label": "Coherence Coin.",

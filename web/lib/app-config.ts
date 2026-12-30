@@ -23,8 +23,6 @@ export type PublicWebConfig = {
     defaultLimit: number;
     maxLimit: number;
   };
-  deployedSha: string;
-  updatedAt: string;
 };
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -166,16 +164,5 @@ export function loadPublicWebConfig(): PublicWebConfig {
         Number(getNested(config, ["web", "pagination", "max_limit"], 500)) || 500,
       ),
     },
-    deployedSha: String(
-      getNested(config, ["web", "deployed_sha"], "")
-      || getNested(config, ["deployed_sha"], "unknown")
-      || "unknown",
-    ),
-    updatedAt: String(
-      getNested(config, ["web", "updated_at"], "")
-      || getNested(config, ["web", "deployed_sha"], "")
-      || getNested(config, ["deployed_sha"], "unknown")
-      || "unknown",
-    ),
   };
 }

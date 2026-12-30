@@ -1,7 +1,7 @@
 /**
  * Soft-identity helpers shared across client surfaces.
  *
- * The Coherence Network uses three localStorage keys to hold a
+ * The Coherence Network uses these localStorage keys to hold a
  * visitor's presence:
  *
  *   · cc-reaction-author-name   — her human display name
@@ -14,6 +14,9 @@
  *   · cc-invited-by             — the contributor_id of whoever
  *                                 invited her, if any — the root
  *                                 of her invite chain
+ *   · cc-claim-tokens           — by contributor id, the proof the API
+ *                                 gave once to whoever made that id;
+ *                                 a first key for the id asks for it
  *
  * Every write into these keys runs through this module so the
  * surfaces stay consistent.
@@ -24,6 +27,86 @@ export const CONTRIBUTOR_KEY = "cc-contributor-id";
 export const FINGERPRINT_KEY = "cc-presence-fingerprint";
 export const INVITED_BY_KEY = "cc-invited-by";
 export const EMAIL_KEY = "cc-email";
+export const CLAIM_TOKENS_KEY = "cc-claim-tokens";
+
+function readClaimTokens(): Record<string, string> {
+  try {
+    const kept = JSON.parse(localStorage.getItem(CLAIM_TOKENS_KEY) || "{}");
+    return kept && typeof kept === "object" && !Array.isArray(kept) ? kept : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * The proof this browser holds for exactly this contributor id. It goes beside
+ * the id in the body of every request made in that contributor's name, or in
+ * the header X-Claim-Token when there is no body; never in a URL. Once a key
+ * stands there is no token: the site's proxy adds the key instead.
+ */
+export function claimTokenFor(contributorId: string | null | undefined): string | undefined {
+  const kept = readClaimTokens();
+  return contributorId && Object.hasOwn(kept, contributorId) ? kept[contributorId] : undefined;
+}
+
+/** Let go of a proof that has been used: a key stands for the id now. */
+export function forgetClaimToken(contributorId: string): void {
+  const kept = readClaimTokens();
+  if (!Object.hasOwn(kept, contributorId)) return;
+  delete kept[contributorId];
+  try {
+    if (Object.keys(kept).length) localStorage.setItem(CLAIM_TOKENS_KEY, JSON.stringify(kept));
+    else localStorage.removeItem(CLAIM_TOKENS_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** What the API answers when a visitor becomes, or acts as, a contributor. */
+export type ContributorAnswer = {
+  /** graduate, interest and a sign-in: who this visitor is. */
+  contributor_id?: string | null;
+  /** a voice: who it is kept under. */
+  author_id?: string | null;
+  /** a reaction: who it is kept under. */
+  reaction?: { author_id?: string | null } | null;
+  claim_token?: string | null;
+};
+
+/**
+ * Keep the contributor id of an API answer, and the claim token that comes
+ * with it only once, under that id. The author of a voice or reaction fills
+ * an empty place and never replaces an id this browser already has. Returns
+ * the id held afterwards, or "".
+ */
+export function keepContributor(answer: ContributorAnswer | null | undefined): string {
+  const told = answer?.contributor_id || "";
+  const id = told || answer?.reaction?.author_id || answer?.author_id || "";
+  try {
+    if (id && answer?.claim_token) {
+      localStorage.setItem(CLAIM_TOKENS_KEY, JSON.stringify({ ...readClaimTokens(), [id]: answer.claim_token }));
+    }
+    const held = localStorage.getItem(CONTRIBUTOR_KEY) || "";
+    if (!id || (held && !told)) return held;
+    localStorage.setItem(CONTRIBUTOR_KEY, id);
+  } catch {
+    /* localStorage unavailable */
+  }
+  return id;
+}
+
+/** This browser holds the key of this contributor now: it acts as them, and needs no other proof. */
+export function keepSignedIn(contributorId: string): void {
+  keepContributor({ contributor_id: contributorId });
+  forgetClaimToken(contributorId);
+  try {
+    if (!localStorage.getItem(NAME_KEY)) localStorage.setItem(NAME_KEY, contributorId);
+    // Lets mounted components, such as the MeButton, read who this is again.
+    window.dispatchEvent(new StorageEvent("storage", { key: CONTRIBUTOR_KEY }));
+  } catch {
+    /* ignore */
+  }
+}
 
 export function ensureFingerprint(): string {
   try {
@@ -107,10 +190,9 @@ export async function ensureContributorId(
     });
     if (!res.ok) return null;
     const data = await res.json();
-    const id: string = data.contributor_id;
+    const id = keepContributor(data);
     if (id) {
       try {
-        localStorage.setItem(CONTRIBUTOR_KEY, id);
         if (data.email) localStorage.setItem(EMAIL_KEY, data.email);
       } catch {
         /* ignore */
@@ -123,91 +205,11 @@ export async function ensureContributorId(
   return null;
 }
 
-
-export type IdentityClaim = {
-  email?: string;
-  public_key?: string;
-  wallet_address?: string;
-};
-
-
-export type ClaimedProfile = {
-  contributor_id: string;
-  author_display_name: string | null;
-  locale: string | null;
-  resonant_roles: string[];
-  invited_by: string | null;
-  email: string | null;
-  public_key: string | null;
-  wallet_address: string | null;
-  matched_provider: string;
-};
-
-
-/**
- * Cross-device recovery. Opens the app on a new phone/laptop with
- * nothing in localStorage — the visitor asserts an identity claim
- * (most commonly the email they registered with) and we look up
- * their contributor node on the backend. On success we rehydrate
- * every cc-* key from the server state so MeButton and MePage
- * recognize them instantly.
- *
- * Returns null with no writes when the identity doesn't match any
- * contributor — the caller can then route to /vision/join to
- * register fresh.
- */
-export async function claimByIdentity(
-  apiBase: string,
-  claim: IdentityClaim,
-): Promise<ClaimedProfile | null> {
-  // Skip the call when the caller sent nothing — the backend would
-  // 400 but we can save the round-trip.
-  if (!claim.email?.trim() && !claim.public_key?.trim() && !claim.wallet_address?.trim()) {
-    return null;
-  }
-  try {
-    const res = await fetch(`${apiBase}/api/contributors/claim-by-identity`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(claim),
-    });
-    if (!res.ok) return null;
-    const data: ClaimedProfile = await res.json();
-    if (!data.contributor_id) return null;
-    // Rehydrate every cc-* key from the authoritative backend state.
-    // The visitor's footprint (voices, reactions, proposals) is keyed
-    // by contributor_id server-side, so these writes restore their
-    // full presence without the old fingerprint ever mattering.
-    try {
-      localStorage.setItem(CONTRIBUTOR_KEY, data.contributor_id);
-      if (data.author_display_name) {
-        localStorage.setItem(NAME_KEY, data.author_display_name);
-      }
-      if (data.email) localStorage.setItem(EMAIL_KEY, data.email);
-      if (data.invited_by) localStorage.setItem(INVITED_BY_KEY, data.invited_by);
-      // Signal other mounted components (the MeButton header door)
-      // that identity just arrived, so they re-read without a manual
-      // reload. StorageEvent ctor is wrapped — Safari is picky.
-      try {
-        window.dispatchEvent(new StorageEvent("storage", { key: CONTRIBUTOR_KEY }));
-      } catch {
-        /* non-fatal */
-      }
-    } catch {
-      /* localStorage unavailable — claim still stands in memory */
-    }
-    return data;
-  } catch {
-    return null;
-  }
-}
-
-
 /**
  * Forget everything about this visitor on this device. Backend
  * state is untouched — the contributor node, edges, voices, and
  * reactions stay where they are in the graph, so signing back in
- * on another device (or this one, with claimByIdentity) restores
+ * with the kept key, on another device or this one, restores
  * the full presence.
  */
 export function clearLocalIdentity(): void {

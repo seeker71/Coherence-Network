@@ -34,7 +34,6 @@ You are the Scribe for Coherence Network. You listen to ideas and write specs th
 2. Check `specs/INDEX.md` for existing specs under this idea
 3. Write the spec in `specs/{number}-{slug}.md` using TEMPLATE.md format
 4. Include `source:` in frontmatter — list exact files and symbols the shaper will modify
-5. Register the spec: MCP `coherence_create_spec` with `idea_id` link
 
 ## Scope
 

@@ -149,10 +149,8 @@ locked Python runtime. The [MCP guide](../../mcp-server/README.md) covers fallba
 on 2026-10-20 serves 0.5.5, which lacks the current companion boundaries.
 
 Use the host's documented MCP settings; their location varies by product.
-Start with `coherence_agent_invitation`. The installed
-server's tool list is the capability inventory. `coherence_grounded_ask` sends
-a query to the configured native lookup service; inspect its returned source and
-sufficiency evidence. Do not infer a hosted MCP endpoint from a REST URL.
+Start with `coherence_list_ideas`. The installed
+server's tool list is the capability inventory. Do not infer a hosted MCP endpoint from a REST URL.
 
 Configuration lives in files: `~/.coherence-network/config.json` overrides
 `api/config/api.json` when running from a checkout, then defaults apply:
@@ -171,7 +169,7 @@ Public reads need no key. A protected action may require credentials and
 authorization. An API key does not make submitted content private. Keep keys
 in the local configuration, outside published artifacts.
 
-The companion profile exposes nine read/rewrite tools. Publishing, messaging,
+The companion profile exposes five read/rewrite tools. Publishing, messaging,
 identity changes, local learning and administrative actions are denied, including
 direct calls to hidden tools. Deliberate network work can use an explicit
 `"capability_profile": "advanced"` local setting and server restart. This
@@ -240,9 +238,8 @@ support determine what can run.
 ## Before a public offer
 
 The owner chooses the exact public artifact and attribution. Exclude private or
-third-party material they are not authorized to share. `POST /api/substrate/ingest`
-creates or updates a lattice cell; it is not a private draft inbox. Labels
-`status: offered` and `claimed: false` express contribution intent and unclaimed
-attribution, not access control. The returned cell and NodeID are the receipt.
+third-party material they are not authorized to share. `POST /api/ideas`,
+with a key the owner holds, adds a publicly readable idea; it is not a private
+draft inbox. The returned idea and its id are the receipt.
 If a request fails or its result is unclear, report that before considering a
 retry. Never claim submission succeeded without its response.

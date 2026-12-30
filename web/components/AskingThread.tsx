@@ -10,7 +10,10 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { useT } from "@/components/MessagesProvider";
+import { useSignedInName } from "@/components/identity/SignIn";
 import { getApiBase } from "@/lib/api";
+import { errorText, needsProof } from "@/lib/error-text";
 
 type NodeMessage = {
   id: string;
@@ -46,6 +49,8 @@ function isFromUrs(m: NodeMessage, ursNodeId: string): boolean {
 }
 
 export function AskingThread({ initialMessages, ursNodeId }: Props) {
+  const t = useT();
+  const signedInAs = useSignedInName();
   const [messages, setMessages] = useState<NodeMessage[]>(initialMessages);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -93,8 +98,9 @@ export function AskingThread({ initialMessages, ursNodeId }: Props) {
         },
       );
       if (!res.ok) {
-        const body = await res.text();
-        throw new Error(body || `HTTP ${res.status}`);
+        throw new Error(
+          needsProof(res) ? t("signIn.proof_needed") : await errorText(res, `The answer was not sent (${res.status}).`),
+        );
       }
       setDraft("");
       await refresh();
@@ -142,7 +148,7 @@ export function AskingThread({ initialMessages, ursNodeId }: Props) {
         <div ref={bottomRef} />
       </div>
 
-      <div className="space-y-2">
+      {signedInAs && <div className="space-y-2">
         <textarea
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -173,7 +179,7 @@ export function AskingThread({ initialMessages, ursNodeId }: Props) {
         {error ? (
           <p className="text-xs text-red-400">{error}</p>
         ) : null}
-      </div>
+      </div>}
     </div>
   );
 }

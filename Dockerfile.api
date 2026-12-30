@@ -69,13 +69,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# OS deps for PostgreSQL drivers, healthchecks, and shell utilities.
+# OS deps for PostgreSQL drivers and healthchecks.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       curl \
       ca-certificates \
       libpq5 \
-      procps \
  && rm -rf /var/lib/apt/lists/*
 
 # Python deps first for layer caching.
@@ -104,29 +103,11 @@ RUN mkdir -p /app/bin \
  && chmod +x /app/form/fkwu /app/form/form-cli
 
 # API source. The api/ dir is the package root inside the container; the
-# Procfile uses `app.main:app` so /app needs to BE the api directory contents.
+# server runs `app.main:app` so /app needs to BE the api directory contents.
 COPY api/ ./
-# Runtime identity is immutable image data, separate from live operator config.
-RUN printf '{"deployed_sha":"%s","form_sha":"%s"}\n' "$COHERENCE_SOURCE_SHA" "$COHERENCE_FORM_SHA" > /app/config/image_identity.json
-# The native owner loads immutable images in its own file-backed runtime context.
-RUN --mount=type=tmpfs,target=/dev/shm cd /app/form \
- && cp /app/config/fkwu.conf ./fkwu.conf \
- && ./fkwu --check /app/app/form_recipes/native_api.bml \
- && ./fkwu --check /app/app/form_recipes/native_api_health.bml \
- && rm ./fkwu.conf
-
-# Scripts live at /app/scripts because auto-deploy.sh ALSO copies them in
-# post-build (substrate ingest). Ship them at build time too so the image
-# is self-contained for local docker runs.
-COPY scripts/ ./scripts/
+# The runner the service hands its endpoint recipes to.
+COPY scripts/fkwu_run.sh ./scripts/fkwu_run.sh
 RUN test "$(sha256sum ./bin/form-cli | cut -d' ' -f1)" = "$(cat ./bin/form-cli.sha256)"
-
-# Frontmatter source surfaces (specs, ideas, vision-kb). The deploy script
-# re-syncs these on each deploy, but baking them in lets the image boot
-# substrate-complete from a cold start.
-COPY specs/ ./specs/
-COPY ideas/ ./ideas/
-COPY docs/ ./docs/
 
 # Production runs this image with a read-only root filesystem and overlays
 # four narrow writable grounding-state bind mounts. Docker cannot create a
@@ -141,10 +122,9 @@ RUN install -d -m 0700 \
 
 EXPOSE 8000
 
-# Docker liveness must stay independent of deep health/audit work. The full
-# /api/health contract remains a release proof, while /api/ping answers only
+# Docker liveness stays independent of database work: /api/ping answers only
 # from the event loop and keeps Traefik from withdrawing a living API during
-# cold-cache or substrate maintenance.
+# database maintenance.
 HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=5 \
     CMD curl -fsS http://127.0.0.1:8000/api/ping || exit 1
 

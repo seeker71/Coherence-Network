@@ -76,7 +76,7 @@ def collect_brief(
             "worktree": "/Users/ursmuff/.claude-worktrees/Coherence-Network/mcp-awareness-streaming-20260427",
             "branch": "codex/mcp-awareness-streaming-20260427",
             "collector": "scripts/morning_coherence_brief.py",
-            "mcp_spec": "specs/mcp-awareness-streaming.md",
+            "mcp_spec": "specs/retired/mcp-awareness-streaming.md",
         },
     }
 

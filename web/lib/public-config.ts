@@ -27,8 +27,6 @@ export const PUBLIC_WEB_DEFAULTS: PublicWebConfig = {
     defaultLimit: 50,
     maxLimit: 500,
   },
-  deployedSha: "unknown",
-  updatedAt: "unknown",
 };
 
 export function readPublicWebConfig(): PublicWebConfig {

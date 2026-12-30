@@ -14,7 +14,9 @@ const API_URL = _config.localApiBaseUrl || _config.apiBaseUrl || "http://api:800
  * - it holds the key of another name: refused unless the request says
  *   `switching`, because that key may be the only copy.
  * - `api_key` given: the session starts when that key belongs to the name.
- * - otherwise the API gives a first key, or answers 409 for a held name.
+ * - otherwise the API gives a first key, or answers 409 for a held name. A
+ *   name whose contributor has no key yet is given to who sends its
+ *   `claim_token`.
  */
 export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!fromThisSite(request)) return refused("bad_request", 403);
@@ -30,18 +32,18 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const signedInAs = sessionKey ? await contributorOf(sessionKey) : null;
     if (signedInAs === name) return started(name, sessionKey);
     if (signedInAs && payload.switching !== true) return refused("signed_in", 409, signedInAs);
-    if (!givenKey) return await register(name);
+    if (!givenKey) return await register(name, text(payload.claim_token));
     return (await contributorOf(givenKey)) === name ? started(name, givenKey) : refused("key_rejected", 401);
   } catch {
     return refused("api_unavailable", 502);
   }
 }
 
-async function register(name: string): Promise<NextResponse> {
+async function register(name: string, claimToken: string): Promise<NextResponse> {
   const upstream = await fetch(`${API_URL}/api/onboard`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, display_name: name }),
+    body: JSON.stringify({ name, display_name: name, claim_token: claimToken || undefined }),
     cache: "no-store",
   });
   if (upstream.status === 409) return refused("name_held", 409);

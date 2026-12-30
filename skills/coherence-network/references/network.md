@@ -7,7 +7,7 @@ an artifact can proceed without a network account or installation.
 Public entry points:
 
 - [Coherence Network](https://coherencycoin.com)
-- [Live API documentation](https://api.coherencycoin.com/docs)
+- [The API's routes](https://github.com/seeker71/coherence-seed/blob/main/spec/network.md)
 - [Source repository](https://github.com/seeker71/Coherence-Network)
 
 ## Available doors
@@ -19,7 +19,7 @@ file-backed configuration: [MCP source guide](https://github.com/seeker71/Cohere
 Do not assume a published package contains the same changes as a local checkout.
 
 The current source defaults to the `companion` capability profile: public
-idea/spec/blueprint reads, invitation, showcase, grounded lookup, and rewriting.
+idea and spec reads, and rewriting.
 Tasks, messages, identity operations, publication, and learning capture belong
 to the optional `advanced` profile. An owner can choose it with
 `mcp.capability_profile` in `~/.coherence-network/config.json`, then restart the
@@ -33,6 +33,22 @@ subcommand help before unfamiliar operations. Install only when the requested
 work needs it. A host with browsing or MCP access may already have the needed
 door.
 
+## Public reads
+
+These answer without an account at `https://api.coherencycoin.com`:
+
+| Read | Path |
+|---|---|
+| Concepts | `GET /api/concepts`, `GET /api/concepts/{id}` |
+| Ideas | `GET /api/ideas`, `GET /api/ideas/{id}` |
+| News with its sources | `GET /api/news/feed` |
+| People, places, events and more | `GET /api/graph/nodes?type=...` |
+| Recent reactions and voices | `GET /api/reactions/recent`, `GET /api/concepts/voices/recent` |
+| A cell, the cells of its shape, lattice totals | `GET /api/substrate/cell/{domain}/{name}`, `GET /api/substrate/equivalent/{domain}/{name}`, `GET /api/substrate/lattice/stats` |
+
+An offer is `POST /api/ideas` with an `X-API-Key` the owner holds. It is
+publicly readable, so it follows the owner's explicit yes to the exact content.
+
 ## Choose a narrow operation
 
 The following names are navigation hints from the repository MCP surface;
@@ -40,14 +56,12 @@ availability and live results decide what works in the connected installation.
 
 | Intent | Existing MCP tools to inspect |
 |---|---|
-| Explore public ideas | `coherence_list_ideas`, `coherence_get_idea`, `coherence_idea_progress` |
+| Explore public ideas | `coherence_list_ideas`, `coherence_get_idea` |
 | Read specifications | `coherence_list_specs`, `coherence_get_spec` |
-| Understand attribution and value flow | `coherence_list_lineage`, `coherence_lineage_valuation`, `coherence_contributor_ledger` |
-| Understand the network's invitation | `coherence_agent_invitation` |
-| Browse a requested workspace | `coherence_list_workspaces`, `coherence_get_workspace`, `coherence_get_workspace_activity` |
+| Trace an idea, plan or task | `coherence_trace` |
+| Browse a requested workspace | `coherence_list_workspaces`, `coherence_get_workspace` |
 | Create a deliberately shared idea | `coherence_create_idea`, `coherence_update_idea` |
-| Record authorized work and credit | `coherence_record_contribution` |
-| Coordinate an explicitly requested task | `coherence_list_tasks`, `coherence_get_task`, `coherence_task_claim`, `coherence_task_report` |
+| Read tasks | `coherence_list_tasks`, `coherence_get_task` |
 | Read or send requested messages | `coherence_get_inbox`, `coherence_send_message`, `coherence_node_messages`, `coherence_node_message_send` |
 
 Read operations can still disclose query terms or retrieve personal material.
@@ -92,9 +106,8 @@ lookups can establish structural evidence when the relevant runtime and data
 are available. A missing runtime or insufficient lookup is reported plainly;
 ordinary host reasoning stays attributed to its actual provider.
 
-The retired consumer-side `/api/substrate/form` evaluator is not an available
-fallback. Use the current documented native lookup door when available, or
-name the missing capability. Avoid recreating retired carriers inside a skill.
+Use the current documented lookup door when available, or name the missing
+capability. Avoid recreating retired carriers inside a skill.
 
 Learning capture is its own operation, separate from sharing, recording a
 contribution, or saving project memory. Confirm the exact sample and its

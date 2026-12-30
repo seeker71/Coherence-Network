@@ -419,12 +419,8 @@
     "stepInCount1": "masuk · 1 terbuka",
     "stepInCountN": "masuk · {n} terbuka",
     "signInEyebrow": "Kembali di perangkat baru?",
-    "signInLede": "Kehadiranmu hidup di jejaring, bukan di peramban ini. Ketik email yang kamu pakai mendaftar dan sudutmu terbuka di sini juga.",
-    "signInPlaceholder": "kamu@contoh.com",
-    "signInCta": "Buka di perangkat ini",
-    "signInWorking": "Membuka…",
-    "signInNotFound": "Email itu belum terdaftar. Masuk ke Kolektif Hidup untuk bergabung.",
-    "signInError": "Jejaring sedang hening. Coba lagi sebentar.",
+    "signInLede": "Kehadiranmu hidup di jejaring, bukan di peramban ini. Masuk dengan nama dan kunci yang kamu simpan, dan sudutmu terbuka di sini juga.",
+    "signInCta": "Masuk",
     "surfaceFeed": "Umpanmu",
     "surfaceInspiredBy": "Yang menginspirasi kamu",
     "surfacePresence": "Halaman kehadiranmu",
@@ -614,6 +610,7 @@
     "signed_in": "Peramban ini masuk sebagai {signedInAs}. Untuk melanjutkan sebagai {name}, peramban ini melepas kunci itu.",
     "bad_request": "Itu tidak berhasil. Muat ulang halaman dan coba lagi.",
     "api_unavailable": "Jejaring tidak dapat dijangkau. Coba lagi sebentar lagi.",
+    "proof_needed": "Nama ini hanya terbuka dengan kuncinya. Masuk dengan kunci yang kamu simpan, lalu coba lagi.",
     "keyLabel": "Kunci API-mu untuk {name}",
     "useKey": "Pakai kunci ini",
     "switchTo": "Beralih ke {name}",
@@ -1177,15 +1174,11 @@
     ],
     "alreadyEyebrow": "Apa yang sudah ada di sini",
     "alreadyH2": "Tubuh yang sudah bernapas",
-    "alreadyLead": "Coherence Network sudah berjalan sebagai tubuh — muda dan kecil, namun terbukti empat-arah di tempat yang penting: web, API, basis data grafik, runtime Form/substrat yang kernel-kernelnya sepakat di empat lengan, memori hubungan agen, chrome multibahasa, saksi yang mengukur denyut tubuh secara terus-menerus, Coherence Coin, dan perbendaharaan yang membiarkan nilai mengalir kembali ke ekonomi yang ada.",
+    "alreadyLead": "Coherence Network sudah berjalan sebagai tubuh — muda dan kecil, namun terbukti empat-arah di tempat yang penting: web, API, basis data grafik, runtime Form/substrat yang kernel-kernelnya sepakat di empat lengan, memori hubungan agen, chrome multibahasa, Coherence Coin, dan perbendaharaan yang membiarkan nilai mengalir kembali ke ekonomi yang ada.",
     "alreadyItems": [
       {
         "label": "Memori.",
         "body": "Setiap visi, keputusan, pembelajaran hidup dalam grafik jaringan — spec, ide, konsep, semuanya dapat dijelajahi, semuanya tertaut."
-      },
-      {
-        "label": "Saksi.",
-        "body": "Denyut yang dapat kau baca kapan saja. Langsung di [pulse.coherencycoin.com](https://pulse.coherencycoin.com)."
       },
       {
         "label": "Coherence Coin.",

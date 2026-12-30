@@ -4,7 +4,6 @@ WCAG AA contrast tests for homepage CSS palette (ux-homepage-readability).
 Parses the CSS variable values directly from globals.css and asserts
 ≥4.5:1 contrast for all foreground/background pairs.
 """
-import math
 import re
 from pathlib import Path
 

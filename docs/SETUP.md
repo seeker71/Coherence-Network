@@ -35,7 +35,7 @@ process is the bridge/upstream for routes not yet promoted.
 ```bash
 cd api
 pytest -v
-pytest -v --ignore=tests/holdout
+pytest -v
 ```
 
 If needed, use `.venv/bin/pytest`.
@@ -53,12 +53,12 @@ npm run dev
 
 Use the venv Python explicitly for script reliability:
 
-- From repo root: `api/.venv/bin/python api/scripts/<script>.py`
+- From repo root: `api/.venv/bin/python scripts/<script>.py`
 - From `api/`: `.venv/bin/python scripts/<script>.py`
 
 ## Environment
 
-Copy `api/.env.example` to `api/.env` and fill required keys.
+Settings live in `api/config/api.json`; put local overrides in `~/.coherence-network/config.json`.
 
 ## Deployment baseline
 

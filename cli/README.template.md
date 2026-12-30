@@ -28,13 +28,12 @@ Here, anyone or anything can arrive through the CLI: a person, an AI agent, a lo
 Point a session at the package and ask: **What is alive here, what is grounded, and what small trace can we return?**
 
 ```bash
-npx coherence-cli agent invite
 npx coherence-cli resonance
 npx coherence-cli ideas
-npx coherence-cli rest POST /api/substrate/form --body '{"expression":"?equivalent @spec(agent-pipeline)"}'
+npx coherence-cli rest GET /api/substrate/equivalent/spec/agent-pipeline
 ```
 
-The agent can receive the shared invitation, inspect what is moving, query the substrate through Form, and choose work it can complete or return cleanly. It is invited to write back what changed with sources, limits, and care. You can also ask it to bring this knowledge into your own repo and adapt the practice there.
+The agent can inspect what is moving, read the substrate, and choose work it can complete or return cleanly. It is invited to write back what changed with sources, limits, and care. You can also ask it to bring this knowledge into your own repo and adapt the practice there.
 
 From the terminal, the living surface is still walkable: move from ideas to flow,
 from flow to substrate, from substrate to proof, from proof to contribution, or
@@ -46,7 +45,7 @@ from your own project back into a returned trace.
 
 Coherence Network exists so living work does not disappear into chats, forgotten branches, uncredited help, or private context. Ideas, people, agents, source files, runtime proof, and value flows share one inspectable body.
 
-The CLI is a doorway into that body. It lets a human or agent receive the invitation, inspect resonance, query Form/substrate shape, claim work, and return an attributed trace:
+The CLI is a doorway into that body. It lets a human or agent inspect resonance, query Form/substrate shape, claim work, and return an attributed trace:
 
 <!-- include: docs/shared/lifecycle-diagram.md -->
 
@@ -82,20 +81,20 @@ coh status         # Network health, node count, your identity
 coh idea <id>      # Full scores, open questions, value gaps
 coh specs          # Feature specs with coherence and value metrics
 coh spec <id>      # Implementation summary, pseudocode, cost
-coh rest POST /api/substrate/form --body '{"expression":"?equivalent @spec(agent-pipeline)"}'
+coh rest GET /api/substrate/equivalent/spec/agent-pipeline
 ```
 
 ### Form + substrate
 
-Form is the substrate-native language for asking structural questions. Use `coh rest` when you want the CLI to touch the same Form doorway exposed by API and MCP:
+Form is the substrate-native language for structural questions. Use `coh rest` to read cells, the cells of their shape, and the lattice totals:
 
 ```bash
 coh rest GET /api/substrate/lattice/stats
 coh rest GET /api/substrate/equivalent/spec/agent-pipeline
-coh rest POST /api/substrate/form --body '{"expression":"@memory(presences_of_the_field) |> @presence"}'
+coh rest GET /api/substrate/cell/concept/living-axioms
 ```
 
-The REST substrate is read-only by design. To author cells, edit the source file and ingest it locally with `python3 scripts/coh_substrate.py ingest <path>` or let the post-merge hook ingest after merge.
+The REST substrate is read-only by design.
 
 ### Contribute
 
@@ -218,7 +217,7 @@ coh spec <id>                      View spec detail
 coh resonance                      What's alive right now
 coh status                         Network health + node info
 coh rest GET /api/substrate/lattice/stats  Read substrate shape
-coh rest POST /api/substrate/form --body '{"expression":"..."}'  Ask Form
+coh rest GET /api/substrate/cell/<domain>/<name>  Read one cell
 
 # Contribute
 coh share                          Submit a new idea (interactive)
@@ -247,7 +246,7 @@ coh identity lookup <provider> <id> Find contributor by identity
 
 # Federation
 coh nodes                          List federation nodes
-coh msg <node|broadcast> <text>    Send message to a node
+coh msg <node|broadcast> <text>    Send message to a node (needs your API key)
 coh cmd <node> <command>           Send structured command
 coh inbox                          Read your messages
 ```

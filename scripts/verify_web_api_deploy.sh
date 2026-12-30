@@ -5,14 +5,16 @@ API_URL="${1:-${PUBLIC_API_BASE_URL:-}}"
 WEB_URL="${2:-${PUBLIC_WEB_BASE_URL:-}}"
 
 if [[ -z "$API_URL" || -z "$WEB_URL" ]]; then
-  echo "Usage: ./scripts/verify_web_api_deploy.sh <api_base_url> <web_base_url>"
+  echo "Usage: ./scripts/verify_web_api_deploy.sh <api_base_url> <web_base_url> [expected_web_sha]"
   echo "Or set PUBLIC_API_BASE_URL and PUBLIC_WEB_BASE_URL."
   exit 2
 fi
 
+# When given, the website must report this commit in /version.json.
+EXPECTED_SHA="${3:-}"
+
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
-API_HEALTH_SNAPSHOT_FILE="$TMP_DIR/public_api_health_snapshot.json"
 
 CURL_MAX_TIME="${CURL_MAX_TIME:-25}"
 CURL_CONNECT_TIMEOUT="${CURL_CONNECT_TIMEOUT:-5}"
@@ -50,7 +52,6 @@ check_url() {
   local name="$1"
   local url="$2"
   local required_text="${3:-}"
-  local snapshot_file="${4:-}"
   local slug
   slug="$(echo "$name" | tr "[:upper:]" "[:lower:]" | tr -cs "a-z0-9" "_")"
   local headers_file="$TMP_DIR/${slug}.headers.txt"
@@ -115,9 +116,6 @@ check_url() {
       echo "FAIL: expected text not found: $required_text"
       return 1
     fi
-    if [[ -n "$snapshot_file" ]]; then
-      cp "$body_file" "$snapshot_file"
-    fi
     echo "PASS"
     return 0
   fi
@@ -136,17 +134,17 @@ check_url() {
 
 
 check_cors() {
-  local api_health_url="$1"
+  local api_url="$1"
   local web_origin="$2"
   local headers_file="$TMP_DIR/cors_headers.txt"
 
   echo
-  echo "==> CORS check: ${api_health_url} with Origin ${web_origin}"
+  echo "==> CORS check: ${api_url} with Origin ${web_origin}"
 
   if ! run_with_retries "$CURL_RETRIES" "$CURL_RETRY_SLEEP_SECONDS" curl -sS -D "$headers_file" -o /dev/null \
     --max-time "$CURL_MAX_TIME" \
     --connect-timeout "$CURL_CONNECT_TIMEOUT" \
-    -H "Origin: ${web_origin}" "$api_health_url" >/dev/null; then
+    -H "Origin: ${web_origin}" "$api_url" >/dev/null; then
     echo "FAIL: request error"
     return 1
   fi
@@ -163,15 +161,17 @@ check_cors() {
     return 0
   fi
 
-  echo "FAIL: CORS origin is not allowed or health endpoint failed"
+  echo "FAIL: CORS origin is not allowed or the request failed"
   return 1
 }
 
 
 fail=0
-check_url "Public API health" "${API_URL%/}/api/health" "" "$API_HEALTH_SNAPSHOT_FILE" || fail=1
+check_url "Public API health" "${API_URL%/}/api/health" || fail=1
 check_url "Public web root" "${WEB_URL%/}/" || fail=1
-check_cors "${API_URL%/}/api/ping" "${WEB_URL%/}" || fail=1
+check_url "Public groceries" "${API_URL%/}/api/grocery/categories" || fail=1
+check_url "Public web version" "${WEB_URL%/}/version.json" "$EXPECTED_SHA" || fail=1
+check_cors "${API_URL%/}/api/grocery/categories" "${WEB_URL%/}" || fail=1
 
 if [[ "$fail" -eq 0 ]]; then
   echo

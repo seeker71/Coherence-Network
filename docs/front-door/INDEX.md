@@ -13,7 +13,7 @@ and what leaves the conversation.
 | [Coherence skill](../../skills/coherence-network/SKILL.md) | Companion practice in a host that supports skills |
 | [MCP setup](../../mcp-server/README.md) | Local stdio server and tool boundaries |
 | [Public assistant contract](../../web/public/llms.txt) | Public reads, capability limits, and the boundary before publishing |
-| [GPT Action schema](openai-gpt-action.yaml) | Supported REST reads, native lookup, and explicit public submission |
+| [GPT Action schema](openai-gpt-action.yaml) | Supported REST reads and explicit public submission |
 
 ## What is available
 
@@ -25,15 +25,14 @@ available discovery tools and sources; each person chooses disclosure and contac
 The [connection guide](connectors.md) distinguishes current source guidance from
 published packages and the hosted GPT.
 
-Public structural reads include cells, equivalent shapes, and lattice statistics.
-`POST /api/substrate/grounded-ask` carries deployed native lookup when its host
-passes runtime checks; a miss or unavailable carrier is an honest result.
+Public reads include concepts, ideas, news, reactions, voices, the published
+graph, cells, equivalent shapes, and lattice statistics.
 Local `form-cli ask` enters the fkwu body.
 
 ## What sharing means
 
-`POST /api/substrate/ingest` writes to the publicly readable lattice. A chosen
-`status: offered` label does not create private storage or a moderation queue.
+`POST /api/ideas`, with a key the owner holds, adds an idea that everyone can
+read. It is neither private storage nor a moderation queue.
 Before a write, show the destination, exact content, attribution, and visibility;
 use the owner's explicit authorization for that content. Ordinary help, a pause,
 and a request to remember something do not authorize publication.

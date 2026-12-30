@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { useT } from "@/components/MessagesProvider";
 import { SpareKey } from "@/components/identity/SpareKey";
 import { Button } from "@/components/ui/button";
-import { signIn, type Refusal, type SignInOptions } from "@/lib/contributor-sign-in";
+import { signIn, signedInName, type Refusal, type SignInOptions } from "@/lib/contributor-sign-in";
 
 type Act = (contributorId: string) => Promise<void> | void;
 
@@ -17,6 +17,13 @@ type Question = {
   error: Refusal;
   signedInAs?: string;
 };
+
+/** The contributor this browser is signed in as, or "" (also before the page is ready). */
+export function useSignedInName(): string {
+  const [name, setName] = useState("");
+  useEffect(() => setName(signedInName()), []);
+  return name;
+}
 
 /**
  * Do things as a contributor. `asContributor(name, act)` signs this browser in
