@@ -7,7 +7,6 @@ import { createTranslator } from "@/lib/i18n";
 import { DEFAULT_LOCALE, isSupportedLocale, type LocaleCode } from "@/lib/locales";
 import { getApiBase } from "@/lib/api";
 import { LocaleSwitcher } from "@/components/LocaleSwitcher";
-import { RecentlyAlive } from "@/components/RecentlyAlive";
 
 type HubSection = {
   id: string;
@@ -528,22 +527,14 @@ export default async function VisionPage({
         className="mx-auto max-w-3xl px-6 pb-12 space-y-4 text-base text-stone-400 leading-relaxed"
       />
 
-      {/* Recently alive — surfaces the body's attention this week.
-         Concepts trending in /api/views/trending become chips here so
-         the visitor sees the body alive: where attention has been,
-         which concepts other cells have been sitting with. The data
-         is recorded from every page read; this returns it to the
-         visitor instead of leaving the trace silent. */}
-      <RecentlyAlive />
-
-      {/* Discoverability strip — a clear door to the searchable concept
-         garden, lifted up from the depth of the page so a visitor
+      {/* Discoverability strip — a clear door to every concept,
+         lifted up from the depth of the page so a visitor
          arriving with a specific concept in mind can find it without
          scrolling through the curated narrative first. */}
       <section className="max-w-3xl mx-auto px-6 pb-12">
         <div className="grid gap-3">
           <Link
-            href={localizedHref("/concepts/garden?domain=living-collective", lang)}
+            href={localizedHref("/concepts", lang)}
             className="group flex items-center justify-between gap-3 rounded-2xl border border-amber-500/20 bg-amber-500/5 hover:bg-amber-500/10 hover:border-amber-500/30 px-5 py-4 transition-all"
           >
             <div className="space-y-0.5">
@@ -751,7 +742,7 @@ export default async function VisionPage({
 
           <div className="text-center pt-4">
             <Link
-              href={localizedHref("/concepts/garden?domain=living-collective", lang)}
+              href={localizedHref("/concepts", lang)}
               className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-teal-500/10 border border-teal-500/20 text-teal-300/80 hover:bg-teal-500/20 transition-all text-sm font-medium"
             >
               {t("visionIndex.blueprintsBrowseAll")}

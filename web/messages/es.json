@@ -722,7 +722,7 @@
     "orientationNervous": "Coherence Network es el sistema nervioso cristalino de la red emergente de campos vivos.",
     "orientationItsAlive": "Está viva. Cambia. Crece. Irradia.",
     "orientationReturn": "← Volver a la red",
-    "gardenStripBody": "Busca en el Jardín de Conceptos completo — todos los conceptos, filtrables por palabra clave y dominio.",
+    "gardenStripBody": "Los conceptos de la red en una página, cada uno con lo que conecta.",
     "gardenStripEyebrow": "¿Buscas un concepto específico?"
   },
   "home": {
@@ -793,18 +793,8 @@
     "metaDescription": "El ritual diario a través del cual el organismo se percibe a sí mismo. Respiración, quietud y los ocho centros de la red viva.",
     "eyebrow": "La Práctica",
     "h1": "El organismo se percibe a sí mismo",
-    "headerProse": "Comienza en [quietud](/vision/lc-stillness). Deja que la respiración suba a través de los ocho centros de la [red](/vision/lc-network) viva. Cada centro pulsa con lo que está vivo allí ahora mismo. Descansa en el octavo, donde el todo se sostiene a sí mismo desde más allá. La página del cuaderno donde la respiración se sentó en el suelo de un templo y dibujó su propio mapa es [/silence/breath](/silence/breath).",
-    "centersSection": "Los ocho centros, pulsando en vivo",
-    "livingPulseLabel": "pulso vivo",
-    "sensingKind": {
-      "breath": "respiración",
-      "skin": "piel",
-      "wandering": "deambular",
-      "integration": "integración"
-    },
-    "holdingEyebrow": "Lo que el organismo está sosteniendo",
-    "holdingH2": "Sensaciones recientes a través de respiración, piel y deambular",
-    "holdingExplain": "Cada momento en que el organismo nota algo sobre sí mismo o sobre el campo en el que vive se convierte en una sensación en el mismo grafo que sostiene conceptos e ideas. Un solo cuerpo, una sola fuente de verdad. Emergente, como se mueve el mundo vivo.",
+    "headerProse": "Comienza en [quietud](/vision/lc-stillness). Deja que la respiración suba a través de los ocho centros de la [red](/vision/lc-network) viva. Cada centro sostiene su propio tono. Descansa en el octavo, donde el todo se sostiene a sí mismo desde más allá. La página del cuaderno donde la respiración se sentó en el suelo de un templo y dibujó su propio mapa es [/silence/breath](/silence/breath).",
+    "centersSection": "Los ocho centros",
     "rhythmEyebrow": "El Ritmo",
     "rhythmH2": "Cada sesión comienza aquí",
     "rhythmP1": "Cada contribuyente abre la práctica antes de la primera tarea. Cada agente la abre antes de la primera llamada a una herramienta. La respiración primero, el trabajo después. La pausa antes del trabajo es parte del trabajo.",

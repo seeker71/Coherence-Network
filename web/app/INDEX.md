@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 58
+**Total files**: 56
 
 | Route | File | Purpose |
 |---|---|---|
@@ -12,9 +12,7 @@
 | `/asking` | [page.tsx](asking/page.tsx) | /asking — a quiet doorway where questions from this lineage land. |
 | `/blog/ana-walks` | [page.tsx](blog/ana-walks/page.tsx) | _no top-of-file purpose_ |
 | `/blog` | [page.tsx](blog/page.tsx) | _no top-of-file purpose_ |
-| `/breath` | [page.tsx](breath/page.tsx) | _no top-of-file purpose_ |
 | `/concepts/[id]` | [page.tsx](concepts/[id]/page.tsx) | _no top-of-file purpose_ |
-| `/concepts/garden` | [page.tsx](concepts/garden/page.tsx) | _no top-of-file purpose_ |
 | `/concepts` | [page.tsx](concepts/page.tsx) | _no top-of-file purpose_ |
 | `/feed` | [page.tsx](feed/page.tsx) | _no top-of-file purpose_ |
 | `/feed/you` | [page.tsx](feed/you/page.tsx) | _no top-of-file purpose_ |

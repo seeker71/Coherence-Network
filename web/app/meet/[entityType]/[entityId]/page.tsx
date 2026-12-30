@@ -13,11 +13,10 @@ import { InviteBanner } from "@/components/InviteBanner";
  *
  * The premise: a screen is not consumption; it is a meeting. Two
  * organisms (viewer and content) come into contact and the meeting can
- * grow or shrink the vitality of each. This page renders that meeting.
+ * change both. This page renders that meeting.
  *
- * Top: two small vitality pulses — yours, theirs. Both animate when
- * a reaction lands. Middle: the entity hero. Bottom: a reaction bar
- * where every gesture visibly lifts both pulses.
+ * Top: two small pulses — yours, theirs. Both animate when a reaction
+ * lands. Middle: the entity hero. Bottom: a reaction bar.
  */
 
 export const dynamic = "force-dynamic";

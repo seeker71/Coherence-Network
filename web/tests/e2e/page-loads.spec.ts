@@ -9,7 +9,6 @@ const PAGES = [
   { path: '/people', name: 'People' },
   { path: '/feed', name: 'Feed' },
   { path: '/join', name: 'Join' },
-  { path: '/breath', name: 'Breath' },
   { path: '/resonance', name: 'Resonance' },
 ];
 

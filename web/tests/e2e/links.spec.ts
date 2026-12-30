@@ -6,7 +6,6 @@ const PAGES_TO_CHECK = [
   '/news',
   '/people',
   '/vision',
-  '/concepts/garden',
 ];
 
 // Allow generous time: each page may link to 20+ routes and the app is SSR,

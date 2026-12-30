@@ -6,8 +6,6 @@ import {
   type PresenceNode,
   type PresenceSourceVisual,
 } from "@/app/presence-walk/nodes";
-import { getApiBase } from "@/lib/api";
-import { fetchJsonOrNull } from "@/lib/fetch";
 import { DEFAULT_LOCALE, type LocaleCode } from "@/lib/locales";
 
 export type HomePresenceTraceCard = PresenceNode &
@@ -17,9 +15,9 @@ export type HomePresenceTraceCard = PresenceNode &
     image: string;
   };
 
-export async function getHomePresenceTraceCards(
+export function getHomePresenceTraceCards(
   lang: LocaleCode = DEFAULT_LOCALE,
-): Promise<HomePresenceTraceCard[]> {
+): HomePresenceTraceCard[] {
   const homePresence = getPresenceContent(lang).homePresence;
   if (!homePresence) return [];
 
@@ -44,38 +42,11 @@ export async function getHomePresenceTraceCards(
     });
   }
 
-  return Promise.all(
-    cards.map(async (card) => ({
-      ...card,
-      traceMetric: (await resolveLiveTraceMetric(card.traceHref)) ?? card.traceMetric,
-    })),
-  );
+  return cards;
 }
 
 function getSourceVisualImage(sourceVisual: PresenceSourceVisual | undefined): string | undefined {
   if (!sourceVisual) return undefined;
   if (sourceVisual.template === "patterned-release-page") return sourceVisual.backgroundImage;
   return sourceVisual.image;
-}
-
-type FieldStoryTraceResponse = {
-  result?: {
-    events?: number;
-  };
-};
-
-async function resolveLiveTraceMetric(traceHref: string): Promise<string | null> {
-  if (!traceHref.startsWith("/api/field-stories/")) return null;
-
-  // Cached like the other home-page aggregates (the home render reuses this for
-  // ~a minute instead of re-fetching a trace metric per visitor). Keyed by URL.
-  const trace = await fetchJsonOrNull<FieldStoryTraceResponse>(
-    `${getApiBase()}${traceHref}`,
-    { next: { revalidate: 60 } },
-    3500,
-    1,
-  );
-  const events = trace?.result?.events;
-  if (typeof events !== "number" || !Number.isFinite(events)) return null;
-  return `${events} field events`;
 }

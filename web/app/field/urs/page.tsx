@@ -5,14 +5,11 @@ import { join } from "node:path";
 
 import { PageReadPing } from "@/components/content/EditablePageContent";
 import { MarkdownProse } from "@/components/markdown-prose";
-import { getApiBase } from "@/lib/api";
-
-export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Urs Field Story — Coherence Network",
   description:
-    "A source-backed field story and frequency trace exposed through web, API, MCP, CLI, and attribution surfaces.",
+    "A source-backed field story and frequency trace told from its sources.",
 };
 
 type FieldArtifact = {
@@ -29,13 +26,6 @@ type FieldStory = {
   artifacts: FieldArtifact[];
   frequency_bands: string[];
   story_markdown: string;
-  agent_use: {
-    read_api: string;
-    artifact_api: string;
-    contribute_api: string;
-    mcp_tools: string[];
-    cli: string;
-  };
 };
 
 function splitStory(markdown: string) {
@@ -56,7 +46,10 @@ function splitStory(markdown: string) {
   return sections;
 }
 
-async function localFallback(): Promise<FieldStory> {
+const STORY_ON_GITHUB =
+  "https://github.com/seeker71/Coherence-Network/blob/main/docs/field/urs";
+
+async function loadStory(): Promise<FieldStory> {
   const root = join(process.cwd(), "..", "docs", "field", "urs");
   const [manifestRaw, storyMarkdown] = await Promise.all([
     readFile(join(root, "manifest.json"), "utf8"),
@@ -65,22 +58,12 @@ async function localFallback(): Promise<FieldStory> {
   return { ...JSON.parse(manifestRaw), story_markdown: storyMarkdown };
 }
 
-async function loadStory(): Promise<FieldStory> {
-  try {
-    const res = await fetch(`${getApiBase()}/api/field-stories/urs-field-story`, {
-      cache: "no-store",
-    });
-    if (res.ok) return await res.json();
-  } catch {
-    // The route still renders during local web-only work.
-  }
-  return localFallback();
-}
-
 export default async function UrsFieldStoryPage() {
   const story = await loadStory();
   const sections = splitStory(story.story_markdown);
   const artifactsByKind = story.artifacts.reduce<Record<string, FieldArtifact[]>>((acc, artifact) => {
+    // The event traces stay out of the repository, so there is no file to open.
+    if (artifact.kind === "event-trace") return acc;
     acc[artifact.kind] = [...(acc[artifact.kind] || []), artifact];
     return acc;
   }, {});
@@ -112,12 +95,9 @@ export default async function UrsFieldStoryPage() {
             ))}
           </div>
           <div className="flex flex-wrap gap-3 text-sm">
-            <Link className="text-primary underline-offset-4 hover:underline" href="/api/field-stories/urs-field-story">
-              API
-            </Link>
-            <Link className="text-primary underline-offset-4 hover:underline" href="/api/field-stories/urs-field-story/spectrum">
+            <a className="text-primary underline-offset-4 hover:underline" href={`${STORY_ON_GITHUB}/output/current_frequency_spectrum.md`}>
               Spectrum
-            </Link>
+            </a>
             <Link className="text-primary underline-offset-4 hover:underline" href="/people/urs">
               Profile
             </Link>
@@ -138,14 +118,6 @@ export default async function UrsFieldStoryPage() {
         </article>
 
         <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start">
-          <section className="space-y-3 border border-border/70 p-4">
-            <h2 className="text-sm font-medium">Agent surfaces</h2>
-            <div className="space-y-2 text-xs text-muted-foreground">
-              <p><span className="text-foreground">Read:</span> {story.agent_use.read_api}</p>
-              <p><span className="text-foreground">Contribute:</span> {story.agent_use.contribute_api}</p>
-              <p><span className="text-foreground">CLI:</span> {story.agent_use.cli}</p>
-            </div>
-          </section>
           <section className="space-y-4 border border-border/70 p-4">
             <h2 className="text-sm font-medium">Artifacts</h2>
             {Object.entries(artifactsByKind).map(([kind, artifacts]) => (
@@ -156,12 +128,12 @@ export default async function UrsFieldStoryPage() {
                 <ul className="space-y-1 text-xs">
                   {artifacts.map((artifact) => (
                     <li key={artifact.artifact_id}>
-                      <Link
+                      <a
                         className="text-primary underline-offset-4 hover:underline"
-                        href={`/api/field-stories/urs-field-story/artifacts/${artifact.artifact_id}`}
+                        href={`${STORY_ON_GITHUB}/${artifact.path}`}
                       >
                         {artifact.artifact_id}
-                      </Link>
+                      </a>
                     </li>
                   ))}
                 </ul>

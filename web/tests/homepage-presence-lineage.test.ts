@@ -64,7 +64,7 @@ describe("homepage presence lineage", () => {
       const trace = homePresence?.traces?.[slug];
       expect(presenceWalk.presenceNodes?.nodes?.[slug], `${slug} missing node`).toBeTruthy();
       expect(trace?.traceLabel, `${slug} missing trace label`).toBeTruthy();
-      expect(trace?.traceHref, `${slug} missing trace href`).toMatch(/^\/(api|people)\//);
+      expect(trace?.traceHref, `${slug} missing trace href`).toMatch(/^\/(field|people)\//);
       expect(trace?.traceMetric, `${slug} missing trace metric`).toBeTruthy();
       expect(trace?.traceSource, `${slug} missing trace source`).toMatch(/^(docs|web)\//);
       expect(trace?.traceWhy, `${slug} missing trace explanation`).toBeTruthy();

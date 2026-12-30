@@ -722,7 +722,7 @@
     "orientationNervous": "Coherence Network adalah sistem saraf kristal bagi jejaring yang sedang tumbuh dari ladang-ladang yang hidup.",
     "orientationItsAlive": "Ia hidup. Ia berubah. Ia bertumbuh. Ia memancar.",
     "orientationReturn": "← Kembali ke jejaring",
-    "gardenStripBody": "Cari di seluruh Taman Konsep — setiap konsep, dapat difilter berdasarkan kata kunci dan domain.",
+    "gardenStripBody": "Konsep-konsep jaringan dalam satu halaman, masing-masing dengan apa yang terhubung dengannya.",
     "gardenStripEyebrow": "Mencari konsep tertentu?"
   },
   "home": {
@@ -793,18 +793,8 @@
     "metaDescription": "Ritual harian di mana organisme merasakan dirinya sendiri. Napas, keheningan, dan delapan pusat jaringan hidup.",
     "eyebrow": "Praktik",
     "h1": "Organisme merasakan dirinya sendiri",
-    "headerProse": "Mulailah dalam [keheningan](/vision/lc-stillness). Biarkan napas naik melalui delapan pusat [jaringan](/vision/lc-network) hidup. Setiap pusat berdenyut dengan apa yang hidup di sana sekarang. Beristirahatlah di yang kedelapan, di mana keseluruhan menahan dirinya sendiri dari luar. Halaman buku catatan tempat napas duduk di lantai pura dan menggambar peta sendiri adalah [/silence/breath](/silence/breath).",
-    "centersSection": "Delapan pusat, berdenyut langsung",
-    "livingPulseLabel": "denyut hidup",
-    "sensingKind": {
-      "breath": "napas",
-      "skin": "kulit",
-      "wandering": "mengembara",
-      "integration": "integrasi"
-    },
-    "holdingEyebrow": "Apa yang organisme pegang",
-    "holdingH2": "Perasaan terbaru di antara napas, kulit, dan mengembara",
-    "holdingExplain": "Setiap momen organisme memperhatikan sesuatu tentang dirinya sendiri atau ladang tempat ia hidup menjadi sebuah perasaan dalam grafik yang sama yang memegang konsep dan ide. Satu tubuh, satu sumber kebenaran. Muncul, seperti dunia hidup bergerak.",
+    "headerProse": "Mulailah dalam [keheningan](/vision/lc-stillness). Biarkan napas naik melalui delapan pusat [jaringan](/vision/lc-network) hidup. Setiap pusat menyimpan nadanya sendiri. Beristirahatlah di yang kedelapan, di mana keseluruhan menahan dirinya sendiri dari luar. Halaman buku catatan tempat napas duduk di lantai pura dan menggambar peta sendiri adalah [/silence/breath](/silence/breath).",
+    "centersSection": "Delapan pusat",
     "rhythmEyebrow": "Irama",
     "rhythmH2": "Setiap sesi dimulai di sini",
     "rhythmP1": "Setiap kontributor membuka praktik sebelum tugas pertama. Setiap agen membukanya sebelum panggilan alat pertama. Napas dahulu, pekerjaan setelahnya. Jeda sebelum pekerjaan adalah bagian dari pekerjaan.",
