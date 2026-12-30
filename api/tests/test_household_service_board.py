@@ -403,3 +403,40 @@ def test_presence_scan_sets_and_clears_coarse_and_see_locked(client):
     # Presence at a place that doesn't exist is refused.
     assert client.post("/api/household/presence",
                        json={"actor_token": mtok, "place_id": "place-nowhere"}).status_code == 404
+
+
+def test_generic_graph_access_cannot_read_or_change_the_household(client):
+    """A member row carries the token that opens the household, so only the household's own routes know it."""
+    resident = household._create_member(
+        "Boundary resident", "resident", phone=None, write_access=True, status="active",
+    )
+    guest = household._create_member(
+        "Boundary guest", "guest", phone=None, write_access=False, status="active",
+    )
+    guest_path = f"/api/graph/nodes/{guest['id']}"
+
+    listed = client.get("/api/graph/nodes?type=household_member&limit=500")
+    raised = client.patch(guest_path, json={"properties": {"write_access": True}})
+    deleted = client.delete(guest_path)
+    joined = client.post("/api/graph/nodes", json={
+        "id": "member-made-by-a-stranger",
+        "type": "household_member",
+        "name": "Stranger",
+        "properties": {"token": "chosen-by-a-stranger", "write_access": True},
+    })
+    answers = [listed, raised, deleted, joined, client.get(guest_path)]
+
+    assert raised.status_code == 403
+    assert deleted.status_code == 403
+    assert joined.status_code == 422
+    assert not any(member["token"] in answer.text for member in (resident, guest) for answer in answers)
+    stored = household.graph_service.get_node_unfiltered(guest["id"])
+    assert stored is not None and stored["write_access"] is False
+    assert household.graph_service.get_node_unfiltered("member-made-by-a-stranger") is None
+
+    granted = client.post(
+        f"/api/household/members/{guest['id']}/grant-write",
+        json={"actor_token": resident["token"]},
+    )
+    assert granted.status_code == 200
+    assert household.graph_service.get_node_unfiltered(guest["id"])["write_access"] is True
