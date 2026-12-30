@@ -22,6 +22,11 @@ on:
 permissions:
   contents: write
 
+# One at a time: each build sets the others' files aside.
+concurrency:
+  group: sema-companion-latest
+  cancel-in-progress: false
+
 env:
   SIGNED_BY: 6b8958ec8844e764d88d5b9eb241846d913f2a71c8c70c801e88052fadfadb4d
 

@@ -157,9 +157,13 @@ class SovereignWorker(context: Context, params: WorkerParameters) :
                 ExistingPeriodicWorkPolicy.KEEP,
                 PeriodicWorkRequestBuilder<SovereignWorker>(15, TimeUnit.MINUTES).build(),
             )
-            wm.enqueueUniqueWork(
+            now(context, ExistingWorkPolicy.REPLACE)
+        }
+
+        fun now(context: Context, policy: ExistingWorkPolicy = ExistingWorkPolicy.KEEP) {
+            WorkManager.getInstance(context).enqueueUniqueWork(
                 WORK_NAME + "-now",
-                ExistingWorkPolicy.REPLACE,
+                policy,
                 // Expedited so a fresh schedule/boot announces NOW rather than queuing; falls
                 // back to a normal job when the foreground quota is spent (never dropped).
                 OneTimeWorkRequestBuilder<SovereignWorker>()

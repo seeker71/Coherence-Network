@@ -1,8 +1,8 @@
 package com.coherence.sema.service
 
 // The phone as a witness of the hosted service. It is awake when the Mac sleeps and it is outside
-// the server, so it sees what the hub's people see. Whoever beats (the service loop, the Doze
-// alarm, the worker) asks here; a walk through the doors happens at most every ten minutes.
+// the server, so it sees what the hub's people see. The service loop and the worker walk; the
+// Doze alarm sends the last word and wakes the worker; a walk through the doors happens at most every ten minutes.
 // Urs hears once when a door closes and once when it opens again.
 
 import android.app.Notification
@@ -21,9 +21,17 @@ import java.net.URL
 object DoorWatch {
     private const val LIST = "https://raw.githubusercontent.com/seeker71/Coherence-Network/main/config/doors.json"
     private const val EVERY_MS = 10 * 60_000L
+    private const val FRESH_MS = 30 * 60_000L
     private const val CHANNEL_ID = "hosted-service"
 
-    // What goes on the mesh beside this beat's own channel.
+    // The last word while it is fresh, for a caller that cannot wait: the Doze alarm has seconds.
+    fun kept(ctx: Context): String? {
+        val kept = ctx.getSharedPreferences("doors", Context.MODE_PRIVATE)
+        val since = System.currentTimeMillis() - kept.getLong("walked_at", 0)
+        return if (since in 0 until FRESH_MS) kept.getString("said", null) else null
+    }
+
+    // What goes on the mesh beside this beat's own channel. It may walk, for up to a minute.
     @Synchronized
     fun said(ctx: Context): String {
         val kept = ctx.getSharedPreferences("doors", Context.MODE_PRIVATE)
