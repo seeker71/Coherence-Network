@@ -19,7 +19,8 @@
     "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresencePulse.kt",
     "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresenceService.kt",
     "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/SovereignWorker.kt",
-    "mobile/sema-companion/app/src/test/java/com/coherence/sema/data/DoorsTest.kt"
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/data/DoorsTest.kt",
+    "scripts/validate_commit_evidence.py"
   ],
   "change_files": [
     ".github/workflows/hostinger-auto-deploy.yml",
@@ -38,7 +39,8 @@
     "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresencePulse.kt",
     "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresenceService.kt",
     "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/SovereignWorker.kt",
-    "mobile/sema-companion/app/src/test/java/com/coherence/sema/data/DoorsTest.kt"
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/data/DoorsTest.kt",
+    "scripts/validate_commit_evidence.py"
   ],
   "change_intent": "runtime_fix",
   "idea_ids": [
