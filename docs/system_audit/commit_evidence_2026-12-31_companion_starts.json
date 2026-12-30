@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-31",
+  "thread_branch": "claude/companion-starts",
+  "commit_scope": "The phone app starts without the camera where Android refuses it, and says on the mesh when it crashed.",
+  "files_owned": [
+    "docs/system_audit/commit_evidence_2026-12-31_companion_starts.json",
+    "mobile/sema-companion/app/src/main/AndroidManifest.xml",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/SemaApplication.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/CrashNote.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/satsang/RecordingService.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresenceService.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/SovereignWorker.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/CrashNoteTest.kt"
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2026-12-31_companion_starts.json",
+    "mobile/sema-companion/app/src/main/AndroidManifest.xml",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/SemaApplication.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/CrashNote.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/satsang/RecordingService.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresenceService.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/SovereignWorker.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/CrashNoteTest.kt"
+  ],
+  "change_intent": "runtime_fix",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "companion-starts-20261231"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "Six unit tests pass and the APK builds. The refusal itself was read in the Android documentation; no device was attached.",
+    "commands": [
+      "cd mobile/sema-companion && ./gradlew testDebugUnitTest assembleDebug"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "The phone takes the new APK with its next beat."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/CrashNoteTest.kt"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "After an update the phone is on the mesh with the new version and its presence channel, and says no crash.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Read the active channels of the phone on the mesh after its update"
+    ]
+  }
+}

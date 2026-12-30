@@ -75,7 +75,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
     fun startRecording() {
         roomEars.pause()   // the recorder takes the mic; the room ear waits
         com.coherence.sema.satsang.RecordingService.start(getApplication())
-        _recording.value = true
+        _recording.value = com.coherence.sema.satsang.RecordingService.may(getApplication())
     }
 
     fun stopRecording() {

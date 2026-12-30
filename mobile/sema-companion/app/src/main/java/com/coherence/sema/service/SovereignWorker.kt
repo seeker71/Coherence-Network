@@ -26,6 +26,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.coherence.sema.BuildConfig
+import com.coherence.sema.core.CrashNote
 import com.coherence.sema.core.DeviceIdentity
 import com.coherence.sema.core.SelfUpdate
 import com.coherence.sema.data.MeshClient
@@ -72,7 +73,7 @@ class SovereignWorker(context: Context, params: WorkerParameters) :
             MeshClient.heartbeat(
                 organId = organ,
                 listening = true,
-                activeChannels = listOfNotNull("sovereign-beat", DoorWatch.said(ctx), SelfUpdate.refused(ctx)),
+                activeChannels = listOfNotNull("sovereign-beat", DoorWatch.said(ctx), SelfUpdate.refused(ctx), CrashNote.said(ctx)),
             )
         } catch (e: Exception) { /* the mesh ages the silent honestly; next beat retries */ }
 
