@@ -127,5 +127,10 @@ private fun Header(state: AppState) {
             style = MaterialTheme.typography.bodySmall,
             color = SemaColors.InkDim,
         )
+        Spacer(Modifier.weight(1f))
+        Column(horizontalAlignment = Alignment.End) {
+            Text(state.version, style = MaterialTheme.typography.labelMedium, color = SemaColors.InkDim, maxLines = 1)
+            Text("updated ${state.updated("d MMM HH:mm")}", style = MaterialTheme.typography.labelMedium, color = SemaColors.InkFaint, maxLines = 1)
+        }
     }
 }
