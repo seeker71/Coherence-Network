@@ -6,7 +6,7 @@ import { resolvePresenceGraphNode } from "@/lib/presence-node";
 /**
  * /people/[id]/edit — refine any presence's primary data.
  *
- * Anyone arriving here can shape the data this presence is composed
+ * Its own contributor, or whoever added it, shapes the data it is composed
  * from: the core text fields (name, tagline, description, image,
  * slug), the public presence URLs across platforms, and the
  * relationship edges that weave this presence into the field. The
@@ -83,8 +83,8 @@ export default async function PresenceEditPage({
           {node.name || node.id}
         </h1>
         <p className="text-sm text-muted-foreground max-w-2xl leading-relaxed">
-          Anything below can be corrected. The presence page rebuilds
-          itself from this data, so what you change here is what visitors
+          The presence page rebuilds itself from this data, so what its
+          contributor, or whoever added it, changes here is what visitors
           will see — image, tagline, description, the platforms linked
           from the page, and the relationships that weave this presence
           into the field.

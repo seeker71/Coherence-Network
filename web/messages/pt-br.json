@@ -423,12 +423,8 @@
     "stepInCount1": "entrar · 1 mantido aberto",
     "stepInCountN": "entrar · {n} em aberto",
     "signInEyebrow": "Voltando em um novo dispositivo?",
-    "signInLede": "Sua presença vive no campo, não neste navegador. Digite o email com o qual você se registrou e seu canto inteiro se abre neste dispositivo também.",
-    "signInPlaceholder": "voce@exemplo.com",
-    "signInCta": "Abrir neste dispositivo",
-    "signInWorking": "Abrindo…",
-    "signInNotFound": "Esse email ainda não está registrado. Entre no Coletivo Vivo para participar.",
-    "signInError": "O campo está quieto agora. Tente novamente em um momento."
+    "signInLede": "Sua presença vive no campo, não neste navegador. Entre com seu nome e a chave que você guardou, e seu canto se abre neste dispositivo também.",
+    "signInCta": "Entrar"
   },
   "invite": {
     "eyebrow": "Trazer alguém para dentro",
@@ -614,6 +610,7 @@
     "signed_in": "Este navegador está conectado como {signedInAs}. Para continuar como {name}, ele abre mão dessa chave.",
     "bad_request": "Isso não funcionou. Recarregue a página e tente de novo.",
     "api_unavailable": "Não foi possível alcançar a rede. Tente de novo em instantes.",
+    "proof_needed": "Este nome só se abre com a chave dele. Entre com a chave que você guardou e tente de novo.",
     "keyLabel": "Sua chave de API para {name}",
     "useKey": "Usar esta chave",
     "switchTo": "Mudar para {name}",

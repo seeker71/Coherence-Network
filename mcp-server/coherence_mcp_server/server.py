@@ -308,7 +308,7 @@ TOOLS: list[Tool] = [
     ),
     Tool(
         name="coherence_node_message_send",
-        description="Send a federation node message. Use to stream awareness out as durable node-to-node text or command payloads.",
+        description="Send a federation node message. Use to stream awareness out as durable node-to-node text or command payloads. Needs a contributor's API key.",
         inputSchema={
             "type": "object",
             "required": ["from_node_id", "text"],
@@ -444,7 +444,7 @@ TOOLS: list[Tool] = [
     ),
     Tool(
         name="coherence_create_edge",
-        description="Create a typed relationship edge between two entities in the graph.",
+        description="Create a typed relationship edge between two entities in the graph. Needs an API key; an edge from a contributor needs that contributor's own.",
         inputSchema={
             "type": "object",
             "required": ["from_id", "to_id", "type"],
@@ -521,7 +521,7 @@ TOOLS: list[Tool] = [
     ),
     Tool(
         name="coherence_link_concepts",
-        description="Create a typed relationship edge between two concepts in the Living Codex ontology.",
+        description="Create a typed relationship edge between two concepts in the Living Codex ontology. Needs a contributor's API key.",
         inputSchema={
             "type": "object",
             "required": ["from_id", "relationship_type", "to_id"],

@@ -14,8 +14,11 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { useT } from "@/components/MessagesProvider";
+import { needsProof } from "@/lib/error-text";
 import {
   NAME_KEY,
+  claimTokenFor,
   ensureContributorId,
   readIdentity,
 } from "@/lib/identity";
@@ -25,6 +28,7 @@ import {
 } from "@/components/inspired-by/shared";
 
 export function InspiredByRail() {
+  const t = useT();
   const [contributorId, setContributorId] = useState<string>("");
   const [name, setName] = useState<string>("");
   const [draftName, setDraftName] = useState<string>("");
@@ -76,12 +80,14 @@ export function InspiredByRail() {
       const r = await fetch(`${apiBase}/api/inspired-by`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: text, source_contributor_id: cid }),
+        body: JSON.stringify({ name: text, source_contributor_id: cid, claim_token: claimTokenFor(cid) }),
       });
       if (!r.ok) {
         const body = await r.json().catch(() => ({}));
         setError(
-          typeof body?.detail === "string" ? body.detail : "Couldn't resolve that.",
+          needsProof(r)
+            ? t("signIn.proof_needed")
+            : typeof body?.detail === "string" ? body.detail : "Couldn't resolve that.",
         );
         return;
       }
@@ -90,21 +96,26 @@ export function InspiredByRail() {
     } finally {
       setBusy(false);
     }
-  }, [input, busy, ensureName, contributorId, apiBase, reload]);
+  }, [input, busy, ensureName, contributorId, apiBase, reload, t]);
 
   const remove = useCallback(
     async (edgeId: string) => {
       setItems((prev) => prev.filter((it) => it.edge_id !== edgeId));
+      setError(null);
+      const claimToken = claimTokenFor(contributorId);
       try {
-        await fetch(
+        const r = await fetch(
           `${apiBase}/api/inspired-by/${encodeURIComponent(edgeId)}`,
-          { method: "DELETE" },
+          { method: "DELETE", headers: claimToken ? { "X-Claim-Token": claimToken } : {} },
         );
+        if (r.ok) return;
+        setError(t(needsProof(r) ? "signIn.proof_needed" : "signIn.api_unavailable"));
       } catch {
-        reload();
+        setError(t("signIn.api_unavailable"));
       }
+      reload();
     },
-    [apiBase, reload, setItems],
+    [apiBase, contributorId, reload, setItems, t],
   );
 
   return (

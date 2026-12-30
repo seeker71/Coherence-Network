@@ -1,10 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { NextRequest } from "next/server";
 
-import { POST as proxied } from "@/app/api/[...path]/route";
+import { DELETE as removed, POST as proxied } from "@/app/api/[...path]/route";
 import { POST as welcome } from "@/app/session/welcome/route";
+import { PresenceRefineForm, statusAfter } from "@/components/presence/PresenceRefineForm";
+import { RefineDoorway } from "@/components/presence/RefineDoorway";
 import { signIn } from "@/lib/contributor-sign-in";
 import { CONTRIBUTOR_KEY, claimTokenFor, clearLocalIdentity, ensureContributorId, keepContributor, NAME_KEY } from "@/lib/identity";
+import { needsProof } from "@/lib/error-text";
+import { BUNDLES } from "@/messages/manifest";
 
 const upstream = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -44,7 +52,9 @@ describe("keeping who the API says a visitor is", () => {
     keepContributor({ contributor_id: "email-2", claim_token: "cl_b" });
     expect(localStorage.getItem(CONTRIBUTOR_KEY)).toBe("email-2");
     expect([claimTokenFor("maya-1"), claimTokenFor("email-2")]).toEqual(["cl_a", "cl_b"]);
-    expect([claimTokenFor("maya"), claimTokenFor(""), claimTokenFor("constructor")]).toEqual(["", "", ""]);
+    expect([claimTokenFor("maya"), claimTokenFor(""), claimTokenFor("constructor"), claimTokenFor(null)]).toEqual([
+      undefined, undefined, undefined, undefined,
+    ]);
   });
 
   it("keeps the token when a later answer has none, and the id when the words have no author", () => {
@@ -61,7 +71,7 @@ describe("keeping who the API says a visitor is", () => {
     expect(await ensureContributorId("")).toBe("maya-1");
     expect(claimTokenFor("maya-1")).toBe("cl_a");
     clearLocalIdentity();
-    expect(claimTokenFor("maya-1")).toBe("");
+    expect(claimTokenFor("maya-1")).toBeUndefined();
   });
 });
 
@@ -73,7 +83,15 @@ describe("a first key for a contributor this browser made", () => {
     expect(await signIn("maya-1")).toEqual({ ok: true, contributorId: "maya-1" });
     expect(sent()).toMatchObject({ name: "maya-1", claim_token: "cl_a" });
     expect(upstream.mock.calls[0][0]).toBe("/session/welcome");
-    expect(claimTokenFor("maya-1")).toBe("");
+    expect(claimTokenFor("maya-1")).toBeUndefined();
+  });
+
+  it("acts as whoever it signed in as, also after speaking as someone else", async () => {
+    localStorage.setItem(NAME_KEY, "Maya");
+    upstream.mockResolvedValue(json({ contributor_id: "alice" }));
+    await signIn("alice", { apiKey: "cc_kept" });
+    expect(localStorage.getItem(CONTRIBUTOR_KEY)).toBe("alice");
+    expect(localStorage.getItem(NAME_KEY)).toBe("Maya");
   });
 
   it("sends nothing for another name, and keeps the token then", async () => {
@@ -86,6 +104,9 @@ describe("a first key for a contributor this browser made", () => {
   it("keeps the token after a refusal and when nobody answers", async () => {
     upstream.mockResolvedValueOnce(json({ error: "name_held" }, 409));
     expect(await signIn("maya-1")).toMatchObject({ ok: false, error: "name_held" });
+    upstream.mockResolvedValueOnce(json({ error: "name_held" }, 409));
+    await signIn("alice");
+    expect(localStorage.getItem(CONTRIBUTOR_KEY)).toBe("maya-1");
     upstream.mockRejectedValueOnce(new Error("offline"));
     expect(await signIn("maya-1")).toMatchObject({ ok: false, error: "api_unavailable" });
     expect(claimTokenFor("maya-1")).toBe("cl_a");
@@ -120,4 +141,52 @@ describe("the site's own routes", () => {
       expect(new Headers(upstream.mock.calls[0][1]?.headers).get("x-api-key")).toBe("cc_mine");
     },
   );
+
+  it("the proxy passes the proof on in body and header, and hands a refusal back", async () => {
+    upstream.mockImplementation(async () => json({ detail: "Not yours." }, 403));
+    const context = { params: Promise.resolve({ path: ["inspired-by", "edge-1"] }) };
+    const request = new NextRequest("http://web.test/api/inspired-by/edge-1", {
+      method: "DELETE",
+      headers: { host: "web.test", "x-claim-token": "cl_a" },
+    });
+    const answer = await removed(request, context);
+    expect(new Headers(upstream.mock.calls[0][1]?.headers).get("x-claim-token")).toBe("cl_a");
+    expect(upstream.mock.calls[0][0]).not.toContain("cl_a");
+    expect(answer.status).toBe(403);
+    expect(needsProof(answer)).toBe(true);
+  });
+});
+
+describe("speaking for a contributor", () => {
+  it.each([
+    ["components/MeetingSurface.tsx", 3],
+    ["components/ReactionBar.tsx", 1],
+    ["app/vision/[conceptId]/_components/ConceptVoices.tsx", 1],
+  ])("%s sends the proof beside each id", (file, calls) => {
+    const source = readFileSync(join(process.cwd(), file), "utf8");
+    const beside = /author_id: contributorId( \|\| undefined)?,\s+claim_token: claimTokenFor\(contributorId\),/g;
+    expect(source.match(beside)).toHaveLength(calls);
+    expect(source.match(/\bauthor_id: contributorId/g)).toHaveLength(calls);
+  });
+
+  it("tells a refusal in words, in every language", () => {
+    expect([401, 403, 404, 500, 200].map((status) => needsProof(new Response(null, { status })))).toEqual([
+      true, true, false, false, false,
+    ]);
+    expect([200, 401, 403, 500].map((status) => statusAfter(new Response(null, { status })))).toEqual([
+      "saved", "sign-in", "not-yours", "error",
+    ]);
+    for (const bundle of Object.values(BUNDLES)) {
+      expect((bundle.signIn as Record<string, string>).proof_needed).toMatch(/\w/);
+    }
+  });
+
+  it("shows the controls that change a presence only to somebody signed in", () => {
+    const html = (element: React.ReactElement) => renderToStaticMarkup(element);
+    const form = html(createElement(PresenceRefineForm, { node: { id: "contributor:maya-1", type: "contributor" } }));
+    expect(form).toContain('href="/welcome"');
+    expect(form).not.toMatch(/<(input|textarea|button)/);
+    const identity = { id: "contributor:maya-1", name: "Maya" } as React.ComponentProps<typeof RefineDoorway>["identity"];
+    expect(html(createElement(RefineDoorway, { identity }))).toBe("");
+  });
 });

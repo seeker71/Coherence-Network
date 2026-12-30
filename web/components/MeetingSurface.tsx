@@ -16,8 +16,9 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { getApiBase } from "@/lib/api";
-import { useLocale } from "@/components/MessagesProvider";
-import { keepContributor } from "@/lib/identity";
+import { useLocale, useT } from "@/components/MessagesProvider";
+import { needsProof } from "@/lib/error-text";
+import { claimTokenFor, keepContributor } from "@/lib/identity";
 
 const CONTRIBUTOR_KEY = "cc-contributor-id";
 const NAME_KEY = "cc-reaction-author-name";
@@ -92,6 +93,7 @@ export function MeetingSurface({
   strings,
 }: Props) {
   const locale = useLocale();
+  const t = useT();
 
   const [meeting, setMeeting] = useState<Familiarity | null>(null);
   const [authorName, setAuthorName] = useState<string>("");
@@ -103,6 +105,7 @@ export function MeetingSurface({
   const [sayText, setSayText] = useState("");
   const [sayingName, setSayingName] = useState("");
   const [sayState, setSayState] = useState<"idle" | "sending" | "sent">("idle");
+  const [refusal, setRefusal] = useState("");
   const fingerprintRef = useRef<string>("");
   const heartbeat = useRef<ReturnType<typeof setInterval> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -204,15 +207,16 @@ export function MeetingSurface({
           emoji,
           locale,
           author_id: contributorId,
+          claim_token: claimTokenFor(contributorId),
           device_fingerprint: fingerprint,
           invited_by: invitedBy || undefined,
         }),
       });
+      setRefusal(refusalOf(res));
+      if (!res.ok) return;
       // Persist the minted contributor_id when the server auto-graduated.
       try {
-        if (res.ok) {
-          setContributorId(keepContributor(await res.json()) || null);
-        }
+        setContributorId(keepContributor(await res.json()) || null);
       } catch { /* non-critical */ }
       triggerPulse();
       loadMeeting();
@@ -223,6 +227,11 @@ export function MeetingSurface({
         setSayingName(authorName);
       }
     } catch { /* transient */ }
+  }
+
+  function refusalOf(res: Response): string {
+    if (res.ok) return "";
+    return t(needsProof(res) ? "signIn.proof_needed" : "signIn.api_unavailable");
   }
 
   async function saySomething() {
@@ -256,8 +265,9 @@ export function MeetingSurface({
       // every subsequent surface (reactions, profile, feed) attributes
       // her correctly. No signup screen, no private key — contribution
       // IS the registration.
+      let res: Response;
       if (entityType === "concept") {
-        const res = await fetch(`${base}/api/concepts/${encodeURIComponent(entityId)}/voices`, {
+        res = await fetch(`${base}/api/concepts/${encodeURIComponent(entityId)}/voices`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -265,17 +275,13 @@ export function MeetingSurface({
             body,
             locale,
             author_id: contributorId,
+            claim_token: claimTokenFor(contributorId),
             device_fingerprint: fingerprint,
             invited_by: invitedBy || undefined,
           }),
         });
-        try {
-          if (res.ok) {
-            setContributorId(keepContributor(await res.json()) || null);
-          }
-        } catch { /* non-critical */ }
       } else {
-        const res = await fetch(`${base}/api/reactions/${entityType}/${entityId}`, {
+        res = await fetch(`${base}/api/reactions/${entityType}/${entityId}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -283,16 +289,20 @@ export function MeetingSurface({
             comment: body,
             locale,
             author_id: contributorId,
+            claim_token: claimTokenFor(contributorId),
             device_fingerprint: fingerprint,
             invited_by: invitedBy || undefined,
           }),
         });
-        try {
-          if (res.ok) {
-            setContributorId(keepContributor(await res.json()) || null);
-          }
-        } catch { /* non-critical */ }
       }
+      setRefusal(refusalOf(res));
+      if (!res.ok) {
+        setSayState("idle");
+        return;
+      }
+      try {
+        setContributorId(keepContributor(await res.json()) || null);
+      } catch { /* non-critical */ }
       setSayState("sent");
       setSayText("");
       triggerPulse();
@@ -447,6 +457,14 @@ export function MeetingSurface({
           <GestureButton emoji="🔥" label={strings.amplify} onClick={() => react("🔥")} tint="rose" />
         </div>
 
+        {refusal && (
+          <p role="alert" className="mt-4 text-center text-xs text-amber-200/90">
+            {refusal}{" "}
+            <Link href="/welcome" className="underline">
+              {t("me.signInCta")}
+            </Link>
+          </p>
+        )}
         {gestured && !contributorId && (
           <p className="mt-4 text-center text-xs text-teal-200/80">
             {strings.inviteHint}{" "}

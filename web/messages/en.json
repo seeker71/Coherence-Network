@@ -423,12 +423,8 @@
     "stepInCount1": "step in · 1 held open",
     "stepInCountN": "step in · {n} held open",
     "signInEyebrow": "Returning on a new device?",
-    "signInLede": "Your presence lives on the field, not this browser. Type the email you registered with and your full corner opens on this device too.",
-    "signInPlaceholder": "you@example.com",
-    "signInCta": "Open on this device",
-    "signInWorking": "Opening…",
-    "signInNotFound": "That email hasn't registered yet. Step into The Living Collective to join.",
-    "signInError": "The field is quiet right now. Try again in a moment."
+    "signInLede": "Your presence lives on the field, not this browser. Sign in with the name and the key you kept, and your corner opens on this device too.",
+    "signInCta": "Sign in"
   },
   "invite": {
     "eyebrow": "Bring someone in",
@@ -614,6 +610,7 @@
     "signed_in": "This browser is signed in as {signedInAs}. To go on as {name}, it lets go of that key.",
     "bad_request": "That did not work. Reload the page and try again.",
     "api_unavailable": "The network could not be reached. Try again in a moment.",
+    "proof_needed": "This name opens only with its key. Sign in with the key you kept, then try again.",
     "keyLabel": "Your API key for {name}",
     "useKey": "Use this key",
     "switchTo": "Switch to {name}",

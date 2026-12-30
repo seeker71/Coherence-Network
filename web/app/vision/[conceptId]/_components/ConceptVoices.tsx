@@ -13,7 +13,8 @@ import { useEffect, useState } from "react";
 import { getApiBase } from "@/lib/api";
 import { useT, useLocale } from "@/components/MessagesProvider";
 import { ReactionBar } from "@/components/ReactionBar";
-import { keepContributor, NAME_KEY, readIdentity } from "@/lib/identity";
+import { needsProof } from "@/lib/error-text";
+import { claimTokenFor, keepContributor, NAME_KEY, readIdentity } from "@/lib/identity";
 
 interface Voice {
   id: string;
@@ -93,13 +94,14 @@ export function ConceptVoices({ conceptId }: Props) {
           locale,
           location: location.trim() || undefined,
           author_id: contributorId || undefined,
+          claim_token: claimTokenFor(contributorId),
           device_fingerprint: fingerprint,
           invited_by: invitedBy || undefined,
         }),
       });
       if (!res.ok) {
         const payload = await res.json().catch(() => ({}));
-        setError(payload?.detail || "unable to offer voice");
+        setError(needsProof(res) ? t("signIn.proof_needed") : payload?.detail || "unable to offer voice");
         return;
       }
       const { claim_token, ...newVoice }: Voice & { claim_token?: string | null } = await res.json();

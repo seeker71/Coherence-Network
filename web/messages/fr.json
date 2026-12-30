@@ -423,12 +423,8 @@
     "stepInCount1": "entrer · 1 tenu ouvert",
     "stepInCountN": "entrer · {n} en attente",
     "signInEyebrow": "Vous revenez sur un nouvel appareil ?",
-    "signInLede": "Votre présence vit dans le champ, pas dans ce navigateur. Tapez l'email avec lequel vous vous êtes inscrit·e et votre espace s'ouvre aussi sur cet appareil.",
-    "signInPlaceholder": "vous@exemple.com",
-    "signInCta": "Ouvrir sur cet appareil",
-    "signInWorking": "Ouverture…",
-    "signInNotFound": "Cet email n'est pas encore enregistré. Entrez dans Le Collectif Vivant pour rejoindre.",
-    "signInError": "Le champ est silencieux en ce moment. Réessayez dans un instant."
+    "signInLede": "Votre présence vit dans le champ, pas dans ce navigateur. Connectez-vous avec votre nom et la clé que vous avez gardée, et votre espace s'ouvre aussi sur cet appareil.",
+    "signInCta": "Se connecter"
   },
   "invite": {
     "eyebrow": "Accueillir quelqu'un",
@@ -614,6 +610,7 @@
     "signed_in": "Ce navigateur est connecté en tant que {signedInAs}. Pour continuer en tant que {name}, il abandonne cette clé.",
     "bad_request": "Cela n'a pas fonctionné. Recharge la page et réessaie.",
     "api_unavailable": "Le réseau est injoignable. Réessaie dans un instant.",
+    "proof_needed": "Ce nom ne s'ouvre qu'avec sa clé. Connecte-toi avec la clé que tu as gardée, puis réessaie.",
     "keyLabel": "Ta clé d'API pour {name}",
     "useKey": "Utiliser cette clé",
     "switchTo": "Passer à {name}",

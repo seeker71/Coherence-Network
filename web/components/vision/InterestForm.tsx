@@ -111,14 +111,8 @@ export function InterestForm() {
         throw new Error(msg);
       }
 
-      // The backend register endpoint returns the interested-person
-      // id AND the contributor_id (same email → same contributor on
-      // every device the visitor ever opens the app on). Persisting
-      // both locally is what makes the 'You' page remember them.
-      //
-      // Backend is the source of truth for profile + identity;
-      // localStorage is a fast cache that can be rebuilt any time
-      // via /api/contributors/claim-by-identity on a new device.
+      // The answer says which contributor this visitor is. Keeping it here is
+      // what makes the 'You' page remember them.
       const data = await res.json().catch(() => ({}));
       try {
         const trimmed = form.name.trim();

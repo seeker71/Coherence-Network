@@ -17,7 +17,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getApiBase } from "@/lib/api";
 import { useT, useLocale } from "@/components/MessagesProvider";
-import { keepContributor } from "@/lib/identity";
+import { needsProof } from "@/lib/error-text";
+import { claimTokenFor, keepContributor } from "@/lib/identity";
 
 type EntityType =
   | "concept"
@@ -159,13 +160,14 @@ export function ReactionBar({
           locale,
           parent_reaction_id: params.parentId ?? null,
           author_id: contributorId || undefined,
+          claim_token: claimTokenFor(contributorId),
           device_fingerprint: fp || undefined,
           invited_by: invitedBy || undefined,
         }),
       });
       if (!res.ok) {
         const payload = await res.json().catch(() => ({}));
-        setError(payload?.detail || "could not send reaction");
+        setError(needsProof(res) ? t("signIn.proof_needed") : payload?.detail || "could not send reaction");
         return;
       }
       // Persist minted contributor_id when the server auto-graduated us.

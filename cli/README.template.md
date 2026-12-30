@@ -246,7 +246,7 @@ coh identity lookup <provider> <id> Find contributor by identity
 
 # Federation
 coh nodes                          List federation nodes
-coh msg <node|broadcast> <text>    Send message to a node
+coh msg <node|broadcast> <text>    Send message to a node (needs your API key)
 coh cmd <node> <command>           Send structured command
 coh inbox                          Read your messages
 ```
