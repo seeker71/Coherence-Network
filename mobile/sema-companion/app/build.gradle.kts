@@ -26,6 +26,8 @@ android {
         versionName = "0.1." + versionCode
     }
     signingConfigs {
+        // CI names the key of the installed app; at home it is the usual ~/.android/debug.keystore.
+        System.getenv("SEMA_KEYSTORE")?.let { getByName("debug").storeFile = file(it) }
         if (hasReleaseSigning) {
             create("release") {
                 storeFile = file(signingProperties.getProperty("storeFile"))

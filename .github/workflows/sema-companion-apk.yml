@@ -52,8 +52,8 @@ jobs:
         env:
           KEYSTORE: ${{ secrets.SEMA_COMPANION_KEYSTORE }}
         run: |
-          mkdir -p ~/.android
-          printf '%s' "$KEYSTORE" | base64 -d > ~/.android/debug.keystore
+          printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/companion.keystore"
+          echo "SEMA_KEYSTORE=$RUNNER_TEMP/companion.keystore" >> "$GITHUB_ENV"
 
       - name: Build APK
         working-directory: mobile/sema-companion
@@ -63,8 +63,10 @@ jobs:
 
       - name: Stamp artifact
         run: |
-          "$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)/apksigner" verify --print-certs \
-            mobile/sema-companion/app/build/outputs/apk/debug/app-debug.apk | grep -q "$SIGNED_BY"
+          signer="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          certs="$("$signer" verify --print-certs mobile/sema-companion/app/build/outputs/apk/debug/app-debug.apk)"
+          echo "$certs"
+          [[ "$certs" == *"$SIGNED_BY"* ]]
           cp mobile/sema-companion/app/build/outputs/apk/debug/app-debug.apk \
              sema-companion-${{ steps.ver.outputs.code }}.apk
 
