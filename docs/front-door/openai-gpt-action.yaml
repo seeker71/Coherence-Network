@@ -11,18 +11,6 @@ info:
 servers:
   - url: https://api.coherencycoin.com
 paths:
-  /api/agent/invitation:
-    get:
-      operationId: getInvitation
-      summary: Read the network welcome and entry surfaces.
-      responses:
-        "200":
-          description: The current invitation.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
   /api/substrate/cell/{domain}/{name}:
     get:
       operationId: getCell
@@ -49,31 +37,6 @@ paths:
                 additionalProperties: true
         "404":
           description: No matching cell; do not invent a source.
-  /api/substrate/equivalent/{domain}/{name}:
-    get:
-      operationId: getEquivalent
-      summary: Read cells sharing a structural shape; this does not prove semantic agreement.
-      parameters:
-        - name: domain
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: name
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: The Blueprint and matching cells.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-        "404":
-          description: No matching cell.
   /api/substrate/lattice/stats:
     get:
       operationId: getLatticeStats
@@ -89,52 +52,6 @@ paths:
                   blueprints_total: {type: integer}
                   recipes_total: {type: integer}
                   cells_total: {type: integer}
-  /api/substrate/grounded-ask:
-    post:
-      operationId: groundedAsk
-      summary: Ask the deployed native lookup for an answer and its trust receipt.
-      description: >-
-        Sends query text to the API. Use the minimum non-sensitive context needed.
-        Inspect returned trust fields and sufficiency before attributing a native
-        answer. Unavailable or insufficient lookup is not proof for the host's
-        own reasoning. This is not a general chat or artifact-generation service.
-      x-openai-isConsequential: false
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [query]
-              properties:
-                query:
-                  type: string
-                  minLength: 1
-                  maxLength: 10000
-                  description: A nonblank question without control characters.
-      responses:
-        "200":
-          description: Native answer and runtime/source trust receipt.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  answer: {type: string}
-                  trust: {type: string}
-                  trust_fields:
-                    type: object
-                    additionalProperties: {type: string}
-                  grounded_node_id: {type: [string, "null"]}
-                  source_path: {type: [string, "null"]}
-                  kernel_runtime: {type: string}
-                additionalProperties: true
-        "422":
-          description: Invalid query.
-        "503":
-          description: Native carrier or required runtime evidence unavailable.
-        "504":
-          description: Native lookup timed out; no native answer established.
   /api/substrate/ingest:
     post:
       operationId: offerContent

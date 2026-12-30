@@ -7,7 +7,7 @@ an artifact can proceed without a network account or installation.
 Public entry points:
 
 - [Coherence Network](https://coherencycoin.com)
-- [Live API documentation](https://api.coherencycoin.com/docs)
+- [The API's routes](https://github.com/seeker71/coherence-seed/blob/main/spec/network.md)
 - [Source repository](https://github.com/seeker71/Coherence-Network)
 
 ## Available doors

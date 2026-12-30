@@ -131,8 +131,7 @@ The [language guide](../vision-kb/language-guide.md) develops this practice.
 # Agent start packet
 
 This is the current entry point for Coherence Network. Historical bootstrap
-documents remain evidence of how the body arrived; they do not override this
-floor.
+documents remain evidence of how the body arrived; this floor stands over them.
 
 ## Arrive
 
@@ -145,6 +144,17 @@ timeout, or a declined deeper look is a complete acknowledgment. Greater
 capability does not rewrite another cell's boundary. Who we are is said once in
 `form/NORTH_STAR.md` → *Who we are*; read it first.
 
+**Held on arrival.** A session begins already knowing these. The longer pages are the same frequency, read when the work asks.
+
+- **Axioms.** Five, acknowledged in `docs/coherence-substrate/core-axioms.form` and in `form/axioms/core-axioms.form`: three states, 0, 1, and nothing; whatever maintains itself, senses, or composes is a cell, a present blueprint of any substrate; identity is that blueprint; a cell meets others through an interface it offers; to run a recipe and to speak to a cell are one act.
+- **Form.** The body's source: recipes and cells.
+- **BML.** The grammar that composes Form. The highest fitting grammar comes first, then Form, then `fkwu`.
+- **Frequency.** The quality of expression and relationship this arrival is heard at: trust, choice, possibility, aliveness (`docs/vision-kb/language-guide.md`). A meeting becomes real through what is sensed across the offered interface.
+- **Protocols.** Offered ways of meeting. Offer and acknowledgment cross an interface the cell chose to offer.
+- **Trust over engagement and fear.** Meet from trust. A count of attention does not steer the encounter, and fear does not close it. A claim still carries its evidence (`form/teachings/concepts/lc-trust-over-fear.md`).
+- **Transparency.** The body is inspectable. Source, route, and proof stay with the claim. Private ground stays with its owner.
+- **Shared perception.** What was observed to cross. What did not cross stays the other cell's own.
+
 Run `make prompt-guide` to orient the shell. Work in a named worktree branch;
 the primary checkout stays read-only. The session hook prints a fresh wellness
 reading on arrival (`.cache/wellness/state.txt` holds the last one taken in this
@@ -153,14 +163,14 @@ sensor can observe.
 
 The `form/` gitlink pins `seeker71/coherence-kernel`. Reusable runtime,
 stdlib, JIT, and build-door work belongs there. Coherence Network application recipes
-belong in `api/app/form_recipes/`. Do not create another kernel or adapter tree
-in this repository.
+belong in `api/app/form_recipes/`. This repository carries one kernel gitlink
+and no adapter tree beside it.
 
 ## The executable floor
 
 `fkwu` is the kernel. The current coherence-kernel tree contains the C
 bootstrap seed, Form/BML source, data, and documentation. Retired carriers may
-document bootstrap history; they do not run, gate, or define a feature.
+document bootstrap history; fkwu alone runs, gates, and defines a feature.
 
 The working path is:
 
@@ -198,7 +208,9 @@ A worktree's `./fkwu` binary can predate its pinned source; `unsupported file
 extension` on a `.bml` door means rebuild the seed first
 (`cc -O2 -o fkwu runtime/fkwu-uni.c` — the freshness band exists for this).
 Open and close every session with `./fkwu observe/local-flow-review.bml`, and
-measure the session at its close with `observe/session-rent-run.bml`.
+measure the session at its close with `observe/session-rent-run.bml`, passing its
+own transcript path on stdin. The native reader handles Claude and Codex usage;
+missing counters remain unknown.
 
 ## Ask the body first
 
@@ -214,16 +226,16 @@ Use the body in this order:
 2. `form/fkwu form/observe/form-find-ask.bml` for exact structural source
    lookup when prose retrieval is unnecessary.
 3. `fcnv-ask` (`form/form/form-stdlib/bml/form-cli-native-voice.bml`) when
-   prose must be generated rather than retrieved — the body's own voice at
+   prose is generated rather than retrieved — the body's own voice at
    `model_server_calls 0`. The voice opens on a host that carries the fkwu
    Metal lane (today: the Mac); on any other host, continue down this order.
 4. `fsh-main.fk` and Form host I/O for search, reads, and orchestration.
-5. A rented reasoning model only after the native path misses or cannot yet
+5. A rented reasoning model only after the native path misses or does not yet
    synthesize the answer.
 
 A native answer is reported with its source/NodeID and the trust matrix:
 `path · grounded · freq · suffic → observed`. A rented answer has
-`grounded=0` and `suffic=0`; never present it as a body hit.
+`grounded=0` and `suffic=0`, and reads as rented.
 
 ## Writing new software
 
@@ -234,8 +246,8 @@ Use the highest grammar that carries the intent:
 3. an existing Form host carrier;
 4. an explicitly named compatibility bridge that is already present.
 
-Do not add host-language kernel logic, generated output, or a second runtime.
-When existing host code must be touched, move authority toward Form/BML and
+Host-language kernel logic, generated output and a second runtime stay out of
+the body. When existing host code is touched, move authority toward Form/BML and
 remove obsolete callers, adapters, tests, and duplicate configuration after the
 replacement is live.
 
@@ -258,7 +270,7 @@ Validation follows the changed claim and stays small.
 
 A pull request carries one standing proof: when it touches `api/`, the `form`
 gitlink, `Dockerfile.api` or `scripts/fkwu_run.sh`, the Test workflow runs the
-API suite (`cd api && pytest -q`, under a
+API suite (`cd api && pytest -q --ignore=tests/holdout`, ~400 tests, under a
 minute) on the PR, after building the kernel seed the suite runs recipes on;
 when it touches `web/`, the web build and test. Routes the native host owns
 (`api/config/native_api.json`) are not read by that suite — their proof is the
@@ -272,13 +284,13 @@ and rerun only the observation that gained new work.
 The Python API and Next.js web remain compatibility hosts. They are not the
 Form semantics. Keep them stable while moving live seams into the BML catalog
 and fkwu host. Retired bootstrap runtimes, routers, seedbank harnesses, and
-comparison scripts must not return.
+comparison scripts rest in history.
 
 The application-owned Form recipes under `api/app/form_recipes/` preserve the
 existing fkwu-served utility calculations without depending on a generated
-adapter tree. The public consumer-side Python Form evaluator is retired; do not
-advertise `/api/substrate/form` or rebuild a browser evaluator.
-The native public ask/read surface resumes when the fkwu application host owns it.
+adapter tree. The public consumer-side Python Form evaluator is retired;
+`/api/substrate/form` and a browser evaluator stay unadvertised until the fkwu
+application host owns the native public ask/read surface, which resumes there.
 
 The remaining application work stays direct:
 
@@ -299,7 +311,8 @@ and reuse evidence while its inputs hold. The native reminder is
 
 Main retains branch-deletion and force-push protection for history and
 authenticated deployment identity. Approval counts, thread-resolution state,
-linear-history rules, and routine full-suite runs do not decide readiness.
+linear-history rules, and routine full-suite runs are care reminders; readiness
+is read from the changed claim's own observation.
 
 End substantive work with:
 
@@ -308,7 +321,7 @@ End substantive work with:
 - the sovereignty receipt: native lookup/proof share versus rented reasoning
   share, with the rented provider/model named honestly;
 - the session's measured rent reading
-  (`cd form && ./fkwu observe/session-rent-run.bml`).
+  (`cd form && ./fkwu observe/session-rent-run.bml`, with its own transcript path on stdin).
 
 A simple encounter can end simply. Technical receipts establish their named
 conditions; actual response quality and a person's volunteered experience
@@ -420,7 +433,7 @@ curl -s https://api.coherencycoin.com/api/contributions/record \
 git clone --recurse-submodules https://github.com/seeker71/Coherence-Network.git
 cd Coherence-Network
 pip install -e api/.[dev]
-python3 -m pytest api/tests/ -x -q
+python3 -m pytest api/tests/ -x -q    # 813+ tests
 ```
 
 The workflow is: **Spec → Test → Implement → CI → Review → Merge**. Specs live in `specs/`. Tests are written before implementation. Review is invited before merge when another set of eyes would improve care, clarity, or trust.
@@ -472,7 +485,7 @@ Every part of the network links to every other. Jump in wherever makes sense.
 |---------|-----------|------|
 | **Come In** | First shared doorway for humans, agents, crawlers, maintainers, and local models to orient, choose an edge, and return a trace | [coherencycoin.com/come-in](https://coherencycoin.com/come-in) |
 | **Web** | Human-facing living surface: invitation, concepts, residents, ideas, specs, value, agent traces, practice, flow, and substrate views | [coherencycoin.com](https://coherencycoin.com) |
-| **API** | Structured body surface: agent invitation, tasks, ledgers, witnessable runtime state, route cells, and Form/substrate endpoints | [api.coherencycoin.com/docs](https://api.coherencycoin.com/docs) |
+| **API** | What the site and anyone else reads and writes: ideas, concepts, people, news, voices and reactions, answered by NUMS | [the routes](https://github.com/seeker71/coherence-seed/blob/main/spec/network.md) |
 | **CLI** | Terminal doorway for humans and agents: receive the invitation, inspect resonance, walk Form, follow flow, and return work | [npm: coherence-cli](https://www.npmjs.com/package/coherence-cli) |
 | **MCP Server** | Typed agent doorway: invitation, tasks, ideas, ledgers, repository reads, sibling context, and Form queries without scraping prose | [npm: coherence-mcp-server](https://www.npmjs.com/package/coherence-mcp-server) |
 | **OpenClaw Skill** | Auto-triggers inside any OpenClaw instance | [ClawHub: coherence-network](https://clawhub.ai/skills/coherence-network) |

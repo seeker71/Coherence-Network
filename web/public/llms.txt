@@ -55,25 +55,13 @@ authority or exclusive understanding of a person.
 
 API base: https://api.coherencycoin.com
 
-- GET /api/agent/invitation — network welcome and entry surfaces
 - GET /api/substrate/cell/{domain}/{name} — a cell and its metadata
 - GET /api/substrate/cells?domain={domain}&limit=50&offset=0 — browse cells
-- GET /api/substrate/equivalent/{domain}/{name} — cells sharing a structural shape
 - GET /api/substrate/lattice/stats — lattice totals
-- GET /api/substrate/annotate?path={repo_path} — file coordinates
 - Domains include idea, concept, spec, presence, memory, lineage, guide, kb_page.
 
 Start with a relevant source, such as:
 https://api.coherencycoin.com/api/substrate/cell/concept/living-axioms
-
-POST /api/substrate/grounded-ask
-  {"query":"a non-sensitive question about the body"}
-
-This carries deployed native lookup and returns its answer, source, and trust
-evidence when runtime checks pass. Availability depends on the deployed host.
-Inspect the returned sufficiency decision; a failed or insufficient lookup does
-not certify the hosting assistant's later reasoning. Query text leaves the
-conversation for the API, so send only the context needed.
 
 Local form-cli ask enters the fkwu body. Native voice exists on hosts carrying
 the fkwu Metal lane; that local capability is not a promise of open-ended native
@@ -123,10 +111,9 @@ The skill plugin needs no Coherence account or local runtime. Host access, tools
 Local MCP: extract the release package and connect node to package/index.mjs (stdio; see the package README).
 The default companion profile exposes nine public-read/rewrite tools; advanced actions require explicit local configuration and scoped authorization.
 The npm registry observed on 2026-10-20 serves 0.5.5; npx without a reviewed version does not establish the 0.6.0 behavior.
-MCP native lookup: coherence_grounded_ask(query)
 Setup: https://github.com/seeker71/Coherence-Network/blob/main/docs/front-door/connectors.md
 Action schema: https://github.com/seeker71/Coherence-Network/blob/main/docs/front-door/openai-gpt-action.yaml
-Machine REST contract: https://api.coherencycoin.com/openapi.json
+REST routes: https://github.com/seeker71/coherence-seed/blob/main/spec/network.md
 Web invitation: https://hati.earth/come-in
 
 Only claim an available tool after inspecting the connected server or its response.
