@@ -28,7 +28,9 @@ data/    MeshClient (announce/heartbeat/channels), SubstrateClient, AnswerEngine
          MemoryStore (JSONL, on-device), CircleAgreements (mirror of satsang-session.fk)
 sense/   SenseField (sensors + sound RMS as one observable field)
 voice/   VoiceIO (TTS + SpeechRecognizer — the phone's carriers, named as carriers)
-service/ PresenceService (quiet foreground heartbeat while backgrounded)
+service/ PresenceService (quiet foreground heartbeat while backgrounded),
+         DoorWatch (looks at the public doors of config/doors.json at most every ten minutes, says
+         on the mesh what it saw, and notifies when one closes or opens again)
 ui/      Compose + Material 3: theme, components, the five rooms
 ```
 
@@ -42,6 +44,11 @@ cd mobile/sema-companion
 ./gradlew assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
+
+The phone then keeps itself current: every merge builds an APK into the release
+`sema-companion-latest`, and the app installs it over itself without asking (`core/SelfUpdate.kt`).
+Android accepts an update only with the key of the installed app. CI holds that key as the secret
+`SEMA_COMPANION_KEYSTORE`; it is the `~/.android/debug.keystore` of the Mac that installed the app.
 
 To put the kernel in the pocket, bundle the native form-cli the same way the experiment
 proved: build `libform_cli_exec.so` (see `experiments/coherence-sense-android/build-android-fkwu.sh`)

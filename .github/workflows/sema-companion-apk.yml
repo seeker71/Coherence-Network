@@ -2,7 +2,10 @@
 # companion (or the form body it carries) builds a fresh APK and refreshes the
 # rolling release `sema-companion-latest`. The phone's SovereignWorker polls that
 # release, compares versionCode (git commit count — monotonic by construction),
-# downloads, and stages a one-tap install. No human builds, no human ferries.
+# downloads and installs it over itself. Android takes an update only when it is signed
+# with the key of the app that is there, so every build here uses that one key, the
+# secret SEMA_COMPANION_KEYSTORE. Only the
+# newest file in the release is named .apk; older ones are set aside as .apk.old.
 name: sema-companion-apk
 
 on:
@@ -12,11 +15,15 @@ on:
       - "mobile/sema-companion/**"
       - "form"
       - "form/**"
+      - "config/doors.json"
       - ".github/workflows/sema-companion-apk.yml"
   workflow_dispatch:
 
 permissions:
   contents: write
+
+env:
+  SIGNED_BY: 6b8958ec8844e764d88d5b9eb241846d913f2a71c8c70c801e88052fadfadb4d
 
 jobs:
   build:
@@ -36,14 +43,23 @@ jobs:
         id: ver
         run: echo "code=$(git rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
 
+      - name: The key of the installed app
+        env:
+          KEYSTORE: ${{ secrets.SEMA_COMPANION_KEYSTORE }}
+        run: |
+          mkdir -p ~/.android
+          printf '%s' "$KEYSTORE" | base64 -d > ~/.android/debug.keystore
+
       - name: Build APK
         working-directory: mobile/sema-companion
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug -PsemaVersionCode=${{ steps.ver.outputs.code }} --no-daemon
+          ./gradlew testDebugUnitTest assembleDebug -PsemaVersionCode=${{ steps.ver.outputs.code }} --no-daemon
 
       - name: Stamp artifact
         run: |
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)/apksigner" verify --print-certs \
+            mobile/sema-companion/app/build/outputs/apk/debug/app-debug.apk | grep -q "$SIGNED_BY"
           cp mobile/sema-companion/app/build/outputs/apk/debug/app-debug.apk \
              sema-companion-${{ steps.ver.outputs.code }}.apk
 
@@ -56,3 +72,14 @@ jobs:
             Rolling self-update release — built from ${{ github.sha }}.
             versionCode: ${{ steps.ver.outputs.code }}
           files: sema-companion-${{ steps.ver.outputs.code }}.apk
+
+      - name: Set older APKs aside
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEWEST: sema-companion-${{ steps.ver.outputs.code }}.apk
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/sema-companion-latest" \
+            --jq '.assets[] | select(.name | endswith(".apk")) | select(.name != env.NEWEST) | "\(.id) \(.name)"' |
+          while read -r id name; do
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/assets/$id" -f name="$name.old" --silent
+          done

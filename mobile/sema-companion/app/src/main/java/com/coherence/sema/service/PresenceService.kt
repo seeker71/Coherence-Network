@@ -56,12 +56,12 @@ class PresenceService : Service() {
                 organId = organ,
                 displayName = DeviceIdentity.displayName(ctx),
                 dwelling = "Hati Suci",
-                capabilities = listOf("presence", "sense", "self-update"),
+                capabilities = listOf("presence", "sense", "self-update", "watch-doors"),
                 lanes = listOf("wifi", "cellular"),
                 stewardLabel = "urs",
                 appVersion = BuildConfig.VERSION_NAME,
             )
-            MeshClient.heartbeat(organ, listening = true, activeChannels = listOf("presence"))
+            MeshClient.heartbeat(organ, listening = true, activeChannels = listOf("presence", DoorWatch.said(ctx)))
             lastBeatAt = System.currentTimeMillis()
             android.util.Log.i("sema-presence", "present ($reason) organ=$organ")
         } catch (e: Exception) {

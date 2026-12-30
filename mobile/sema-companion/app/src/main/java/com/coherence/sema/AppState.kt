@@ -179,7 +179,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             while (isActive) {
                 if (_presenceOn.value) {
-                    MeshClient.heartbeat(organId, listening = true, activeChannels = listOf("satsang-session"))
+                    MeshClient.heartbeat(organId, listening = true, activeChannels = listOf("satsang-session", com.coherence.sema.service.DoorWatch.said(getApplication())))
                     refreshMesh()
                 }
                 delay(60_000L)

@@ -1,17 +1,12 @@
 package com.coherence.sema.core
 
-// self-update — the real thing: no tap, no interaction, just update. The app
-// checks the rolling release (CI builds on every merge), downloads a newer APK,
-// and installs it silently through PackageInstaller with USER_ACTION_NOT_REQUIRED.
-//
-// The honest floor is named at the mechanism, not hidden behind a dialog:
-// Android grants a truly silent commit ONLY when this app holds an install
-// privilege — device owner (armed once via adb: `dpm set-device-owner`), or a
-// Shizuku/root-backed shell UID. When the privilege is present, commit() returns
-// STATUS_SUCCESS with no UI ever. When it is absent, Android ITSELF raises the
-// confirm intent (STATUS_PENDING_USER_ACTION) — we surface that as a fallback
-// notification rather than fake a silence we didn't earn. Arm the privilege and
-// the fallback never fires again. See core/SemaDeviceAdminReceiver.kt.
+// The app checks the rolling release (CI builds on every merge), downloads a newer APK and installs
+// it over itself without asking. Android 12 and later allow that to an app that updates itself when
+//   - it declares UPDATE_PACKAGES_WITHOUT_USER_ACTION and asks for USER_ACTION_NOT_REQUIRED,
+//   - the new APK targets a recent Android: 34 is enough up to Android 16, Android 17 wants 35,
+//   - the new APK is signed with the key of the installed one; CI signs with the key this phone has.
+// Where Android asks all the same, the question is shown as a notification; a refusal goes on the
+// mesh with the next beat.
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -35,6 +30,9 @@ object SelfUpdate {
     private const val CHANNEL_ID = "sema-self-update"
     private const val NOTIF_ID = 72
 
+    fun refused(context: Context): String? =
+        context.getSharedPreferences("update", Context.MODE_PRIVATE).getString("refused", null)
+
     fun checkAndStage(context: Context) {
         val release = fetch(RELEASE_API) ?: return
         val json = JSONObject(release)
@@ -43,11 +41,10 @@ object SelfUpdate {
         if (remoteCode <= BuildConfig.VERSION_CODE) return
 
         val assets = json.optJSONArray("assets") ?: return
-        var apkUrl: String? = null
-        for (i in 0 until assets.length()) {
-            val a = assets.getJSONObject(i)
-            if (a.optString("name").endsWith(".apk")) { apkUrl = a.optString("browser_download_url"); break }
-        }
+        // The release may hold several builds: only the one the version names is the update.
+        val apkUrl = (0 until assets.length()).map { assets.getJSONObject(it) }
+            .firstOrNull { it.optString("name") == "sema-companion-$remoteCode.apk" }
+            ?.optString("browser_download_url")
         val url = apkUrl ?: return
 
         val dir = File(context.cacheDir, "updates").apply { mkdirs() }
@@ -58,7 +55,6 @@ object SelfUpdate {
         installSilently(context, apk, remoteCode)
     }
 
-    // The silent commit. No dialog, no tap — Android decides on privilege alone.
     private fun installSilently(context: Context, apk: File, versionCode: Int) {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(
@@ -105,9 +101,7 @@ object SelfUpdate {
         dest.length() > 0
     } catch (e: Exception) { dest.delete(); false }
 
-    // Only reached when the install privilege is NOT armed — Android asked for a
-    // confirmation we couldn't skip. We surface it honestly; arming device-owner
-    // (or Shizuku/root) removes this path entirely.
+    // How the install went.
     class InstallReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -1)
@@ -121,7 +115,7 @@ object SelfUpdate {
                 val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                 nm.createNotificationChannel(
                     NotificationChannel(CHANNEL_ID, "Sema self-update", NotificationManager.IMPORTANCE_DEFAULT)
-                        .apply { description = "A newer body is downloaded; the install privilege is not yet armed." }
+                        .apply { description = "Shown only when Android wants a tap for an update." }
                 )
                 val pending = PendingIntent.getActivity(
                     context, 0, confirm,
@@ -130,8 +124,8 @@ object SelfUpdate {
                 nm.notify(
                     NOTIF_ID,
                     Notification.Builder(context, CHANNEL_ID)
-                        .setContentTitle("Sema grew — arm silent update to skip this")
-                        .setContentText("Newer body downloaded. Confirm once, or arm device-owner for no-touch updates.")
+                        .setContentTitle("Sema has an update")
+                        .setContentText("Android asks for your yes this time.")
                         .setSmallIcon(android.R.drawable.stat_sys_download_done)
                         .setContentIntent(pending)
                         .setAutoCancel(true)
@@ -139,6 +133,10 @@ object SelfUpdate {
                 )
             }
             // STATUS_SUCCESS: silent install completed — nothing to say, the body renewed itself.
+            // Anything else is a refusal, kept so that the next beat says it on the mesh.
+            val refused = if (status == PackageInstaller.STATUS_SUCCESS || status == PackageInstaller.STATUS_PENDING_USER_ACTION) null
+                else "update refused: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "status $status"}".take(160)
+            context.getSharedPreferences("update", Context.MODE_PRIVATE).edit().putString("refused", refused).apply()
         }
     }
 }

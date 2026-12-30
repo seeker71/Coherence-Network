@@ -1,0 +1,15 @@
+{
+  "about": "The public doors people use, and what they must find behind each. Read by every witness: NUMS on the server, the phone app and the Mac.",
+  "broken": [">Something went wrong", ">Can't reach the network", ">Can&#x27;t reach the network"],
+  "doors": [
+    {"name": "Groceries app", "url": "https://app.hati.earth/", "holds": ["Belanja"]},
+    {"name": "Groceries data", "url": "https://api.coherencycoin.com/api/grocery/categories", "holds": ["\"key\":\"vegetable\""]},
+    {"name": "Website", "url": "https://coherencycoin.com/", "holds": ["Coherence Network"]},
+    {"name": "Join page", "url": "https://coherencycoin.com/join", "holds": ["<title>Join"]},
+    {"name": "Ideas page", "url": "https://coherencycoin.com/ideas", "holds": ["<title>Ideas"]},
+    {"name": "Ideas", "url": "https://api.coherencycoin.com/api/ideas?limit=1", "holds": ["\"ideas\":[{\"id\""]},
+    {"name": "Concepts", "url": "https://api.coherencycoin.com/api/concepts?limit=1", "holds": ["\"items\":[{\"id\""]},
+    {"name": "Database", "url": "https://api.coherencycoin.com/api/health", "holds": ["\"db_connected\":true", "\"schema_ok\":true"]},
+    {"name": "Sema", "url": "https://sema.hati.earth/", "holds": ["public body of Sema"]}
+  ]
+}

@@ -60,7 +60,7 @@ class SovereignWorker(context: Context, params: WorkerParameters) :
                 organId = organ,
                 displayName = DeviceIdentity.displayName(ctx),
                 dwelling = "Hati Suci",
-                capabilities = listOf("sense", "journey-phase", "self-update"),
+                capabilities = listOf("sense", "journey-phase", "self-update", "watch-doors"),
                 lanes = listOfNotNull(
                     "pressure".takeIf { hpa != null },
                     "light".takeIf { sample.lux != null },
@@ -72,7 +72,7 @@ class SovereignWorker(context: Context, params: WorkerParameters) :
             MeshClient.heartbeat(
                 organId = organ,
                 listening = true,
-                activeChannels = listOf("sovereign-beat"),
+                activeChannels = listOfNotNull("sovereign-beat", DoorWatch.said(ctx), SelfUpdate.refused(ctx)),
             )
         } catch (e: Exception) { /* the mesh ages the silent honestly; next beat retries */ }
 
