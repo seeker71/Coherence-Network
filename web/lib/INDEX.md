@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 30
+**Total files**: 31
 
 | File | Purpose |
 |---|---|
@@ -28,6 +28,7 @@
 | [lineage-works.ts](lineage-works.ts) | lineage-works — chronological order of the load-bearing works in |
 | [locale-fetch.ts](locale-fetch.ts) | Server-side helper for locale-aware API fetches. |
 | [locales.ts](locales.ts) | _no top-of-file purpose_ |
+| [meetable.ts](meetable.ts) | The kinds of things that have a meeting page. |
 | [named-lineage.ts](named-lineage.ts) | named-lineage — slugs of the load-bearing humans in the lineage, |
 | [presence-node.ts](presence-node.ts) | Shared canonical-id, slug, and alias resolution for presence routes. |
 | [public-config.ts](public-config.ts) | _no top-of-file purpose_ |
