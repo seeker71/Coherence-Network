@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.RecordVoiceOver
@@ -146,6 +147,7 @@ fun icon(name: String) = when (name) {
     "circle" -> Icons.Filled.AllInclusive
     "mind" -> Icons.Filled.Psychology
     "waves" -> Icons.Filled.GraphicEq
+    "body" -> Icons.Filled.Memory
     "send" -> Icons.AutoMirrored.Filled.Send
     "mic" -> Icons.Filled.Mic
     "stop" -> Icons.Filled.Stop

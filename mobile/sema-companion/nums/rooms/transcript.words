@@ -28,4 +28,5 @@
         "heard"
         (tuple "large" "{text}")
         (tuple "when" "translated" (tuple "title body italic" "{translated}"))))
+    (if (heard-ready = 0) (tuple) (tuple "when" "heard-note" (tuple "say dim" "{heard-note}")))
     (tuple "when" "partial" (tuple "large dim" "{partial}…"))))

@@ -52,46 +52,57 @@ class RoomEars(private val context: Context) {
     private var paused = false
     private val audio = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
 
-    // The recognizer plays a start/end TONE on every startListening; restarting across silences
-    // makes it beep every few seconds. We silence the tone streams — SYSTEM and NOTIFICATION
-    // continuously while listening (harmless UI beeps), and MUSIC only for a heartbeat around
-    // each start (that's where Google's recognizer tone plays) so Sema's voice and any music are
-    // untouched the rest of the time. No machine sound in the room; the mesh's own signals can
-    // still ride ultrasonic bands elsewhere.
+    // The recognizer plays a tone at every start, and it starts again at every silence. While nothing plays, the
+    // speaker is silent for that moment. While music plays nothing is touched: the ear rests until it is over.
+    // Notifications are never silenced: they are for the person.
+    private val hush = context.getSharedPreferences("room-ears", Context.MODE_PRIVATE)
+    private val toned = listOf(AudioManager.STREAM_MUSIC, AudioManager.STREAM_SYSTEM)
     private fun muteStream(stream: Int, mute: Boolean) {
         try {
             audio?.adjustStreamVolume(stream, if (mute) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE, 0)
         } catch (_: Exception) {}
     }
-    private fun silenceUiBeeps(on: Boolean) {
-        muteStream(AudioManager.STREAM_SYSTEM, on)
-        muteStream(AudioManager.STREAM_NOTIFICATION, on)
-    }
     private fun silenceStartTone() {
-        muteStream(AudioManager.STREAM_MUSIC, true)
-        main.postDelayed({ muteStream(AudioManager.STREAM_MUSIC, false) }, 450)
+        hush.edit().putBoolean("on", true).commit()   // written down first: whoever is stopped now must be able to undo it
+        toned.forEach { muteStream(it, true) }
+        main.removeCallbacks(sound); main.postDelayed(sound, 450)
     }
+    private val sound = Runnable {
+        toned.forEach { muteStream(it, false) }
+        hush.edit().putBoolean("on", false).apply()
+    }
+
+    // A run that was stopped in that moment left the phone silent. Versions before this one wrote nothing down and
+    // silenced notifications too, so the first start undoes all of it.
+    init {
+        if (hush.getBoolean("on", true)) {
+            if (!hush.contains("on")) muteStream(AudioManager.STREAM_NOTIFICATION, false)
+            sound.run()
+        }
+    }
+
+    fun musicPlays(): Boolean = audio?.isMusicActive == true
 
     fun start() {
         running = true
-        main.post { silenceUiBeeps(true); ensure(); listen() }
+        main.post { ensure(); listen() }
     }
 
     fun stop() {
         running = false
-        main.post { silenceUiBeeps(false); destroy(); _heard.value = _heard.value.copy(live = false, partial = "") }
+        main.post { main.removeCallbacks(again); destroy(); _heard.value = _heard.value.copy(live = false, partial = "", note = "") }
     }
 
     // Yield the mic to the chat recognizer / satsang recorder, then take it back.
     fun pause() {
         paused = true
-        main.post { silenceUiBeeps(false); try { sr?.cancel() } catch (_: Exception) {} ; _heard.value = _heard.value.copy(live = false) }
+        main.post { try { sr?.cancel() } catch (_: Exception) {} ; _heard.value = _heard.value.copy(live = false) }
     }
 
     fun resume() {
         if (!paused) return
         paused = false
-        main.post { silenceUiBeeps(true); listen() }
+        main.post { listen() }
     }
 
     private fun ensure() {
@@ -126,14 +137,21 @@ class RoomEars(private val context: Context) {
         if (!running || paused) return
         ensure()
         val r = sr ?: return
+        if (musicPlays()) {
+            _heard.value = _heard.value.copy(live = false, partial = "", note = "resting while music plays")
+            return restartSoon(REST_MS)
+        }
         silenceStartTone()
         try { r.startListening(intent()) } catch (e: Exception) { restartSoon(600) }
     }
 
     private fun restartSoon(delayMs: Long) {
         if (!running || paused) return
-        main.postDelayed({ listen() }, delayMs)
+        main.removeCallbacks(again); main.postDelayed(again, delayMs)
     }
+    private val again = Runnable { listen() }
+
+    private companion object { const val REST_MS = 5_000L }
 
     private fun appendLine(text: String) {
         val t = text.trim()

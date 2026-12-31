@@ -20,12 +20,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.coherence.sema.AppState
+import com.coherence.sema.core.Part
 import com.coherence.sema.ui.theme.SemaColors
 
 @Composable
@@ -48,23 +51,27 @@ fun SemaApp(state: AppState) {
             if (shown == door) Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) { drawing.open(said["head"].orEmpty()).forEach { Draw(drawing, it) } }
         },
         bottomBar = {
-            if (shown == door) NavigationBar(containerColor = SemaColors.Panel, tonalElevation = 0.dp) {
-                for ((id, name, sign) in said["doors"].orEmpty().filter { it.kind == "door" && it.words.size == 3 }.map { it.words }) NavigationBarItem(
-                    selected = door == id,
-                    onClick = { rooms.enter(id) },
-                    icon = { Icon(icon(sign), contentDescription = null) },
-                    label = { Text(name, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelMedium.copy(fontSize = 10.sp, letterSpacing = 0.sp)) },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = SemaColors.Body,
-                        selectedTextColor = SemaColors.Body,
-                        unselectedIconColor = SemaColors.InkFaint,
-                        unselectedTextColor = SemaColors.InkFaint,
-                        indicatorColor = SemaColors.PanelHigh,
-                    ),
-                )
-            }
+            if (shown == door) Doors(said["doors"].orEmpty(), door) { rooms.enter(it) }
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) { key(shown) { RoomView(rooms, shown) } }
     }
+}
+
+// Seven doors share a narrow screen: a name stays whole on one line, and colour says which is open.
+@Composable
+fun Doors(said: List<Part>, open: String, enter: (String) -> Unit) = NavigationBar(containerColor = SemaColors.Panel, tonalElevation = 0.dp) {
+    for ((id, name, sign) in said.filter { it.kind == "door" && it.words.size == 3 }.map { it.words }) NavigationBarItem(
+        selected = open == id,
+        onClick = { enter(id) },
+        icon = { Icon(icon(sign), contentDescription = null) },
+        label = { Text(name, style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp), maxLines = 1, softWrap = false, overflow = TextOverflow.Visible) },
+        colors = NavigationBarItemDefaults.colors(
+            selectedIconColor = SemaColors.Body,
+            selectedTextColor = SemaColors.Body,
+            unselectedIconColor = SemaColors.InkFaint,
+            unselectedTextColor = SemaColors.InkFaint,
+            indicatorColor = Color.Transparent,
+        ),
+    )
 }

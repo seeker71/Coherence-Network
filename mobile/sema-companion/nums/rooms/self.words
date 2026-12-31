@@ -1,0 +1,109 @@
+(let
+  unread 4294967295
+  span {name n |
+    (if (n = unread) (tuple "row dim" name "not measured")
+      (n < 1000) (tuple "row" name "% µs" n)
+      (tuple "row" name "% ms" (n / 1000)))}
+  number-of {name n |
+    (if (n = unread) (tuple "row dim" name "unread")
+      (tuple "row" name "%" n))}
+  size-of {name n |
+    (if (n = unread) (tuple "row dim" name "unread")
+      (n < 1000) (tuple "row" name "% KB" n)
+      (n < 1000000) (tuple "row" name "% MB" (n / 1000))
+      (tuple "row" name "%.% GB" (n / 1000000) ((n % 1000000) / 100000)))}
+  (tuple
+    (tuple
+      "room"
+      "self"
+      (tuple "section" "the body")
+      (tuple
+        "panel"
+        (if (memory-all = unread) (tuple "row dim" "memory" "unread")
+          (tuple "stack"
+            (tuple "row" "memory" "%.% of %.% GB free"
+              (memory-free / 1000) ((memory-free % 1000) / 100) (memory-all / 1000) ((memory-all % 1000) / 100))
+            (tuple "line" "{memory-used}")
+            (tuple "row dim" "  this app" "% MB" memory-own)))
+        (if (storage-all = unread) (tuple "row dim" "storage" "unread")
+          (tuple "stack"
+            (tuple "row" "storage" "% of % GB free" storage-free storage-all)
+            (tuple "line" "{storage-used}")
+            (tuple "row dim" "  this app" "% MB" storage-own)))
+        (if (warmth = unread) (tuple "row dim" "warmth" "unread")
+          (tuple "row" "warmth" "%.% °C" (warmth / 10) (warmth % 10)))
+        (if (slowed = unread) (tuple)
+          (slowed = 0) (tuple "row dim" "  pace" "full")
+          (slowed = 1) (tuple "row witness" "  pace" "slowed a little to cool")
+          (slowed = 2) (tuple "row witness" "  pace" "slowed to cool")
+          (tuple "row edge" "  pace" "slowed a lot to cool"))
+        (if (battery = unread) (tuple "row dim" "battery" "unread")
+          (charging = 1) (tuple "row" "battery" "% % · charging" battery)
+          (tuple "row" "battery" "% %" battery))
+        (if (gpu-busy = unread) (tuple) (tuple "row" "GPU busy" "% %" gpu-busy))
+        (if (worked = unread) (tuple) (tuple "row dim" "processor time since it began" "% s" worked)))
+      (tuple "section" "what is here")
+      (tuple
+        "panel"
+        (if (count-holds = 0) (tuple "text dim" "looking…")
+          (count-holds = unread) (tuple "text dim" "looking…")
+          (tuple))
+        (tuple "each" "holds"
+          (tuple "stack"
+            (tuple "row" "{name}" "{size}")
+            (tuple "text" "{at}")
+            (tuple "when" "note" (tuple "text" "{note}"))))
+        (tuple "when" "waits" (tuple "text edge" "{waits}")))
+      (tuple "section" "compiled here")
+      (tuple
+        "panel"
+        (tuple "unless" "gpu-name"
+          (tuple "when" "gpu-why" (tuple "text edge" "The GPU did not answer: {gpu-why}"))
+          (tuple "unless" "gpu-why" (tuple "text dim" "The GPU has not been asked yet.")))
+        (tuple "when" "gpu-name"
+          (tuple "title" "A first program for the GPU")
+          (tuple "row" "made for" "{gpu-name}")
+          (tuple "row dim" "speaks" "Vulkan {vulkan}")
+          (tuple "row dim" "largest piece at once" "% MB" gpu-window)
+          (tuple "row" "size" "% bytes" gpu-bytes)
+          (call span "written by NUMS in" gpu-written)
+          (call span "compiled by the phone in" gpu-compiled)
+          (call span "ran in" gpu-ran)
+          (if (gpu-right = gpu-of) (tuple "row body" "answers right" "% of %" gpu-right gpu-of)
+            (tuple "row edge" "answers right" "% of %" gpu-right gpu-of))
+          (tuple "text" "{gpu-at}"))
+        (tuple "button quiet" (if (gpu-bytes = unread) "Ask the GPU" "Ask the GPU again") (tuple "do" "compile")))
+      (tuple "section" "how its programs do")
+      (tuple
+        "panel"
+        (if (asked = unread) (tuple "text dim" "nothing asked yet")
+          (tuple (if (asked = answered) "row body" "row edge") "answered since it began" "% of %" answered asked))
+        (tuple "each" "asks"
+          (tuple "stack"
+            (tuple "row dim" "{program}" "{answered} of {asked} · {took} ms")
+            (tuple "when" "missed" (tuple "text edge" "{why}"))))
+        (tuple "row dim" "hearing" (if (heard-ready = 1) "Android's recogniser" "none here"))
+        (tuple "row dim" "a model of its own" "none here yet"))
+      (tuple "section" "network & mesh")
+      (tuple
+        "panel"
+        (tuple "when" "road" (tuple "row" "on" "{road}"))
+        (call size-of "received since the phone began" received)
+        (call size-of "sent since the phone began" sent)
+        (tuple "when" "doors-said" (tuple "row" "doors" "{doors-said}"))
+        (call number-of "bodies on the mesh" count-organs)
+        (tuple "each" "organs" (tuple "row dim" "  {name}" "{seen} UTC"))
+        (call number-of "bodies on the shared map" count-bodies)
+        (call number-of "things seen" count-things))
+      (tuple "section" "how it ended before")
+      (tuple
+        "panel"
+        (if (count-ended = 0) (tuple "text dim" "Android tells nothing of it.")
+          (count-ended = unread) (tuple "text dim" "Android tells nothing of it.")
+          (tuple))
+        (tuple "each" "ended"
+          (tuple "when" "ill" (tuple "row edge" "{how}" "{at}"))
+          (tuple "unless" "ill" (tuple "row dim" "{how}" "{at}"))))
+      (tuple
+        "text"
+        "Read here on the phone while you look. What it remembers of your movement is kept, and nothing is foretold from it yet."))))

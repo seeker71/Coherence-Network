@@ -88,7 +88,7 @@
   },
   "local_validation": {
     "status": "pass",
-    "summary": "App builds, unit tests and 67 proofs pass; a made-up room of known size comes out within 20 cm and a hidden Mac within 25 cm; installed on the phone, ARCore starts there and rightly says it is too dark with its lens covered; the Mac reads and shows a room written by the phone's code.",
+    "summary": "App builds, unit tests and 72 proofs pass; a made-up room of known size comes out within 20 cm and a hidden Mac within 25 cm; installed on the phone, ARCore starts there and rightly says it is too dark with its lens covered; the Mac reads and shows a room written by the phone's code.",
     "commands": [
       "./gradlew :app:testDebugUnitTest :app:assembleDebug",
       "mobile/sema-companion/mac/install.sh",

@@ -43,16 +43,41 @@ object Nums {
         return Answer(number, if (number != null) "" else why.ifEmpty { "said ${said?.take(90)}" }, (System.nanoTime() - from) / 1_000_000)
     }
 
+    // How each program did since the app began: how often it was asked and answered, how long the last answer took,
+    // and why the last one that is missing did not come.
+    data class Tally(val program: String, val asked: Int, val answered: Int, val millis: Long, val why: String)
+    private val tallied = java.util.concurrent.ConcurrentHashMap<String, Tally>()
+    fun tallies(): List<Tally> = tallied.values.sortedByDescending { it.asked }
+
+    fun counted(before: Tally?, program: String, millis: Long, why: String?): Tally =
+        Tally(program, (before?.asked ?: 0) + 1, (before?.answered ?: 0) + if (why == null) 1 else 0, millis, why ?: before?.why.orEmpty())
+
     // Runs one program of a tree: what it said, or why nothing came.
+    // Proofs asked of programs that are not here yet do not count.
     @Synchronized
-    fun run(context: Context, tree: File, program: String, given: ByteArray): Pair<String?, String> = try {
+    fun run(context: Context, tree: File, program: String, given: ByteArray, count: Boolean = true): Pair<String?, String> {
+        val from = System.nanoTime(); val said = start(context, tree, program, given)
+        if (!count) return said
+        val name = program.removePrefix("rooms/").removeSuffix(".ck")
+        tallied[name] = counted(tallied[name], name, (System.nanoTime() - from) / 1_000_000, if (said.first == null) said.second else null)
+        return said
+    }
+
+    private val clocks = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { Thread(it, "nums-clock").apply { isDaemon = true } }
+
+    private fun start(context: Context, tree: File, program: String, given: ByteArray): Pair<String?, String> = try {
         val asked = File(context.cacheDir, "nums-asked").apply { writeBytes(given) }
         val answer = File(context.cacheDir, "nums-said")
         val process = ProcessBuilder(File(context.applicationInfo.nativeLibraryDir, "libck.so").path, "run", "$tree/$program")
             .directory(tree).redirectErrorStream(true).redirectInput(asked).redirectOutput(answer)
             .apply { environment().putAll(mapOf("CK_HOME" to tree.path, "CK_NO_BOOT" to "1", "CK_MEMORY_BYTES" to "67108864")) }
             .start()
-        if (!process.waitFor(5, TimeUnit.SECONDS)) { process.destroyForcibly(); null to "no answer in 5 seconds" }
+        // Waiting with a limit looks only every 100 ms on Android, three times what most programs take: so wait
+        // for the end itself, and let a clock beside it end what takes too long.
+        val late = java.util.concurrent.atomic.AtomicBoolean()
+        val clock = clocks.schedule({ late.set(true); process.destroyForcibly() }, 5, TimeUnit.SECONDS)
+        process.waitFor(); clock.cancel(false)
+        if (late.get()) null to "no answer in 5 seconds"
         else {
             val said = answer.readText().trim()
             if (process.exitValue() == 0) said to "" else null to "ended with ${process.exitValue()}: ${said.takeLast(90)}"
@@ -71,7 +96,9 @@ object Nums {
     @Synchronized
     private fun laidOut(context: Context): File {
         val root = File(context.filesDir, "nums"); val tree = File(root, "${BuildConfig.VERSION_CODE}")
-        if (File(tree, "ready").exists()) return tree
+        // By the moment this app was installed: a build of the same version may bring other programs.
+        val ready = File(tree, "ready"); val since = "${context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime}"
+        if (ready.exists() && ready.readText() == since) return tree
         root.deleteRecursively()
         fun lay(name: String) {
             val inside = context.assets.list("nums$name").orEmpty()
@@ -79,7 +106,7 @@ object Nums {
             else context.assets.open("nums$name").use { from -> File("$tree$name").outputStream().use { from.copyTo(it) } }
         }
         lay("")
-        File(tree, "ready").createNewFile()
+        ready.writeText(since)
         return tree
     }
 
