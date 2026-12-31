@@ -23,6 +23,7 @@ RUNTIME_PATH_PREFIXES = (
     "form/",
     "experiments/coherence-sense-android/",
     "deploy/hostinger/",
+    "config/",
 )
 REQUIRED_TOP_LEVEL = {
     "date",
