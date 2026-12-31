@@ -126,7 +126,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
 
     // The microphone has one user at a time: the room's ear steps aside and takes it back.
     private fun lendEar(use: () -> Unit): Boolean {
-        if (!sensing || _recording.value || _listening.value || _speaking.value || !senseField.mayHear()) return false
+        if (!sensing || _recording.value || _listening.value || _speaking.value || roomEars.musicPlays() || !senseField.mayHear()) return false
         if (!lent.compareAndSet(false, true)) return false
         roomEars.pause()
         try { Thread.sleep(600); use() } finally { lent.set(false); earBack() }   // its own start silences the speaker for 450 ms

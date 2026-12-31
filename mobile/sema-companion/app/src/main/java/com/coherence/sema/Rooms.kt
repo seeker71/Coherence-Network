@@ -16,6 +16,7 @@ import com.coherence.sema.core.Nums
 import com.coherence.sema.core.Part
 import com.coherence.sema.core.Pocket
 import com.coherence.sema.core.Room
+import com.coherence.sema.core.Self
 import com.coherence.sema.core.SelfUpdate
 import com.coherence.sema.data.CircleAgreements
 import com.coherence.sema.data.InvitationClient
@@ -78,7 +79,7 @@ class Rooms(private val app: Application, private val state: AppState) {
     private val translator = lazy { LiveTranslator() }
 
     val seen: StateFlow<Seen> = merge(
-        state.mesh, state.messages, state.invitation, held, board, gathered, unreached, World.heard, com.coherence.sema.sense.Things.seen, snapshotFlow { translations.toMap() },
+        state.mesh, state.messages, state.invitation, held, board, gathered, unreached, World.heard, com.coherence.sema.sense.Things.seen, Self.seen, snapshotFlow { translations.toMap() },
         // Loudness and heading move many times a second and stand in no text.
         state.roomEars.heard.map { it.copy(rmsDb = 0f) }.distinctUntilChanged(),
         state.senseField.reading.map { Triple(it.placeName, it.latitude, it.longitude) }.distinctUntilChanged(),
@@ -111,7 +112,7 @@ class Rooms(private val app: Application, private val state: AppState) {
                 "unreached" to unreached.value.joinToString(","),
                 "vouched" to yes(invited?.vouched == true), "invited" to invited?.friend.orEmpty(), "link" to invited?.link.orEmpty(),
                 "invitation" to invited?.message.orEmpty(), "invitation-seam" to invited?.seam.orEmpty(),
-            ),
+            ) + Self.seen.value.texts,
             mapOf(
                 "organs" to mesh.organs.map { mapOf("name" to it.displayName.ifBlank { it.organId }, "listening" to yes(it.listening),
                     "dwelling" to it.dwelling.ifBlank { "—" }, "state" to it.discoveryState, "offers" to it.capabilities.joinToString(" · "),
@@ -139,7 +140,7 @@ class Rooms(private val app: Application, private val state: AppState) {
                     .map { mapOf("code" to it.first, "label" to it.second) },
                 "known-voices" to people(known?.speakers), "known-faces" to people(known?.faces),
                 "pool-voices" to pool(known?.speakers, RecognitionClient::voiceUrl), "pool-faces" to pool(known?.faces, RecognitionClient::faceUrl),
-            ) + gathered.value,
+            ) + Self.seen.value.lists + gathered.value,
         )
     }
 
@@ -157,7 +158,7 @@ class Rooms(private val app: Application, private val state: AppState) {
             "honest" to yes(CircleAgreements.honest(circle)), "alive" to yes(CircleAgreements.alive(circle)),
             "heard-live" to yes(heard.live), "heard-ready" to yes(heard.available),
             "tally-affirm" to record.affirmed, "tally-dissent" to record.dissented,
-        )
+        ) + Self.seen.value.numbers
     }
 
     // ── asking the programs ──────────────────────────────────────────────
@@ -168,7 +169,7 @@ class Rooms(private val app: Application, private val state: AppState) {
     // While someone looks: ask the frame and the room shown again whenever something they use has moved.
     suspend fun stay(): Unit = withContext(Dispatchers.IO) {
         coroutineScope {
-            launch { shown.collectLatest { while (true) { remind(); recognize(); gather(); delay(2_000) } } }
+            launch { shown.collectLatest { while (true) { remind(); recognize(); gather(); itself(); delay(2_000) } } }
             launch { snapshotFlow { fields["translate"] to fields["language"] }.collect { translations.clear() } }
             merge(
                 flow { while (true) { emit(Unit); delay(3_000) } }, seen, shown, state.speaking, state.listening, state.recording, state.inviting,
@@ -213,6 +214,12 @@ class Rooms(private val app: Application, private val state: AppState) {
         if (shown.value != "recognize") return
         val door = RecognitionClient.endpoint(state.mesh.value.channels)
         if (door == null) board.value = null else RecognitionClient.board(door)?.let { board.value = it }
+    }
+
+    // The room `self` shows this body to itself: read as someone looks, and the GPU is asked once for each set of programs.
+    private fun itself() {
+        if (shown.value != "self") return
+        Self.look(app); Self.compile(app)
     }
 
     // (from name path list) in the room shown: a list our API answers there. It is kept for when there is no network,
@@ -278,6 +285,7 @@ class Rooms(private val app: Application, private val state: AppState) {
             "share" -> if (word(1).isNotEmpty())
                 send(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, word(1)), null))
             "again" -> nextLook.remove(word(1))
+            "compile" -> state.viewModelScope.launch(Dispatchers.IO) { Self.compile(app, again = true); Self.look(app) }
             "play" -> com.coherence.sema.ui.playUrl(word(1))
         }
         return true
