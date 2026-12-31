@@ -1,0 +1,75 @@
+{
+  "date": "2026-12-31",
+  "thread_branch": "claude/pocket-marker",
+  "commit_scope": "A bundle of NUMS programs carries the file by which the phone knows its folder.",
+  "files_owned": [
+    "docs/system_audit/commit_evidence_2026-12-31_pocket_marker.json",
+    "mobile/sema-companion/nums/build.sh"
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2026-12-31_pocket_marker.json",
+    "mobile/sema-companion/nums/build.sh"
+  ],
+  "change_intent": "runtime_fix",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "pocket-marker-20261231"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "The phone refused 6107 for want of this file. The proofs are now asked of the unpacked bundle by the phone variant of ck on Linux: without the file they fail, with it they pass.",
+    "commands": [
+      "mobile/sema-companion/nums/build.sh OUT"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "The phone takes the new APK with its next beat."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/nums/proofs"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "The phone takes new NUMS programs without a new app.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Read \"pocket N\" of the phone on the mesh rise while its app version stays"
+    ]
+  }
+}
