@@ -109,7 +109,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
     fun startSensing() { sensing = true; senseField.start(viewModelScope); roomEars.start(); World.lendEar = ::lendEar }
     fun stopSensing() { sensing = false; senseField.stop(); roomEars.stop(); World.lendEar = null }
 
-    // What this phone puts on the map: words and levels, no picture, no sound, nothing that was said.
+    // What this phone puts on the map: words and levels, and the names of the things it saw.
     private fun sensedNow(): List<Fact> {
         val now = World.seconds(); val sensed = senseField.reading.value; val heard = roomEars.heard.value
         val where = if (sensing) sensed.placeName.orEmpty() else ""
@@ -120,7 +120,8 @@ class AppState(app: Application) : AndroidViewModel(app) {
             if (sensing) fact("motion", if (sensed.moving) "moving" else "still") else null,
             if (sensing) sensed.headingDeg?.let { fact("heading", "%.0f°".format(it)) } else null,
             if (sensing && heard.live) fact("sound", heard.word()) else null,
-        )
+            if (com.coherence.sema.sense.CameraEye.stills().isNotEmpty()) fact("eye", "open") else null,
+        ) + com.coherence.sema.sense.Things.facts(organId)
     }
 
     // The microphone has one user at a time: the room's ear steps aside and takes it back.

@@ -18,6 +18,18 @@
         (tuple "rings" "apart")
         (tuple "text" "This phone is in the middle. A ring says how far, not in which direction: that takes a third body, or a walk.")
         (tuple "each" "apart" (tuple "row dim" "{name}" "{metres} m · {at}"))))
+    (tuple "section" "things seen in the last hour")
+    (if (count-things = 0) (tuple
+        "text"
+        "No eye has recognized anything yet. With this app open and the camera allowed, the phone looks every 45 seconds.")
+      (tuple
+        "panel"
+        (tuple
+          "each"
+          "things"
+          (tuple "bar apart" (tuple "text body" "{name}") (tuple "text dim" "{at}"))
+          (tuple "text ink" "{said}"))))
+    (tuple "section" "who senses")
     (tuple
       "each"
       "bodies"
@@ -29,4 +41,4 @@
         (tuple "when" "senses" (tuple "text ink" "{senses}"))))
     (tuple
       "text"
-      "Every body holds a copy of this map, adds what it senses, and passes on what it heard. What is no longer true falls off by itself. Pictures and sounds stay where they were taken.")))
+      "Every body holds a copy of this map, adds what it senses, and passes on what it heard. What is no longer true falls off by itself. A body in the same network may also look at the last pictures of this phone, to name what it does not know.")))

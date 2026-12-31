@@ -80,6 +80,32 @@ data class SenseReading(
 
 class SenseField(private val context: Context) : SensorEventListener {
 
+    // How the phone is held, for the eye, while its senses are open.
+    companion object {
+        @Volatile private var turned: Pair<FloatArray, Long>? = null     // the rotation matrix: rows east, north, up; and when
+        @Volatile private var pulled: FloatArray? = null
+        @Volatile private var placed: Pair<String, Long>? = null
+
+        // Which way a lens looks over the ground. The back lens looks out of the phone's back; one that looks
+        // almost straight up or down looks in no direction.
+        fun over(r: FloatArray, front: Boolean): Float? {
+            val out = if (front) 1f else -1f
+            val east = out * r[2]; val north = out * r[5]
+            if (sqrt(east * east + north * north) < 0.35f) return null
+            return ((Math.toDegrees(kotlin.math.atan2(east.toDouble(), north.toDouble())) + 360) % 360).toFloat()
+        }
+        fun looks(front: Boolean, now: Long = System.currentTimeMillis()): Float? = turned?.takeIf { now - it.second < 5_000 }?.let { over(it.first, front) }
+
+        // Quarter turns clockwise from upright, in degrees; lying flat it counts as upright.
+        fun quarter(a: FloatArray): Int {
+            if (a[0] * a[0] + a[1] * a[1] < a[2] * a[2] / 4) return 0
+            val degrees = 90 - Math.toDegrees(kotlin.math.atan2(a[1].toDouble(), -a[0].toDouble()))
+            return (((degrees / 90).roundToInt() * 90) % 360 + 360) % 360
+        }
+        fun held(): Int = pulled?.let(::quarter) ?: 0
+        fun place(now: Long = System.currentTimeMillis()): String = placed?.takeIf { now - it.second < 30 * 60_000L }?.first.orEmpty()
+    }
+
     private val _reading = MutableStateFlow(SenseReading())
     val reading: StateFlow<SenseReading> = _reading
 
@@ -114,7 +140,7 @@ class SenseField(private val context: Context) : SensorEventListener {
     override fun onSensorChanged(e: SensorEvent) {
         when (e.sensor.type) {
             Sensor.TYPE_ACCELEROMETER -> {
-                lastAccel = e.values.clone()
+                lastAccel = e.values.clone(); pulled = lastAccel
                 val mag = sqrt(e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2])
                 val beyondGravity = abs(mag - 9.81f)
                 smoothedAccel = smoothedAccel * 0.8f + beyondGravity * 0.2f
@@ -136,10 +162,11 @@ class SenseField(private val context: Context) : SensorEventListener {
         val m = lastMag ?: return
         val r = FloatArray(9)
         if (SensorManager.getRotationMatrix(r, null, a, m)) {
+            turned = r to System.currentTimeMillis()
             val orient = FloatArray(3)
             SensorManager.getOrientation(r, orient)
             val az = Math.toDegrees(orient[0].toDouble()).toFloat()
-            _reading.value = _reading.value.copy(headingDeg = (az + 360f) % 360f)
+            _reading.value = _reading.value.copy(headingDeg = if (abs(r[7]) < 0.7f) (az + 360f) % 360f else over(r, false))   // upright, its top points nowhere
         }
     }
 
@@ -171,7 +198,7 @@ class SenseField(private val context: Context) : SensorEventListener {
                     ?: a.thoroughfare ?: a.subLocality ?: a.locality
                 val where = listOfNotNull(name, a.locality?.takeIf { it != name })
                     .distinct().joinToString(", ").ifBlank { a.getAddressLine(0) }
-                if (!where.isNullOrBlank()) _reading.value = _reading.value.copy(placeName = where)
+                if (!where.isNullOrBlank()) { placed = where to System.currentTimeMillis(); _reading.value = _reading.value.copy(placeName = where) }
             } catch (e: Exception) { /* geocoder needs network; place-name stays unread, honestly */ }
         }
     }

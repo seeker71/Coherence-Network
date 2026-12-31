@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>com.coherence.sema.eye</string>
+<key>CFBundleExecutable</key><string>eye</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>LSUIElement</key><true/>
+<key>CFBundleName</key><string>Sema's eye</string>
+<key>NSCameraUsageDescription</key><string>Sema looks around the room every quarter of an hour and puts the things it recognizes on the shared map.</string>
+</dict></plist>

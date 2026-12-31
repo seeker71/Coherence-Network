@@ -1,9 +1,9 @@
 package com.coherence.sema.sense
 
-// CameraEye — the phone's eye for the recognition pipeline. A single still on demand (never a
-// stream), headless (camera2 + ImageReader, no preview surface), written to the app's files dir
-// where the Mac's puller collects it into the same face/vision inboxes the mac camera feeds —
-// two devices, multiple angles, one training set. Energy-light: open, one frame, close. Alternates
+// CameraEye — the phone's eye. A single still on demand (never a stream), headless (camera2 +
+// ImageReader, no preview surface), written to the app's files dir. Things names what is on it, and a
+// body on the same network may ask for the last ones (mesh/Meeting) and look with its own recognizer:
+// two devices, multiple angles. Energy-light: open, one frame, close. Alternates
 // front (the person) and back (the room) so both are witnessed over time.
 
 import android.Manifest
@@ -23,7 +23,18 @@ import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
+// One look: the picture, when and where it was taken, and the compass direction the eye looked in, where known.
+data class Still(val file: File, val front: Boolean, val at: Long, val looks: Float?, val place: String)
+
 object CameraEye {
+    private val last = java.util.concurrent.ConcurrentHashMap<Boolean, Still>()
+
+    // The last still of each lens, while it is not older than ten minutes.
+    fun stills(now: Long = System.currentTimeMillis()): List<Still> = last.values.filter { now - it.at in 0..600_000L && it.file.exists() }
+
+    // How far a picture has to be turned so that up is up: the sensor sits turned in the phone, and the phone in the hand.
+    fun turn(sensor: Int, held: Int, front: Boolean): Int = if (front) (sensor - held + 360) % 360 else (sensor + held) % 360
+
     fun granted(ctx: Context): Boolean =
         ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
@@ -46,6 +57,8 @@ object CameraEye {
         val done = CountDownLatch(1)
         var device: CameraDevice? = null
         var ok = false
+        val at = System.currentTimeMillis(); val looks = SenseField.looks(front)
+        val sensor = cm.getCameraCharacteristics(camId).get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
 
         reader.setOnImageAvailableListener({ r ->
             val img = r.acquireLatestImage() ?: return@setOnImageAvailableListener
@@ -65,6 +78,7 @@ object CameraEye {
                             addTarget(reader.surface)
                             set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_AUTO)
                             set(CaptureRequest.JPEG_QUALITY, 85.toByte())
+                            set(CaptureRequest.JPEG_ORIENTATION, turn(sensor, SenseField.held(), front))
                         }
                         @Suppress("DEPRECATION")
                         cam.createCaptureSession(listOf(reader.surface), object : CameraCaptureSession.StateCallback() {
@@ -84,7 +98,10 @@ object CameraEye {
         try { device?.close() } catch (_: Exception) {}
         try { reader.close() } catch (_: Exception) {}
         thread.quitSafely()
-        if (ok) RoomLight.look(out, front)
+        if (ok) {
+            RoomLight.look(out, front)
+            Still(out, front, at, looks, SenseField.place()).let { last[front] = it; Things.look(ctx, it) }
+        }
         return if (ok && out.length() > 0) out else null.also { out.delete() }
     }
 

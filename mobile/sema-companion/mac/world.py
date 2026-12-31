@@ -4,7 +4,8 @@
 usage: world.py [what=value ...]   what this Mac says of itself, as name="Urs's Mac" power=77%
 
 Finds the bodies on this network, tells each all it knows and takes all they know; measures by sound how far a
-body is whose ear is open (span.py); takes in what the others last said on the mesh of the server. Which facts
+body is whose ear is open (span.py); looks through its own camera, and at the last pictures of a body whose eye is
+open, and names the things on them (eye.swift, names.swift, nums/things.words); takes in what the others last said on the mesh of the server. Which facts
 stand is decided by the same NUMS program the phone asks (nums/world.words). Prints the map; keeps it in
 world.tsv beside this file, and in world-log.tsv each fact that says something new.
 """
@@ -13,7 +14,8 @@ import datetime, json, os, re, socket, struct, subprocess, sys, threading, time,
 HERE = os.path.dirname(os.path.abspath(__file__))
 ME, SERVICE = "sema-presence-macos", "_sema-mesh._tcp"
 ORGANS = "https://api.coherencycoin.com/api/hati/mesh/organs"
-MOST, TOLD_FOR = 300, 20 * 60
+MOST, TOLD_FOR, SEEN_FOR = 300, 20 * 60, 60 * 60
+WIDE = 65                      # degrees a phone's lens sees from side to side
 now = lambda: int(time.time())
 
 def clean(word): return re.sub(r"[|\x00-\x1f\x7f]", " ", str(word)).strip()[:160]
@@ -25,17 +27,33 @@ def read(said):
     except ValueError: return None
     return f if f and f[0] and f[1] and 0 < f[4] < 2**32 and 0 < f[5] <= 30 * 86400 else None
 
+def nums(program, given=b""):
+    """What a NUMS program says, or None where NUMS does not answer."""
+    home = os.path.join(HERE, "nums")
+    try: said = subprocess.run([f"{home}/ck", "run", f"{home}/{program}"], input=given, capture_output=True, timeout=10,
+                               env={"CK_HOME": home, "CK_NO_BOOT": "1", "CK_MEMORY_BYTES": "67108864"}).stdout.decode().strip()
+    except (OSError, subprocess.TimeoutExpired): return None
+    return said if said.startswith("node (#16") else None
+
+def texts(said):
+    """The lists and texts of an answer; ^n says again what came as the n-th, counted from 0."""
+    seen, open_ = [], [[]]
+    for sign in re.findall(r"\(#16|\)|\[#2 ?[0-9a-f]*\]|\^\d+", said):
+        if sign == ")": open_.pop(); continue
+        one = seen[int(sign[1:])] if sign[0] == "^" else [] if sign[0] == "(" else bytes.fromhex(sign[3:-1].strip()).decode()
+        open_[-1].append(one)
+        if sign[0] != "^": seen.append(one)
+        if sign[0] == "(": open_.append(one)
+    return open_[0][0]
+
 def standing(facts, at):
     """The facts that stand, or None where NUMS does not answer."""
     facts = sorted(set(facts), key=lambda f: -f[4])[:MOST]
     names = {}
     number = lambda name: names.setdefault(name, len(names))
     given = struct.pack(">4I", at, 0, 0, 0) + b"".join(struct.pack(">4I", number(("by", f[0])), number(("what", f[1])), f[4], f[5]) for f in facts)
-    nums = os.path.join(HERE, "nums")
-    try: said = subprocess.run([f"{nums}/ck", "run", f"{nums}/world.ck"], input=given, capture_output=True, timeout=10,
-                               env={"CK_HOME": nums, "CK_NO_BOOT": "1", "CK_MEMORY_BYTES": "67108864"}).stdout.decode().strip()
-    except (OSError, subprocess.TimeoutExpired): return None
-    if not said.startswith("node (#16"): return None
+    said = nums("world.ck", given)
+    if said is None: return None
     rows = [int.from_bytes(bytes.fromhex(h), "little", signed=True) for h in re.findall(r"\[#4 ?([0-9a-f]*)\]", said)]
     return [facts[r - 1] for r in rows]
 
@@ -67,12 +85,53 @@ def meet(address, port, mine, known):
         if len(greeting) < 3 or greeting[0] != "sema-mesh": return None, [], 0
         organ, facts = greeting[1], [fact(greeting[1], *p.split("=", 1)) for p in greeting[3:] if "=" in p]
         try:
-            f.write("|".join(["sema-mesh", ME, "1", *(f"{x[1]}={x[2]}" for x in mine)]) + "\nworld|give\n"); f.flush()
+            f.write("|".join(["sema-mesh", ME, "1", *(f"{x[1]}={x[2]}" for x in mine if not x[1].startswith("thing "))]) + "\nworld|give\n"); f.flush()
             while (said := f.readline(4000)) and said.strip() != "world|end": facts += [x] if (x := read(said)) else []
             if said:
                 f.write("".join(line(x) + "\n" for x in mine + known) + "world|end\n"); f.flush(); f.readline(4000)
         except OSError: pass
         return organ, facts, took
+
+def pictures(organ, address, port):
+    """The last pictures of a body: path, lens, when, which way it looked in degrees or None, where."""
+    with socket.create_connection((address, port), 4) as s:
+        s.settimeout(8); f = s.makefile("rwb"); f.readline(4000); f.write(b"eye|give\n"); f.flush()
+        while (said := f.readline(4000).decode(errors="replace").strip().split("|"))[0] == "eye" and len(said) == 6:
+            size = int(said[5])
+            if not 0 < size < 20_000_000: return
+            path = os.path.join(HERE, f"seen-{re.sub(r'[^A-Za-z0-9-]', '_', organ)}-{'front' if said[1] == 'front' else 'back'}.jpg"); picture = f.read(size)
+            if len(picture) < size: return
+            with open(path, "wb") as out: out.write(picture)
+            yield path, said[1], int(said[2]), float(said[3]) if said[3] else None, said[4]
+
+EYE = os.path.join(HERE, "Sema's eye.app")
+def picture(path):
+    """One picture from this Mac's camera, or why there is none. The eye runs as an app of its own, so macOS asks for it by name."""
+    for old in (path, path + ".why"):
+        if os.path.exists(old): os.remove(old)
+    try: subprocess.run(["open", "-W", "-n", "-g", "-a", EYE, "--args", path], capture_output=True, timeout=75)
+    except (OSError, subprocess.TimeoutExpired): return "it did not answer"
+    if os.path.exists(path): return ""
+    return open(path + ".why").read() if os.path.exists(path + ".why") else "it gave no picture"
+
+def look(*paths):
+    try: done = subprocess.run([os.path.join(HERE, "names"), *paths], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as e: return None, f"the recognizer did not answer ({type(e).__name__})"
+    return (done.stdout, "") if done.returncode == 0 else (None, done.stderr.strip())
+
+def way(degrees): return ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][int((degrees % 360 + 22.5) // 45) % 8]
+
+def things(seen, words):
+    """The things on some pictures, as facts of this Mac: each once, as it was seen most surely."""
+    said, why = look(*[p[0] for p in seen]) if seen else ("", "")
+    if said is None: return [], why
+    by_path, best = {p[0]: p for p in seen}, {}
+    for path, name, sure, across in (l.rsplit("|", 3) for l in said.splitlines()):
+        thing, sure, (_, eye, at, looks, where) = words.get(name.lower().replace("_", " ")), float(sure), by_path[path]
+        if thing and sure > best.get(thing, (0,))[0]:
+            to = "" if looks is None else " to the " + way(looks + (0 if not across else (float(across) - 0.5) * WIDE))
+            best[thing] = (sure, f"{sure:.0%} by {eye}{to}", where, at)
+    return [fact(ME, f"thing {t}", value, where, at, SEEN_FOR) for t, (_, value, where, at) in best.items()], ""
 
 def of_server():
     try:
@@ -107,10 +166,12 @@ def shown(facts, notes):
         own = [f for f in facts if f[0] == by]; last = max(own, key=lambda f: f[4])
         where = next((f[3] for f in sorted(own, key=lambda f: -f[4]) if f[3]), "")
         out.append(f"- **{who(by)}**{' · ' + where if where else ''} · heard {time.strftime('%H:%M', time.localtime(last[4]))}")
+        seen = sorted((what[6:], value) for _, what, value, *_ in own if what.startswith("thing "))
+        if seen: out.append("  - sees " + ", ".join(f"{thing} ({value})" for thing, value in seen))
         for _, what, value, *_ in own:
             if what.startswith("apart "): out.append(f"  - {value} from {who(what[6:])}, by sound")
             elif what.startswith("line "): out.append(f"  - answers from {who(what[5:])} in {value}")
-            elif what != "name": out.append(f"  - {what}: {value}")
+            elif what != "name" and not what.startswith("thing "): out.append(f"  - {what}: {value}")
     return "\n".join(out + [f"- _{n}_" for n in notes])
 
 def main():
@@ -122,6 +183,11 @@ def main():
     else: mine.append(fact(ME, "ear", "closed"))
     others, notes = [f for f in before if f[0] != ME] + [f for f in of_server() if f[0] != ME], []
     others = standing(others, now()) or others
+    words = {name: row[0] for row in texts(nums("things.ck") or "node (#16)") for name in row}
+    mine += [f for f in before if f[0] == ME and f[1].startswith("thing ")]      # what was seen stands for its hour
+    seen, own = [], os.path.join(HERE, "seen-mac.jpg")
+    if why := picture(own): notes.append(f"this Mac's eye is closed: {why}")
+    else: seen.append((own, "the Mac's eye", now(), None, "")); mine.append(fact(ME, "eye", "open"))
     near = list(bodies())
     if not near: notes.append("no body speaks on this network just now; what stands here came by way of the server or from before")
     for address, port in near:
@@ -138,6 +204,15 @@ def main():
                 except OSError: pass
         else: notes.append("the phone's app is not open, so its ear is closed and the distance is not measured")
         others += [f for f in facts if f[0] != ME]
+        if any(f[0] == organ and f[1] == "eye" for f in facts):
+            try: seen += [(path, f"the phone's {lens} eye", at, looks, where) for path, lens, at, looks, where in pictures(organ, address, port)]
+            except (OSError, ValueError) as e: notes.append(f"the pictures of {organ} did not come: {e}")
+    named, why = things(seen, words)
+    if why: notes.append(f"nothing was named: {why}")
+    mine += named
+    for address, port in near if named else []:
+        try: meet(address, port, mine, [])
+        except OSError: pass
     world = standing(mine + others, now())
     if world is None: print("- _NUMS does not answer here, so the map stays as it was_\n" + shown(before, notes)); return 1
     with open(path + ".new", "w") as f: f.writelines(line(x) + "\n" for x in world)

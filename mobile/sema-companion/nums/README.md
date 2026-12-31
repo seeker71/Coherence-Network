@@ -48,6 +48,11 @@ The first is also what stands on the screen before NUMS has answered. `RoomTest`
 empty numbers, then for each fact who, what, when and for how many seconds, whole numbers of four bytes. It answers the rows that stand, counted from 1: of what one body says of
 one thing the newest, unless its time is over or it lies more than two minutes ahead. Every body asks the same program.
 
+## Things
+
+`things.words` is the vocabulary of what the eyes recognize: each row is one thing, first the word every body of the mesh uses, then the
+other names it goes by in the recognizers of the phone and the Mac, small letters, blanks between words. A name that is in no row is left out.
+
 ## Journey
 
 `journey-phase.words` reads two pressures and whether the phone is on its cable, as five bytes:

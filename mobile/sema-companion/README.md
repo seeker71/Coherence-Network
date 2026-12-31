@@ -30,7 +30,8 @@ sense/   SenseField (sensors + sound RMS as one observable field)
 voice/   VoiceIO (TTS + SpeechRecognizer — the phone's carriers, named as carriers)
 mesh/    LanMdnsTransport (a line to every body on the same network), Meeting (what two bodies say on it),
          World (the map all bodies share: what is sensed, where, when, by whom), SoundSpan (how far two
-         bodies are apart, by two high tones). The Mac's half is in mac/; mac/install.sh puts it in place.
+         bodies are apart, by two high tones). Things a camera recognizes stand on the map too
+         (sense/Things, nums/things.words). The Mac's half is in mac/; mac/install.sh puts it in place.
 service/ PresenceService (quiet foreground heartbeat while backgrounded),
          DoorWatch (looks at the public doors of config/doors.json at most every ten minutes, says
          on the mesh what it saw, and notifies when one closes or opens again)

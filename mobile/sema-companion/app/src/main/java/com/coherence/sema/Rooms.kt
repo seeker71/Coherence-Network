@@ -78,7 +78,7 @@ class Rooms(private val app: Application, private val state: AppState) {
     private val translator = lazy { LiveTranslator() }
 
     val seen: StateFlow<Seen> = merge(
-        state.mesh, state.messages, state.invitation, held, board, gathered, unreached, World.heard, snapshotFlow { translations.toMap() },
+        state.mesh, state.messages, state.invitation, held, board, gathered, unreached, World.heard, com.coherence.sema.sense.Things.seen, snapshotFlow { translations.toMap() },
         // Loudness and heading move many times a second and stand in no text.
         state.roomEars.heard.map { it.copy(rmsDb = 0f) }.distinctUntilChanged(),
         state.senseField.reading.map { Triple(it.placeName, it.latitude, it.longitude) }.distinctUntilChanged(),
@@ -118,8 +118,11 @@ class Rooms(private val app: Application, private val state: AppState) {
                     "seen" to it.lastSeenAt.take(19).replace('T', ' ')) },
                 "bodies" to world.groupBy { it.by }.map { (by, facts) -> mapOf("name" to called(by), "here" to yes(by == state.organId),
                     "where" to facts.maxByOrNull { it.at }!!.let { f -> facts.firstOrNull { it.where.isNotBlank() && it.at == f.at }?.where.orEmpty() },
-                    "senses" to facts.filter { it.what != "name" && !it.what.startsWith("apart ") && !it.what.startsWith("line ") }.joinToString(" · ") { "${it.what} ${it.value}" },
+                    "senses" to facts.filter { it.what != "name" && !it.what.startsWith("apart ") && !it.what.startsWith("line ") && !it.what.startsWith("thing ") }.joinToString(" · ") { "${it.what} ${it.value}" },
                     "at" to clock.format(Date(facts.maxOf { it.at } * 1000))) },
+                "things" to world.filter { it.what.startsWith("thing ") }.groupBy { it.what }.values.sortedByDescending { of -> of.maxOf { it.at } }.map { of ->
+                    mapOf("name" to of[0].what.removePrefix("thing "), "said" to of.joinToString(" · ") { "${called(it.by)}: ${it.value}" },
+                        "at" to clock.format(Date(of.maxOf { it.at } * 1000))) },
                 "apart" to world.filter { it.what.startsWith("apart ") }.mapNotNull { f ->
                     val to = f.what.removePrefix("apart "); val other = if (to == state.organId) f.by else if (f.by == state.organId) to else return@mapNotNull null
                     mapOf("name" to called(other), "metres" to f.value.removeSuffix(" m"), "at" to clock.format(Date(f.at * 1000))) },
