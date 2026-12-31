@@ -66,6 +66,17 @@ failed. The numbers in it are those of SPIR-V 1.3 and Vulkan 1.1: `entry` is one
 (place, width, value) of a structure into memory. `build.sh` cannot ask it, since it has no such GPU: the phone does, once for
 each set of programs. What a GPU reaches at once (`window`) is a limit to keep: beyond it an Adreno 740 answers wrongly and says nothing.
 
+## Foretelling
+
+`foretell.words` learns from what the phone noted of its movement how it will move a minute later. It is given minutes of eight bytes
+(`core/Movement.kt`): which minute since 1970 by the clock on the wall (four bytes, the lowest first), how many readings in it were still, on
+foot and riding, and in how many steps were felt. Each minute is foretold from the one before and only then learned. A rule is a list of what
+it looks at beside the movement now: how long that has lasted, how unmixed it is, the steps, what came before, the time of day. It begins with
+none and takes the one that helps most on the older three quarters, as long as it betters the odds by a hundredth. The answer is
+`(tuple minutes kind (tuple rule scores odds ..) kind-word next-word looks-at)`; the scores are of the older part, then of the newest quarter,
+which had no part in choosing: how far the odds were off, the same by the kind alone, how many, how many right, how many by saying nothing changes.
+The readings stay on the phone. `sense/MovementKeeper.kt` notes them, without the place, and `rooms/self.words` shows how it does.
+
 ## Journey
 
 `journey-phase.words` reads two pressures and whether the phone is on its cable, as five bytes:
