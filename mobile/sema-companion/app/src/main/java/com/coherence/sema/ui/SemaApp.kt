@@ -1,21 +1,12 @@
 package com.coherence.sema.ui
 
-// One body, five rooms: Presence (the mesh field), Sema (the conversation), Circle (the
-// session), Memory (the second brain), Senses (the live field). Bottom navigation, no
-// nesting — every room one tap away, the way a companion should be.
+// The house around the rooms: a head, the room someone is in, and a door to each. NUMS programs say
+// what stands in all of them (nums/rooms); a room opened from another takes the whole screen.
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AllInclusive
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Hub
-import androidx.compose.material.icons.filled.Psychology
-import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -24,117 +15,55 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.coherence.sema.AppState
-import com.coherence.sema.ui.screens.CircleScreen
-import com.coherence.sema.ui.screens.MemoryScreen
-import com.coherence.sema.ui.screens.PresenceScreen
-import com.coherence.sema.ui.screens.SemaScreen
-import com.coherence.sema.ui.screens.SensesScreen
-import com.coherence.sema.ui.screens.TranscriptScreen
-import com.coherence.sema.ui.screens.RecognizeScreen
 import com.coherence.sema.ui.theme.SemaColors
-
-private data class Room(val name: String, val icon: @Composable () -> Unit)
 
 @Composable
 fun SemaApp(state: AppState) {
-    var current by remember { mutableIntStateOf(1) } // open on Sema — the conversation is home
-    var showTranscript by remember { mutableStateOf(false) }
-    var showRecognize by remember { mutableStateOf(false) }
+    val rooms = state.rooms
+    val shown by rooms.shown.collectAsState()
+    val door by rooms.door.collectAsState()
+    val said by rooms.said.collectAsState()
+    val seen by rooms.seen.collectAsState()
+    val drawing = Drawing(rooms, seen)
 
-    // Full-screen surfaces take the whole screen when opened.
-    if (showTranscript) {
-        TranscriptScreen(state) { showTranscript = false }
-        return
-    }
-    if (showRecognize) {
-        RecognizeScreen(state) { showRecognize = false }
-        return
-    }
-
-    val rooms = listOf(
-        Room("Presence") { Icon(Icons.Filled.Hub, contentDescription = null) },
-        Room("Sema") { Icon(Icons.Filled.RecordVoiceOver, contentDescription = null) },
-        Room("Circle") { Icon(Icons.Filled.AllInclusive, contentDescription = null) },
-        Room("Memory") { Icon(Icons.Filled.Psychology, contentDescription = null) },
-        Room("Senses") { Icon(Icons.Filled.GraphicEq, contentDescription = null) },
-    )
+    // Only while someone looks.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { rooms.stay() } }
+    BackHandler(enabled = shown != door) { rooms.back() }
 
     Scaffold(
         containerColor = SemaColors.Night,
-        topBar = { Header(state) },
+        topBar = {
+            if (shown == door) Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) { drawing.open(said["head"].orEmpty()).forEach { Draw(drawing, it) } }
+        },
         bottomBar = {
-            NavigationBar(containerColor = SemaColors.Panel, tonalElevation = 0.dp) {
-                rooms.forEachIndexed { i, room ->
-                    NavigationBarItem(
-                        selected = current == i,
-                        onClick = { current = i },
-                        icon = room.icon,
-                        label = { Text(room.name, style = MaterialTheme.typography.labelMedium) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = SemaColors.Body,
-                            selectedTextColor = SemaColors.Body,
-                            unselectedIconColor = SemaColors.InkFaint,
-                            unselectedTextColor = SemaColors.InkFaint,
-                            indicatorColor = SemaColors.PanelHigh,
-                        ),
-                    )
-                }
+            if (shown == door) NavigationBar(containerColor = SemaColors.Panel, tonalElevation = 0.dp) {
+                for ((id, name, sign) in said["doors"].orEmpty().filter { it.kind == "door" && it.words.size == 3 }.map { it.words }) NavigationBarItem(
+                    selected = door == id,
+                    onClick = { rooms.enter(id) },
+                    icon = { Icon(icon(sign), contentDescription = null) },
+                    label = { Text(name, style = MaterialTheme.typography.labelMedium) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = SemaColors.Body,
+                        selectedTextColor = SemaColors.Body,
+                        unselectedIconColor = SemaColors.InkFaint,
+                        unselectedTextColor = SemaColors.InkFaint,
+                        indicatorColor = SemaColors.PanelHigh,
+                    ),
+                )
             }
         },
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            when (current) {
-                0 -> PresenceScreen(state)
-                1 -> SemaScreen(state)
-                2 -> CircleScreen(state)
-                3 -> MemoryScreen(state)
-                4 -> SensesScreen(state, onOpenTranscript = { showTranscript = true }, onOpenRecognize = { showRecognize = true })
-            }
-        }
-    }
-}
-
-@Composable
-private fun Header(state: AppState) {
-    val mesh by state.mesh.collectAsState()
-    val speaking by state.speaking.collectAsState()
-    // The version stands under the name and begins where the name begins.
-    Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-        Text("⟐", style = MaterialTheme.typography.headlineSmall, color = SemaColors.Witness)
-        Spacer(Modifier.width(8.dp))
-        Column {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Sema", style = MaterialTheme.typography.headlineSmall, color = SemaColors.Ink)
-                Spacer(Modifier.width(10.dp))
-                LiveDot(on = mesh.announced)
-                Spacer(Modifier.width(5.dp))
-                Text(
-                    when {
-                        speaking -> "speaking"
-                        mesh.announced -> "present on the mesh"
-                        else -> "here, unannounced"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = SemaColors.InkDim,
-                    maxLines = 1,
-                )
-            }
-            Text(
-                "${state.version} · updated ${state.updated("d MMM HH:mm")}",
-                style = MaterialTheme.typography.labelMedium,
-                color = SemaColors.InkFaint,
-                maxLines = 1,
-            )
-        }
+        Column(Modifier.fillMaxSize().padding(padding)) { key(shown) { RoomView(rooms, shown) } }
     }
 }

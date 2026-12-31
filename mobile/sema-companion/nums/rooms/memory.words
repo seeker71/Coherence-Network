@@ -1,0 +1,46 @@
+(tuple
+  (tuple
+    "room"
+    "memory"
+    (tuple "start" "consent" "1")
+    (tuple "section" "hold a moment")
+    (tuple
+      "panel"
+      (tuple "input tall" "moment" "what should I carry for you?")
+      (tuple
+        "button witness"
+        "Hold it"
+        (tuple "do" "remember" "{moment}" "told")
+        (tuple "do" "set" "moment" "")))
+    (tuple "section" "people in the circle (%)" count-people)
+    (tuple
+      "panel"
+      (tuple
+        "bar"
+        (tuple "input" "person" "invite by name")
+        (tuple
+          "button body"
+          "Invite"
+          (tuple "do" "invite" "{person}" "{consent}")
+          (tuple "do" "set" "person" "")))
+      (tuple
+        "bar"
+        (tuple "switch" "consent")
+        (tuple
+          "text dim"
+          (if (field-consent = 1) "they consent to being remembered across visits"
+            "greeted fresh each time — their choice, honored"))))
+    (tuple
+      "each"
+      "people"
+      (tuple
+        "panel"
+        (tuple "title" "{name}")
+        (tuple "when" "remembered" (tuple "row witness" "memory consent" "remembered"))
+        (tuple "unless" "remembered" (tuple "row dim" "memory consent" "greeted fresh"))
+        (tuple "row" "invited" "{at}")))
+    (tuple "section" "moments held (%)" count-moments)
+    (tuple "each" "moments" (tuple "panel" (tuple "say" "{text}") (tuple "row faint" "{source}" "{at}")))
+    (tuple
+      "text"
+      "Memory should hold itself — capturing what matters as it happens, showing what is flowing (water) and what has set (ice), and letting either be moved by hand. That living memory is being built; for now moments can also be held here by word.")))

@@ -14,14 +14,58 @@ rm -rf "$out/jniLibs" "$out/assets"; mkdir -p "$out/jniLibs/arm64-v8a" "$out/ass
 "$cc" -std=c99 -O2 -Wall -Wextra -Werror -pthread -include "$here/phone.h" "$seed/bootstrap/ck.c" -o "$out/jniLibs/arm64-v8a/libck.so" -ldl
 cp "$seed/ice/seed.ck" "$out/assets/nums/ice/"; cp "$seed/form/print.ck" "$out/assets/nums/form/"
 make -s -C "$seed" ck
-for words in "$here"/*.words; do
-  nodes="$out/assets/nums/$(basename "$words" .words).ck"
-  (cd "$seed" && ./ck text lens/to-nodes.ck lens/all.ck < "$words") > "$nodes"
-  ! head -c 6 "$nodes" | grep -aq '^fault' || { echo "$words: $(cat "$nodes")" >&2; exit 1; }
-done
+mkdir "$out/assets/nums/rooms"
+nodes() {   # nodes WORDS OUT : words into nodes, or why not
+  (cd "$seed" && ./ck text lens/to-nodes.ck lens/all.ck < "$1") > "$2"
+  ! head -c 6 "$2" | grep -aq '^fault' || { echo "$1: $(cat "$2")" >&2; exit 1; }
+}
+for words in "$here"/*.words; do nodes "$words" "$out/assets/nums/$(basename "$words" .words).ck"; done
+# A room is written with the names of the readings it uses; each name reads its place in the file `readings`.
+rm -rf "$out/rooms"; mkdir "$out/rooms"
+for room in "$here"/rooms/*.words; do
+  name="$(basename "$room")"
+  {
+    cat <<'WORDS'
+(call
+  {given |
+    (let
+      read-at {k |
+        ((((byte given (k * 4)) * 256 + (byte given (k * 4 + 1))) * 256 + (byte given (k * 4 + 2))) * 256
+          + (byte given (k * 4 + 3)))}
+WORDS
+    place=0
+    while read -r reading; do
+      # A name in quotes is a text; what is left names a reading.
+      ! sed 's/"[^"]*"//g' "$room" | grep -qE "(^|[ (])$reading([ )]|\$)" || echo "      $reading (call read-at $place)"
+      place=$((place + 1))
+    done < "$here/readings"
+    sed 's/^/      /' "$room"
+    echo '    )}'
+    echo '  (file "/dev/stdin"))'
+  } > "$out/rooms/$name"
+  nodes "$out/rooms/$name" "$out/assets/nums/rooms/${name%.words}.ck" &
+done; wait
+[ "$(ls "$out"/assets/nums/rooms/*.ck | wc -l)" -eq "$(ls "$here"/rooms/*.words | wc -l)" ]
+cp "$here/readings" "$out/assets/nums/"
+# Which readings a room uses: the app asks again when one of them has moved.
+for room in "$out"/rooms/*.words; do echo "$(basename "$room" .words) $(sed -n 's/^      \([a-z-]*\) (call read-at [0-9]*)$/\1/p' "$room" | tr '\n' ' ')"; done > "$out/assets/nums/uses"
 # What a program was made for travels with it: the phone asks the same questions before it takes a new one.
-cp "$here/proofs" "$out/assets/nums/"
-cat "$seed/bootstrap/ck.c" "$here/phone.h" | openssl dgst -sha256 -r | cut -c1-16 > "$out/assets/nums/needs"
+# For the rooms these are the answers given here, as the app opens, with nothing read, zeros, ones, and each reading its place.
+count="$(wc -l < "$here/readings")"
+{ cat "$here/proofs"
+  for room in "$out"/assets/nums/rooms/*.ck; do for value in first 4294967295 0 1 place; do
+    # The first answer is what the app shows before it has asked: no sense read, and none of anything yet.
+    given="$(for ((k = 0; k < count; k++)); do
+      n="$value"; [ "$value" != place ] || n="$k"
+      if [ "$value" = first ]; then n=0; [ "$k" -ge 8 ] || n=4294967295; fi
+      printf %08x "$n"
+    done)"
+    said="$(printf "$(printf '%s' "$given" | sed 's/../\\x&/g')" | CK_NO_BOOT=1 "$seed/ck" run "$room")"
+    [[ "$said" == "node (#16 "* ]] || { echo "$room says $said" >&2; exit 1; }
+    echo "rooms/$(basename "$room") $given $said"
+  done; done; } > "$out/assets/nums/proofs"
+# The ck it was made with, and the kinds of line the app must know (README.md).
+echo "$(cat "$seed/bootstrap/ck.c" "$here/phone.h" | openssl dgst -sha256 -r | cut -c1-16)-$(cat "$here/draws")" > "$out/assets/nums/needs"
 echo "${POCKET_VERSION:-1}" > "$out/assets/nums/version"
 : > "$out/assets/nums/ck"   # an empty file by which the phone's ck knows its folder (phone.h)
 rm -f "$out/pocket.zip"; (cd "$out/assets/nums" && zip -qrX "$out/pocket.zip" .)
@@ -36,5 +80,5 @@ fi
 while read -r program given want; do
   got="$(printf "$(printf '%s' "$given" | sed 's/../\\x&/g')" | CK_HOME="$out/met" CK_NO_BOOT=1 CK_MEMORY_BYTES=67108864 "$ask" run "$out/met/$program" 2>&1)" || true
   [[ "$got" == "$want"* ]] || { echo "$program asked $given said $got, not $want" >&2; exit 1; }
-done < "$here/proofs"
-echo "NUMS for the phone: $(wc -l < "$here/proofs" | tr -d ' ') answers as expected"
+done < "$out/met/proofs"
+echo "NUMS for the phone: $(wc -l < "$out/met/proofs" | tr -d ' ') answers as expected"

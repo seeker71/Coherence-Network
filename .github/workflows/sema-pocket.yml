@@ -34,6 +34,15 @@ jobs:
           echo "VERSION=$version" >> "$GITHUB_ENV"
           POCKET_VERSION="$version" mobile/sema-companion/nums/build.sh "$RUNNER_TEMP/nums"
 
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Hold the rooms against what the app knows
+        working-directory: mobile/sema-companion
+        run: sh gradlew :app:testDebugUnitTest --tests '*RoomTest' --no-daemon
+
       - name: Sign with the app's key
         env:
           KEYSTORE: ${{ secrets.SEMA_COMPANION_KEYSTORE }}

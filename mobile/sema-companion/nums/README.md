@@ -3,26 +3,45 @@
 `ck`, the seed of NUMS, is part of the app. What it runs is data and arrives by itself: a change here reaches
 the phone with its next beat (about 15 minutes), without a new app and without a tap.
 
-- `*.words` are the programs. `build.sh OUT` reads them into nodes with NUMS from [coherence-seed](https://github.com/seeker71/coherence-seed)
+- `*.words` and `rooms/*.words` are the programs. `build.sh OUT` reads them into nodes with NUMS from [coherence-seed](https://github.com/seeker71/coherence-seed)
   at `COMMIT`, builds `ck` for the phone as `libck.so`, asks the programs their `proofs` and packs `pocket.zip`.
   Gradle runs it for the app. It wants a C compiler, `openssl`, `zip` and the Android NDK; `SEED=<checkout>` takes a local checkout.
 - `proofs`: a program, what it is given in hex, and how its answer begins. They travel along, and the phone
   asks them before it takes new programs. If one answers otherwise, the old programs stay and the mesh hears why.
 - `sign.sh` signs the bundle with the app's own key. The phone takes nothing else (`core/Pocket.kt`).
-- `needs` names the `ck` the programs were made with. When `bootstrap/ck.c` changes at a new `COMMIT`, the phone waits
+- `needs` names the `ck` the programs were made with, and `draws`. When `bootstrap/ck.c` changes at a new `COMMIT`, the phone waits
   for an app that carries it: run the workflow `sema-companion-apk` by hand.
 
-`rooms.words` says what stands in a room of the app: `(room name line ..)`, each line one of
-`(section title)`, `(row label words)`, `(quiet label words)` and `(text words)`. A `%` in the words takes the next number of its line.
-It is given whole numbers of four bytes, the highest first, all ones where nothing is read. New ones join at the end:
+## Rooms
 
-| place | reading |
+Every screen of the app is drawn from a program in `rooms/`. `frame.words` says the head and the doors, the others one room each.
+Text, order, colours, conditions and what a tap does are changed here, without a new app. A room is `(tuple "room" name part ..)`, a part
+`(tuple "kind tone .." words .. numbers .. parts ..)`. In the words, `%` takes the part's next number and `{name}` a text the app knows; of a list, the one at hand.
+
+| kinds | |
 |---|---|
-| 0, 1 | light in lux, at the glass and by the eye |
-| 2, 3 | speed in km/h; 1 while moving |
-| 4 | heading in degrees |
-| 5 | milliseconds the last answer took |
-| 6, 7 | versions of the app and of these programs |
+| `section` `row` `text` `say` `title` `large` `big` `small` | words; `row` has a label and a value |
+| `panel` (`high`) `bar` (`apart`, `top`) `stack` `flow` `bubble` (`own`) `chip` `tag` | what holds other parts, or a word in a frame |
+| `dot` `line` `icon` `image` | on for 1; how full, 0 to 1; by name; by address |
+| `input` (`tall`) `switch` | a field, by name, and a hint |
+| `button` (`wide`, `quiet`, `chosen`, `off`) `touch` | what is done stands inside as `(tuple "do" what words ..)` |
+| `each` list, `when` / `unless` name, `is` / `isnt` name value | their parts stand for each of a list, or by what a name holds |
+| `top` `foot` `follow` list, `start` field value | stays in place; moves to the end as the list grows; what a field holds at first |
+
+Tones for all: `body` `witness` `edge` `ink` `dim` `faint` `italic`. A kind the app does not know is drawn as text.
+What can be done: `set` field value, `need` words (else the rest is left), `open` room, `close`, `ask`, `listen`, `quiet`, `record`, `stop-record`,
+`remember` text source, `invite` name consent, `introduce` member friend, `assign` domain id person, `release` domain person, `play` address.
+The texts and lists are in `Rooms.kt`, one name each.
+
+`readings` names the numbers a program can use, in the order they are given: whole numbers of four bytes, all ones where nothing is read.
+A program writes the name and `build.sh` finds its place. `count-LIST`, `field-FIELD`, `fact-TEXT` and `handle-FIELD` work for any list, field or
+text the app has: a new one is a line in `readings`, no new app. The app asks a program again when a reading it uses has moved.
+
+The proofs of the rooms are made by `build.sh`: what each says as the app opens, with nothing read, with zeros, ones and each reading its place.
+The first is also what stands on the screen before NUMS has answered. `RoomTest` holds each of them against what the app knows.
+`draws` is the number of the kinds and names above. When the app learns a new one and a program uses it, raise it: phones with the app before then wait for the new one.
+
+## Journey
 
 `journey-phase.words` reads two pressures and whether the phone is on its cable, as five bytes:
 the pressure before and now in whole hPa (two bytes each, the higher first), then 1 or 0.

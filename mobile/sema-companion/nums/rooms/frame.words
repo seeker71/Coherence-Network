@@ -1,0 +1,23 @@
+(tuple
+  (tuple
+    "room"
+    "head"
+    (tuple
+      "bar top"
+      (tuple "big witness" "⟐")
+      (tuple
+        "stack"
+        (tuple
+          "bar"
+          (tuple "big" "Sema")
+          (tuple "dot" "%" announced)
+          (tuple "text dim" (if (speaking = 1) "speaking" (announced = 1) "present on the mesh" "here, unannounced")))
+        (tuple "small" "{version} · updated {updated-short}"))))
+  (tuple
+    "room"
+    "doors"
+    (tuple "door" "presence" "Presence" "hub")
+    (tuple "door" "sema" "Sema" "voice")
+    (tuple "door" "circle" "Circle" "circle")
+    (tuple "door" "memory" "Memory" "mind")
+    (tuple "door" "senses" "Senses" "waves")))
