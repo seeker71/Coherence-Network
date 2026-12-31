@@ -64,6 +64,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         com.coherence.sema.service.PresenceService.start(this)
+        com.coherence.sema.sense.SpaceScan.screen = java.lang.ref.WeakReference(this)
     }
 
     override fun onPause() {

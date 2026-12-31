@@ -10,6 +10,7 @@ import android.media.Image
 import android.opengl.EGL14
 import android.opengl.GLES11Ext
 import android.opengl.GLES20
+import com.google.ar.core.ArCoreApk
 import com.google.ar.core.Config
 import com.google.ar.core.Frame
 import com.google.ar.core.Session
@@ -32,24 +33,35 @@ object SpaceScan {
 
     @Volatile private var wanted = false
     @Volatile private var here: Spot? = null
+    @Volatile private var whole = false
     private var spanFrom: Spot? = null                          // where the phone was as a measurement by sound began, and ended
     private var spanAt: Spot? = null
     private val heard = HashMap<String, ArrayList<Pair<Spot, Float>>>()
 
     fun remember(from: File) { if (_space.value == null && from.exists()) _space.value = Space.read(from.readBytes()) }
 
+    // The screen a walk is asked from; ARCore may first have to come or be renewed, and Android asks for that there.
+    @Volatile var screen: java.lang.ref.WeakReference<android.app.Activity>? = null
+
     fun start(ctx: Context) {
         if (wanted || _going.value.on) return
+        val asker = screen?.get()
+        try {
+            if (asker != null && ArCoreApk.getInstance().requestInstall(asker, true) == ArCoreApk.InstallStatus.INSTALL_REQUESTED) {
+                _going.value = Going(false, "Google Play Services for AR comes first; then walk again"); return
+            }
+        } catch (e: UnavailableException) { _going.value = Going(false, "this phone does not measure space: ${e.javaClass.simpleName}"); return }
+        val before = _space.value                               // stands again unless the walk brings a whole room
         wanted = true; _going.value = Going(true, "the eye opens")
         synchronized(heard) { heard.clear(); spanAt = null }
         thread(name = "sema-space") {
-            var note = ""
+            var note = ""; whole = false
             CameraEye.busy.lock()                               // the still camera waits, or finishes its picture first
             try { note = walk(ctx) }
             catch (e: UnavailableException) { note = "this phone does not measure space: ${e.javaClass.simpleName}" }
             catch (e: CameraNotAvailableException) { note = "the camera is not free" }
             catch (e: Exception) { note = "the walk ended: ${e.message ?: e.javaClass.simpleName}"; android.util.Log.w("sema-space", e) }
-            finally { CameraEye.busy.unlock(); wanted = false; here = null; _going.value = Going(false, note) }
+            finally { if (!whole) _space.value = before; CameraEye.busy.unlock(); wanted = false; here = null; _going.value = Going(false, note) }
         }
     }
     fun stop() { wanted = false }
@@ -110,8 +122,8 @@ object SpaceScan {
                 }
             }
             val done = made()
-            if (done.cells < 500) { remember(file); return "too little was seen; what was known before stays" }
-            _space.value = done; file.writeBytes(done.bytes())
+            if (done.cells < 500) return "too little was seen; what was known before stays"
+            file.writeBytes(done.bytes()); _space.value = done; whole = true
             return ""
         } finally {
             session.close()
