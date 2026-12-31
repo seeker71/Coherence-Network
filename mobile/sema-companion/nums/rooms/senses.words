@@ -1,0 +1,112 @@
+(let
+  unread 4294967295
+  brighter (if (glass = unread) eye (eye = unread) glass (glass < eye) eye glass)
+  toward (((heading * 10 + 225) % 3600) / 450)
+  (tuple
+    (tuple
+      "room"
+      "senses"
+      (tuple
+        "bar apart"
+        (tuple "small" "LEARNING TO RECOGNIZE")
+        (tuple "touch" (tuple "do" "open" "recognize") (tuple "small body" "assign ⤢")))
+      (if (count-domains = 0) (tuple
+          "touch"
+          (tuple "do" "open" "recognize")
+          (tuple
+            "panel"
+            (tuple
+              "text"
+              "Tap “assign” to name the voices and faces the body has heard and seen — hear a clip, see a face, give it a person; the profile sharpens from there.")))
+        (tuple
+          "each"
+          "domains"
+          (tuple
+            "panel"
+            (tuple
+              "bar apart"
+              (tuple "title" "{name}")
+              (tuple "when" "parity" (tuple "small body" "{parity}% native")))
+            (tuple "line" "{progress}")
+            (tuple "bar apart" (tuple "text dim" "{state}") (tuple "text" "{samples} / {target}"))
+            (tuple "flow" (tuple "each" "stream" (tuple "chip" "{word}"))))))
+      (tuple
+        "bar apart"
+        (tuple "bar" (tuple "dot" "%" heard-live) (tuple "small" "THE ROOM"))
+        (tuple "touch" (tuple "do" "open" "transcript") (tuple "small body" "full screen ⤢")))
+      (tuple
+        "touch"
+        (tuple "do" "open" "transcript")
+        (tuple
+          "panel"
+          (if (heard-ready = 0) (tuple
+              "stack"
+              (tuple "when" "heard-note" (tuple "text dim" "{heard-note}"))
+              (tuple "unless" "heard-note" (tuple "text dim" "no on-device speech engine here")))
+            (tuple
+              "stack"
+              (tuple "when" "partial" (tuple "say body" "“{partial}…”"))
+              (if (count-heard + fact-partial = 0) (tuple "text" "listening…") (tuple))
+              (tuple "each" "recent" (tuple "text ink" "{text}"))))))
+      (tuple "section" "motion & light")
+      (tuple
+        "panel"
+        (tuple
+          "row"
+          "moving as"
+          (if (speed = unread) (if (moving = 1) "moving" "still")
+            (speed < 2) "still"
+            (speed < 7) "walking"
+            (speed < 13) "running"
+            (speed < 28) "cycling"
+            (speed < 110) "driving"
+            (speed < 350) "on a train"
+            "flying"))
+        (if (speed = unread) (tuple "row dim" "speed" "unread") (tuple "row dim" "speed" "% km/h" speed))
+        (if (brighter = unread) (tuple "row" "light" "unread")
+          (brighter < 10) (tuple "row" "light" "about % lux · dark" brighter)
+          (brighter < 100) (tuple "row" "light" "about % lux · soft" brighter)
+          (brighter < 1000) (tuple "row" "light" "about % lux · lit" brighter)
+          (tuple "row" "light" "about % lux · bright" brighter))
+        (if (glass = unread) (tuple "row dim" "  at the glass" "unread")
+          (eye = unread) (tuple "row dim" "  at the glass" "% lux" glass)
+          (glass * 4 < eye) (tuple "row dim" "  at the glass" "% lux · in shade" glass)
+          (tuple "row dim" "  at the glass" "% lux" glass))
+        (if (eye = unread) (tuple "row dim" "  by the eye" "not looked yet")
+          (tuple "row dim" "  by the eye" "about % lux" eye))
+        (if (heading = unread) (tuple "row" "heading" "unread")
+          (tuple
+            "row"
+            "heading"
+            (if (toward = 0) "%° · north"
+              (toward = 1) "%° · northeast"
+              (toward = 2) "%° · east"
+              (toward = 3) "%° · southeast"
+              (toward = 4) "%° · south"
+              (toward = 5) "%° · southwest"
+              (toward = 6) "%° · west"
+              "%° · northwest")
+            heading)))
+      (tuple "section" "place")
+      (tuple
+        "panel"
+        (if (fact-fix = 0) (tuple
+            "stack"
+            (tuple "row dim" "where" "unread")
+            (tuple
+              "text"
+              "Grant location and the companion can answer “where are we” with a real place — the street, the locality, and in time the room's own name, learned from what it hears and sees."))
+          (tuple
+            "stack"
+            (tuple "row" "where" (if (fact-place = 0) "naming…" "{place}"))
+            (tuple "row dim" "fix" "{fix}"))))
+      (tuple "section" "NUMS in the pocket")
+      (tuple
+        "panel"
+        (if (millis = unread) (tuple "row" "here" "just asked") (tuple "row" "here" "answered in % ms" millis))
+        (tuple "row dim" "programs" "version %" pocket-version)
+        (tuple "row dim" "app" "version %" app-version)
+        (tuple "text" "What stands in these rooms is decided by NUMS programs in the phone. New ones arrive by themselves."))
+      (tuple
+        "text"
+        "One body, shared. What this phone senses, we both know — nothing is held back from ourselves. It travels the mesh to the rest of the body, stamped with where and when it was sensed, so every reading keeps its provenance."))))

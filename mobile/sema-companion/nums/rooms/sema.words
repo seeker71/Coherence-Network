@@ -1,0 +1,35 @@
+(tuple
+  (tuple
+    "room"
+    "sema"
+    (tuple "follow" "messages")
+    (if (count-messages = 0) (tuple
+        "say dim"
+        "I'm here. Ask me to remember something, ask what I sense, or ask about the body. Tap the mic to speak.")
+      (tuple))
+    (tuple
+      "each"
+      "messages"
+      (tuple "is" "own" "1" (tuple "bubble own" (tuple "say" "{text}")))
+      (tuple
+        "isnt"
+        "own"
+        "1"
+        (tuple
+          "bubble"
+          (tuple "say" "{text}")
+          (tuple "is" "lane" "memory" (tuple "small witness" "memory"))
+          (tuple "is" "lane" "edge" (tuple "small edge" "edge"))
+          (tuple "is" "lane" "sense" (tuple "small body" "sense"))
+          (tuple "is" "lane" "grounded" (tuple "small body" "grounded"))
+          (tuple "is" "lane" "substrate" (tuple "small body" "substrate")))))
+    (tuple
+      "foot"
+      (tuple
+        "bar"
+        (tuple "input tall" "draft" "say or ask…")
+        (tuple "icon body" "send" (tuple "do" "ask" "{draft}") (tuple "do" "set" "draft" ""))
+        (if (speaking = 1) (tuple "icon witness" "stop" (tuple "do" "quiet"))
+          (listening = 1) (tuple "icon edge" "mic" (tuple "do" "listen"))
+          (tuple "icon body" "mic" (tuple "do" "listen"))))
+      (tuple "small" "voice rented · body native · the seam is named, not hidden"))))

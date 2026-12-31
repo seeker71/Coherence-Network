@@ -1,0 +1,65 @@
+(let
+  known {title domain people |
+    (tuple
+      "stack"
+      (tuple "section" title)
+      (tuple
+        "flow"
+        (tuple
+          "each"
+          people
+          (tuple
+            "chip"
+            "{person} · {n}"
+            (tuple "touch" (tuple "do" "release" domain "{person}") (tuple "small edge" "✕"))))))}
+  give {domain people |
+    (tuple
+      "stack"
+      (tuple
+        "bar"
+        (tuple "input" "name.{id}" "name…")
+        (tuple "button body" "give" (tuple "do" "assign" domain "{id}" "{name.{id}}")))
+      (tuple
+        "flow"
+        (tuple "each" people (tuple "touch" (tuple "do" "assign" domain "{id}" "{person}") (tuple "chip" "{person}")))))}
+  (tuple
+    (tuple
+      "room"
+      "recognize"
+      (tuple
+        "top"
+        (tuple
+          "bar"
+          (tuple "touch" (tuple "do" "close") (tuple "small dim" "✕ close"))
+          (tuple "large" "recognize")
+          (tuple "dot" "%" fact-board-door)))
+      (if (fact-board-door = 0) (tuple
+          "say dim"
+          "The recognition body isn't on the field yet. It appears when the Mac's recognition-server is running and has announced its door to the mesh.")
+        (fact-board = 0) (tuple "say dim" "reaching the recognition body…")
+        (tuple
+          "stack"
+          (call known "voices — known" "voice" "known-voices")
+          (if (count-known-voices = 0) (tuple "text" "none yet") (tuple))
+          (tuple "section" "voices — to name (%)" count-pool-voices)))
+      (tuple
+        "each"
+        "pool-voices"
+        (tuple
+          "panel"
+          (tuple
+            "bar"
+            (tuple "touch" (tuple "do" "play" "{url}") (tuple "large witness" "▶"))
+            (tuple "text dim" "{near}"))
+          (call give "voice" "known-voices")))
+      (if (fact-board = 0) (tuple)
+        (tuple
+          "stack"
+          (call known "faces — known" "face" "known-faces")
+          (if (count-known-faces = 0) (tuple "text" "none yet") (tuple))
+          (tuple "section" "faces — to name (%)" count-pool-faces)
+          (if (count-pool-faces = 0) (tuple "text" "none waiting — faces pool as the cameras catch them") (tuple))))
+      (tuple
+        "each"
+        "pool-faces"
+        (tuple "panel" (tuple "image" "{url}") (call give "face" "known-faces"))))))

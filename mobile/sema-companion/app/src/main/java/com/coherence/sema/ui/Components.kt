@@ -73,6 +73,7 @@ fun KeyValueRow(label: String, value: String, valueColor: Color = SemaColors.Ink
             label,
             style = MaterialTheme.typography.bodySmall,
             color = SemaColors.InkDim,
+            modifier = Modifier.padding(end = 12.dp),
         )
         Text(
             value,
@@ -83,37 +84,4 @@ fun KeyValueRow(label: String, value: String, valueColor: Color = SemaColors.Ink
             overflow = TextOverflow.Ellipsis,
         )
     }
-}
-
-@Composable
-fun SeamBadge(seamNamed: Boolean) {
-    val (text, color) = if (seamNamed) {
-        "seam named" to SemaColors.Witness
-    } else {
-        "seam hidden" to SemaColors.Edge
-    }
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelSmall,
-        color = color,
-        modifier = Modifier
-            .border(1.dp, color.copy(alpha = 0.5f), RoundedCornerShape(4.dp))
-            .padding(horizontal = 5.dp, vertical = 2.dp),
-    )
-}
-
-@Composable
-fun LaneTag(lane: String) {
-    val color = when (lane) {
-        "memory" -> SemaColors.Witness
-        "sense" -> SemaColors.Body
-        "grounded", "substrate" -> SemaColors.Body
-        "edge" -> SemaColors.Edge
-        else -> SemaColors.InkFaint
-    }
-    Text(
-        text = lane,
-        style = MaterialTheme.typography.labelSmall,
-        color = color,
-    )
 }

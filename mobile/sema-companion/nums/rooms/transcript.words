@@ -1,0 +1,31 @@
+(tuple
+  (tuple
+    "room"
+    "transcript"
+    (tuple "start" "language" "pt")
+    (tuple "follow" "heard" "partial")
+    (tuple
+      "top"
+      (tuple
+        "bar apart"
+        (tuple "touch" (tuple "do" "close") (tuple "small dim" "✕ close"))
+        (tuple "dot" "%" heard-live)
+        (tuple "bar" (tuple "small dim" "translate") (tuple "switch" "translate")))
+      (if (field-translate = 1) (tuple
+          "flow"
+          (tuple
+            "each"
+            "languages"
+            (tuple "is" "language" "{code}" (tuple "button chosen" "{label}" (tuple "do" "set" "language" "{code}")))
+            (tuple "isnt" "language" "{code}" (tuple "button quiet" "{label}" (tuple "do" "set" "language" "{code}")))))
+        (tuple)))
+    (if (heard-ready = 0) (tuple
+        "stack"
+        (tuple "when" "heard-note" (tuple "say dim" "{heard-note}"))
+        (tuple "unless" "heard-note" (tuple "say dim" "no on-device speech engine on this device")))
+      (tuple
+        "each"
+        "heard"
+        (tuple "large" "{text}")
+        (tuple "when" "translated" (tuple "title body italic" "{translated}"))))
+    (tuple "when" "partial" (tuple "large dim" "{partial}…"))))

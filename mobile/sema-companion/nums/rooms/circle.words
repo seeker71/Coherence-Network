@@ -1,0 +1,99 @@
+(let
+  silent (count-members + (-1 * (tally-affirm + tally-dissent)))
+  survives (tally-dissent < tally-affirm)
+  verdict {word value |
+    (tuple
+      "stack"
+      (tuple "is" "verdict.{name}" value (tuple "button chosen" word (tuple "do" "set" "verdict.{name}" value)))
+      (tuple "isnt" "verdict.{name}" value (tuple "button quiet" word (tuple "do" "set" "verdict.{name}" value))))}
+  (tuple
+    (tuple
+      "room"
+      "circle"
+      (tuple "start" "member" "urs")
+      (tuple "section" "record the satsang")
+      (if (recording = 1) (tuple
+          "panel high"
+          (tuple "bar" (tuple "dot" "1") (tuple "title edge" "recording — audio captured on this phone"))
+          (tuple "button wide edge" "Stop & save recording" (tuple "do" "stop-record")))
+        (tuple
+          "panel"
+          (tuple "bar" (tuple "dot" "") (tuple "title" "ready to record this session"))
+          (tuple "button wide witness" "Start recording" (tuple "do" "record"))))
+      (tuple
+        "text"
+        "Audio stays on the phone; keeps recording with the screen off. Transcribe afterward with the Mac's whisper — the recording is the source of truth.")
+      (tuple "section" "the session")
+      (tuple
+        "panel"
+        (tuple
+          "bar"
+          (tuple "dot" "%" alive)
+          (tuple "title" (if (alive = 1) "alive — reciprocal, every seam spoken" "present, not yet resonant")))
+        (tuple "row" "members" "%" count-members)
+        (if (honest = 1) (tuple "row witness" "honest" "yes — every agent's seam named")
+          (tuple "row edge" "honest" "a seam waits to be spoken"))
+        (tuple
+          "text"
+          "One voice among voices: Sema's attestation counts exactly as one — never oracle, never judge."))
+      (tuple "section" "who sits")
+      (tuple
+        "each"
+        "members"
+        (tuple
+          "panel"
+          (tuple "bar" (tuple "title" "{name}") (tuple "when" "seam" (tuple "tag witness" "{seam}")))
+          (tuple
+            "flow"
+            (call verdict "affirm" "affirm")
+            (call verdict "dissent" "dissent")
+            (call verdict "silence" ""))))
+      (tuple "section" "the witness record")
+      (tuple
+        "panel high"
+        (tuple "input" "question" "the answer being witnessed…")
+        (tuple "row body" "affirmed" "%" tally-affirm)
+        (tuple "row edge" "dissented — kept visible" "%" tally-dissent)
+        (tuple "row dim" "silent — whole" "%" silent)
+        (if survives (tuple "say witness" "The answer survives the circle — carrying its dissent, never erasing it.")
+          (tuple "say dim" "The answer rests — the circle has not affirmed past its dissent."))
+        (tuple
+          "button witness"
+          "Hold the record"
+          (tuple "do" "need" "{question}")
+          (tuple
+            "do"
+            "remember"
+            (if survives "witnessed: “{question}” — affirmed %, dissented %, silent %, survives"
+              "witnessed: “{question}” — affirmed %, dissented %, silent %, rests")
+            "counsel"
+            tally-affirm
+            tally-dissent
+            silent)
+          (tuple "do" "set" "question" "")))
+      (tuple "section" "invite a friend")
+      (tuple
+        "panel high"
+        (tuple "text dim" "your handle")
+        (tuple "input" "member" "urs")
+        (tuple "text dim" "friend's name")
+        (tuple "input" "friend" "mira")
+        (if (inviting = 1) (tuple "button off" "minting…")
+          (handle-member * handle-friend = 0) (tuple "button off" "Mint & copy link")
+          (tuple "button body" "Mint & copy link" (tuple "do" "introduce" "{member}" "{friend}")))
+        (if (field-friend = 0) (tuple) (handle-member * handle-friend = 1) (tuple)
+          (tuple "text edge" "handles are 1–64 lowercase letters, digits, or dash"))
+        (if (fact-link = 0) (tuple)
+          (tuple
+            "stack"
+            (if (fact-vouched = 1) (tuple "row witness" "vouch" "written — {invited} arrives recognized")
+              (tuple "row edge" "vouch" "pending"))
+            (tuple "row dim" "copied" "{link}")
+            (tuple "text dim" "{invitation}")
+            (tuple (if (fact-vouched = 1) "text" "text edge") "{invitation-seam}")))
+        (tuple
+          "text"
+          "Recognition is automatic — the vouch greets them by your name. Remembering is only ever their own yes at the door; nobody consents for another."))
+      (tuple
+        "text"
+        "In a live satsang the phone sits to the side and does one thing: record and, in time, transcribe — a quiet witness, not a participant. The affirm/dissent tally above is an optional tool for when a circle wants to hold a record together. Sema speaks only when given a turn and only when she has something to contribute."))))

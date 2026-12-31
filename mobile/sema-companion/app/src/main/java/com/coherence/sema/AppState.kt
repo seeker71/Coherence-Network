@@ -4,14 +4,9 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.coherence.sema.core.DeviceIdentity
-import com.coherence.sema.core.Nums
-import com.coherence.sema.sense.RoomLight
 import com.coherence.sema.data.AnswerEngine
-import com.coherence.sema.data.CircleAgreements
 import com.coherence.sema.data.Invitation
 import com.coherence.sema.data.InvitationClient
-import com.coherence.sema.data.Member
-import com.coherence.sema.data.MemberKind
 import com.coherence.sema.data.MemoryStore
 import com.coherence.sema.data.MeshChannel
 import com.coherence.sema.data.MeshClient
@@ -57,25 +52,8 @@ class AppState(app: Application) : AndroidViewModel(app) {
     val updatedAt: Long? = try { app.packageManager.getPackageInfo(app.packageName, 0).lastUpdateTime } catch (e: Exception) { null }
     fun updated(pattern: String): String =
         updatedAt?.let { java.text.SimpleDateFormat(pattern, java.util.Locale.getDefault()).format(java.util.Date(it)) } ?: "unknown"
-    // What NUMS says for each room, and why where it says nothing. Asked while a room is looked at.
-    private val _rooms = MutableStateFlow<Map<String, List<Nums.Line>>>(emptyMap())
-    val rooms: StateFlow<Map<String, List<Nums.Line>>> = _rooms
-    private val _numsSilent = MutableStateFlow("")
-    val numsSilent: StateFlow<String> = _numsSilent
-    private var numsMillis: Int? = null
-    suspend fun askRooms() = kotlinx.coroutines.withContext(Dispatchers.IO) {
-        val app = getApplication<Application>(); val reading = senseField.reading.value; val light = RoomLight.seen.value
-        val from = System.nanoTime()
-        val (rooms, why) = try {
-            Nums.rooms(app, listOf(
-                light.atGlass()?.toInt(), light.byEye(System.currentTimeMillis())?.toInt(), reading.speedKmh()?.toInt(),
-                if (reading.moving) 1 else 0, reading.headingDeg?.toInt(), numsMillis, BuildConfig.VERSION_CODE, Nums.version(Nums.tree(app)),
-            ))
-        } catch (e: java.io.IOException) { emptyMap<String, List<Nums.Line>>() to "${e.message}" }
-        numsMillis = ((System.nanoTime() - from) / 1_000_000).toInt()
-        if (rooms.isNotEmpty()) _rooms.value = rooms
-        _numsSilent.value = why
-    }
+    // What the rooms show, and what can be done in them.
+    val rooms by lazy { Rooms(app, this) }
 
     private val _messages = MutableStateFlow<List<ChatMessage>>(emptyList())
     val messages: StateFlow<List<ChatMessage>> = _messages
@@ -110,13 +88,6 @@ class AppState(app: Application) : AndroidViewModel(app) {
 
     fun recordingFolder(): String =
         com.coherence.sema.satsang.SatsangRecorder.dir(getApplication()).absolutePath
-
-    // The circle as this phone sees it: the steward, Sema (seam named), and invited people.
-    val members: List<Member>
-        get() = listOf(
-            Member("you", MemberKind.HUMAN),
-            Member("sema", MemberKind.AGENT, seamNamed = true),
-        ) + memory.people().map { Member(it.name, MemberKind.HUMAN) }
 
     init {
         voice.start()
@@ -210,14 +181,8 @@ class AppState(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // ── the circle readings ──────────────────────────────────────────────
-
-    fun sessionHonest(): Boolean = CircleAgreements.honest(members)
-    fun sessionAlive(): Boolean = CircleAgreements.alive(members)
-
     // ── inviting a friend to meet Sema ───────────────────────────────────
-    // One name in, the invitation link out (the caller copies it to the clipboard —
-    // a UI act). The body's door writes the vouch so the friend arrives RECOGNIZED,
+    // One name in, the invitation link out (the caller copies it to the clipboard). The body's door writes the vouch so the friend arrives RECOGNIZED,
     // greeted by the introducer's name; remembering stays the friend's own yes,
     // never this phone's to give. The seam travels in the result.
 
@@ -244,5 +209,6 @@ class AppState(app: Application) : AndroidViewModel(app) {
         voice.stop()
         senseField.stop()
         roomEars.stop()
+        rooms.close()
     }
 }

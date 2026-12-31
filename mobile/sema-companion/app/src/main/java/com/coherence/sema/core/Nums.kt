@@ -13,11 +13,6 @@ object Nums {
     // What NUMS answered: a number, or why there is none.
     data class Answer(val number: Long?, val why: String = "", val millis: Long = 0)
 
-    private val files = listOf("ice/seed.ck", "form/print.ck", "journey-phase.ck", "rooms.ck", "proofs", "needs", "version")
-
-    // One line that a program says of a room: its kind and its words, with the numbers filled in.
-    data class Line(val kind: String, val words: List<String>)
-
     // Pressure before and now in whole hPa, and whether the phone is on its cable:
     // phase * 100 + trend * 10 + cable.
     fun journey(context: Context, before: Int, now: Int, cable: Boolean): Answer =
@@ -34,13 +29,7 @@ object Nums {
         return if (said.number == null || said.number == 211L) said else Answer(null, "answered ${said.number} where 211 is right")
     }
 
-    // What the rooms of the app say now. The numbers stand in the order nums/README.md gives them; null is unread.
-    fun rooms(context: Context, readings: List<Int?>): Pair<Map<String, List<Line>>, String> {
-        val (said, why) = run(context, tree(context), "rooms.ck", readingBytes(readings))
-        val rooms = said?.let { lines(it) }
-        return (rooms ?: emptyMap()) to (if (rooms != null) "" else why.ifEmpty { "said ${said?.take(90)}" })
-    }
-
+    // Whole numbers of four bytes, the highest first; what is not read is all ones.
     fun readingBytes(readings: List<Int?>): ByteArray {
         val bytes = java.nio.ByteBuffer.allocate(readings.size * 4)
         for (n in readings) bytes.putInt(n?.coerceAtLeast(0) ?: -1)
@@ -84,11 +73,12 @@ object Nums {
         val root = File(context.filesDir, "nums"); val tree = File(root, "${BuildConfig.VERSION_CODE}")
         if (File(tree, "ready").exists()) return tree
         root.deleteRecursively()
-        for (name in files) {
-            val to = File(tree, name); to.parentFile?.mkdirs()
-            context.assets.open("nums/$name").use { from -> to.outputStream().use { from.copyTo(it) } }
+        fun lay(name: String) {
+            val inside = context.assets.list("nums$name").orEmpty()
+            if (inside.isNotEmpty()) { File("$tree$name").mkdirs(); inside.forEach { lay("$name/$it") } }
+            else context.assets.open("nums$name").use { from -> File("$tree$name").outputStream().use { from.copyTo(it) } }
         }
-        File(tree, "ck").createNewFile()   // stands for the program (nums/phone.h)
+        lay("")
         File(tree, "ready").createNewFile()
         return tree
     }
@@ -112,18 +102,6 @@ object Nums {
             seen.add(leaf); return leaf
         }
         return try { if (signs.hasNext()) one(signs.next()) else null } catch (e: RuntimeException) { null }
-    }
-
-    // (room name (kind words.. numbers..) ..) for each room; a % in the words takes the next number.
-    fun lines(said: String): Map<String, List<Line>>? {
-        val rooms = (read(said) as? List<*>)?.filterIsInstance<List<*>>() ?: return null
-        return rooms.filter { it.size >= 2 && it[0] == "room" && it[1] is String }.associate { room ->
-            room[1] as String to room.drop(2).filterIsInstance<List<*>>().mapNotNull { line ->
-                val numbers = line.filterIsInstance<Long>().iterator()
-                val words = line.filterIsInstance<String>().map { Regex("%").replace(it) { if (numbers.hasNext()) "${numbers.next()}" else "%" } }
-                words.firstOrNull()?.let { Line(it, words.drop(1)) }
-            }
-        }.takeIf { it.isNotEmpty() }
     }
 
     // NUMS prints an int as its bytes in hex, the lowest first and the sign in the highest; none is 0.

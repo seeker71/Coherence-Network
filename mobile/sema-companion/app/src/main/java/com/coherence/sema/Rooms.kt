@@ -1,0 +1,239 @@
+package com.coherence.sema
+
+// What stands behind the rooms: the texts, lists and numbers this phone holds, the fields a person fills,
+// and the few things a room can do. What a room shows of them, and in which words, its NUMS program decides.
+
+import android.app.Application
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.viewModelScope
+import com.coherence.sema.core.Nums
+import com.coherence.sema.core.Part
+import com.coherence.sema.core.Pocket
+import com.coherence.sema.core.Room
+import com.coherence.sema.data.CircleAgreements
+import com.coherence.sema.data.InvitationClient
+import com.coherence.sema.data.Member
+import com.coherence.sema.data.MemberKind
+import com.coherence.sema.data.Moment
+import com.coherence.sema.data.Person
+import com.coherence.sema.data.RecogBoard
+import com.coherence.sema.data.RecogDomain
+import com.coherence.sema.data.RecognitionClient
+import com.coherence.sema.data.TrainingBoard
+import com.coherence.sema.data.Verdict
+import com.coherence.sema.data.Voice
+import com.coherence.sema.sense.RoomLight
+import com.coherence.sema.voice.LiveTranslator
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+class Rooms(private val app: Application, private val state: AppState) {
+    data class Seen(val texts: Map<String, String> = emptyMap(), val lists: Map<String, List<Map<String, String>>> = emptyMap())
+    private data class Held(val people: List<Person> = emptyList(), val moments: List<Moment> = emptyList())
+
+    // What a person has typed, switched or chosen, by name.
+    val fields = mutableStateMapOf<String, String>()
+    private val _shown = MutableStateFlow("sema")   // the conversation is home
+    val shown: StateFlow<String> = _shown
+    private val _door = MutableStateFlow("sema")
+    val door: StateFlow<String> = _door
+
+    private val _said = MutableStateFlow<Map<String, List<Part>>>(emptyMap())
+    val said: StateFlow<Map<String, List<Part>>> = _said
+    private val _silent = MutableStateFlow("")
+    val silent: StateFlow<String> = _silent
+
+    private val held = MutableStateFlow(Held())
+    private val board = MutableStateFlow<RecogBoard?>(null)
+    private val translations = mutableStateMapOf<String, String>()
+    private val translator = lazy { LiveTranslator() }
+
+    val seen: StateFlow<Seen> = merge(
+        state.mesh, state.messages, state.invitation, held, board, snapshotFlow { translations.toMap() },
+        // Loudness and heading move many times a second and stand in no text.
+        state.roomEars.heard.map { it.copy(rmsDb = 0f) }.distinctUntilChanged(),
+        state.senseField.reading.map { Triple(it.placeName, it.latitude, it.longitude) }.distinctUntilChanged(),
+    ).conflate().map { see() }.stateIn(state.viewModelScope, SharingStarted.WhileSubscribed(5_000), Seen())
+
+    // ── what is known ────────────────────────────────────────────────────
+
+    private fun circle() = listOf(Member("you", MemberKind.HUMAN), Member("sema", MemberKind.AGENT, seamNamed = true)) +
+        held.value.people.map { Member(it.name, MemberKind.HUMAN) }
+
+    private fun see(): Seen {
+        val mesh = state.mesh.value; val sensed = state.senseField.reading.value; val heard = state.roomEars.heard.value
+        val invited = state.invitation.value; val door = RecognitionClient.endpoint(mesh.channels); val known = board.value
+        val stamp = SimpleDateFormat("MMM d · HH:mm", Locale.US)
+        fun yes(is_: Boolean) = if (is_) "1" else ""
+        val lat = sensed.latitude; val lon = sensed.longitude
+        fun line(text: String) = mapOf("text" to text, "translated" to translations[text].orEmpty())
+        fun people(of: RecogDomain?) = of?.known.orEmpty().map { mapOf("person" to it.person, "n" to "${it.n}") }
+        fun pool(of: RecogDomain?, url: (String, String) -> String) = of?.pool.orEmpty().map { s ->
+            mapOf("id" to s.id, "url" to url(door.orEmpty(), s.id), "near" to (s.nearestScore?.let { "nearest %.2f".format(it) } ?: s.id.take(8)))
+        }
+        return Seen(
+            mapOf(
+                "version" to state.version, "updated" to state.updated("d MMM yyyy, HH:mm"), "updated-short" to state.updated("d MMM HH:mm"),
+                "phone" to state.displayName, "organ" to state.organId, "error" to mesh.lastError.orEmpty(),
+                "place" to sensed.placeName.orEmpty(), "fix" to if (lat != null && lon != null) "%.4f, %.4f".format(lat, lon) else "",
+                "partial" to heard.partial, "heard-note" to heard.note,
+                "board-door" to door.orEmpty(), "board" to yes(known != null),
+                "vouched" to yes(invited?.vouched == true), "invited" to invited?.friend.orEmpty(), "link" to invited?.link.orEmpty(),
+                "invitation" to invited?.message.orEmpty(), "invitation-seam" to invited?.seam.orEmpty(),
+            ),
+            mapOf(
+                "organs" to mesh.organs.map { mapOf("name" to it.displayName.ifBlank { it.organId }, "listening" to yes(it.listening),
+                    "dwelling" to it.dwelling.ifBlank { "—" }, "state" to it.discoveryState, "offers" to it.capabilities.joinToString(" · "),
+                    "seen" to it.lastSeenAt.take(19).replace('T', ' ')) },
+                "channels" to mesh.channels.map { mapOf("from" to it.from, "to" to it.to, "protocol" to it.protocol, "status" to it.status, "about" to it.interfaceText) },
+                "messages" to state.messages.value.map { mapOf("text" to it.text, "lane" to it.lane, "own" to yes(!it.fromSema)) },
+                "members" to circle().map { mapOf("name" to it.name, "seam" to if (it.kind == MemberKind.AGENT) (if (it.seamNamed) "seam named" else "seam hidden") else "") },
+                "people" to held.value.people.map { mapOf("name" to it.name, "remembered" to yes(it.consentRemembered), "at" to stamp.format(Date(it.invitedAt))) },
+                "moments" to held.value.moments.map { mapOf("text" to it.text, "source" to it.source, "at" to stamp.format(Date(it.at))) },
+                "domains" to TrainingBoard.from(mesh.channels).map { d -> mapOf("name" to d.name, "state" to d.state, "samples" to "${d.samples}", "target" to "${d.target}",
+                    "progress" to "${d.progress}", "parity" to (d.parity?.let { "%.0f".format(it * 100) } ?: ""), "stream" to d.stream.joinToString(",")) },
+                "heard" to heard.lines.map(::line),
+                "recent" to heard.lines.takeLast(4).asReversed().map(::line),
+                "languages" to listOf("pt" to "Português", "en" to "English", "id" to "Indonesia", "es" to "Español", "de" to "Deutsch")
+                    .map { mapOf("code" to it.first, "label" to it.second) },
+                "known-voices" to people(known?.speakers), "known-faces" to people(known?.faces),
+                "pool-voices" to pool(known?.speakers, RecognitionClient::voiceUrl), "pool-faces" to pool(known?.faces, RecognitionClient::faceUrl),
+            ),
+        )
+    }
+
+    private fun numbers(): Map<String, Int?> {
+        val sensed = state.senseField.reading.value; val light = RoomLight.seen.value; val heard = state.roomEars.heard.value; val circle = circle()
+        val record = CircleAgreements.witness(circle.map { Voice(it, when (fields["verdict.${it.name}"]) {
+            "affirm" -> Verdict.AFFIRM; "dissent" -> Verdict.DISSENT; else -> Verdict.SILENT }) })
+        fun yes(is_: Boolean) = if (is_) 1 else 0
+        return mapOf(
+            "glass" to light.atGlass()?.toInt(), "eye" to light.byEye(System.currentTimeMillis())?.toInt(), "speed" to sensed.speedKmh()?.toInt(),
+            "moving" to yes(sensed.moving), "heading" to sensed.headingDeg?.toInt(), "millis" to millis,
+            "app-version" to BuildConfig.VERSION_CODE, "pocket-version" to Nums.version(Nums.tree(app)),
+            "announced" to yes(state.mesh.value.announced), "speaking" to yes(state.speaking.value), "listening" to yes(state.listening.value),
+            "recording" to yes(state.recording.value), "inviting" to yes(state.inviting.value),
+            "honest" to yes(CircleAgreements.honest(circle)), "alive" to yes(CircleAgreements.alive(circle)),
+            "heard-live" to yes(heard.live), "heard-ready" to yes(heard.available),
+            "tally-affirm" to record.affirmed, "tally-dissent" to record.dissented,
+        )
+    }
+
+    // ── asking the programs ──────────────────────────────────────────────
+
+    private var millis: Int? = null
+    private val asked = HashMap<String, Any>()
+
+    // While someone looks: ask the frame and the room shown again whenever something they use has moved.
+    suspend fun stay(): Unit = withContext(Dispatchers.IO) {
+        coroutineScope {
+            launch { shown.collectLatest { while (true) { remind(); recognize(); delay(5_000) } } }
+            launch { snapshotFlow { fields["translate"] to fields["language"] }.collect { translations.clear() } }
+            merge(
+                flow { while (true) { emit(Unit); delay(3_000) } }, seen, shown, state.speaking, state.listening, state.recording, state.inviting,
+                snapshotFlow { fields.toMap() },
+            ).conflate().collect { translate(); try { ask("frame"); ask(shown.value) } catch (e: java.io.IOException) { _silent.value = "${e.message}" } }
+        }
+    }
+
+    private fun ask(room: String) {
+        val tree = Nums.tree(app)
+        fun lines(name: String) = java.io.File(tree, name).readLines().filter { it.isNotBlank() }
+        if (asked["tree"] != tree.path) {
+            // Each room's first proof is what it says with nothing known yet; it stands until NUMS has answered.
+            val first = Pocket.proofs(java.io.File(tree, "proofs").readText()).filter { it.first.startsWith("rooms/") }.distinctBy { it.first }
+                .mapNotNull { Room.rooms(it.third) }.fold(emptyMap<String, List<Part>>()) { all, some -> all + some }
+            asked.clear(); asked["tree"] = tree.path
+            say(if (_said.value.isEmpty()) first else first + _said.value.filterKeys { it in first })
+        }
+        val now = seen.value; val names = lines("readings")
+        val given = Room.given(names, numbers(), now.texts, fields.toMap(), now.lists, InvitationClient::handleOk)
+        val uses = lines("uses").firstOrNull { it.startsWith("$room ") }?.split(" ").orEmpty().toSet()
+        // How long the last answer took is told, and is no reason to ask again.
+        val moved = names.zip(given).filter { it.first in uses && it.first != "millis" }
+        if (asked[room] == moved) return
+        val from = System.nanoTime()
+        val (answer, why) = Nums.run(app, tree, "rooms/$room.ck", Nums.readingBytes(given))
+        millis = ((System.nanoTime() - from) / 1_000_000).toInt()
+        val rooms = answer?.let { Room.rooms(it) }
+        if (rooms != null) { asked[room] = moved; say(_said.value + rooms) }
+        _silent.value = if (rooms != null) "" else why.ifEmpty { "said ${answer?.take(90)}" }
+    }
+
+    private fun say(rooms: Map<String, List<Part>>) {
+        // (start name value) is what a field holds until someone changes it.
+        for (part in rooms.values.flatten()) if (part.kind == "start" && part.words.size == 2) fields.putIfAbsent(part.words[0], part.words[1])
+        _said.value = rooms
+    }
+
+    private fun remind() { held.value = Held(state.memory.people(), state.memory.moments()) }
+
+    private fun recognize() {
+        if (shown.value != "recognize") return
+        val door = RecognitionClient.endpoint(state.mesh.value.channels)
+        if (door == null) board.value = null else RecognitionClient.board(door)?.let { board.value = it }
+    }
+
+    private fun translate() {
+        if (shown.value != "transcript" || fields["translate"].isNullOrBlank()) return
+        val to = fields["language"]?.takeIf { it.isNotBlank() } ?: return
+        translator.value.setTarget(to)
+        for (line in state.roomEars.heard.value.lines) if (translations.putIfAbsent(line, "…") == null)
+            translator.value.translate(line) { out -> if (fields["language"] == to) translations[line] = out }
+    }
+
+    fun close() { if (translator.isInitialized()) translator.value.close() }
+
+    // ── what a room can do ───────────────────────────────────────────────
+
+    fun enter(room: String) { _door.value = room; _shown.value = room }
+    fun back() { _shown.value = _door.value }
+
+    // Does one thing, and says whether what comes after it in the program still holds.
+    fun act(what: List<String>): Boolean {
+        fun word(i: Int) = what.getOrElse(i) { "" }.trim()
+        val door = RecognitionClient.endpoint(state.mesh.value.channels)
+        fun mac(ask: (String) -> RecogBoard?) { if (door != null) state.viewModelScope.launch(Dispatchers.IO) { ask(door)?.let { board.value = it } } }
+        fun hold(keep: () -> Unit) { state.viewModelScope.launch(Dispatchers.IO) { keep(); remind() } }
+        when (what.firstOrNull()) {
+            "need" -> return word(1).isNotEmpty()
+            "set" -> fields[word(1)] = word(2)
+            "open" -> _shown.value = word(1)
+            "close" -> back()
+            "ask" -> state.ask(word(1), speakAnswer = false)
+            "listen" -> state.voice.listenOnce()
+            "quiet" -> state.voice.quiet()
+            "record" -> state.startRecording()
+            "stop-record" -> state.stopRecording()
+            "remember" -> if (word(1).isNotEmpty()) hold { state.memory.remember(word(1), source = word(2).ifEmpty { "told" }) }
+            "invite" -> if (word(1).isNotEmpty()) hold { state.memory.invite(word(1), consentRemembered = word(2) == "1") }
+            "introduce" -> state.inviteFriend(word(1), word(2)) {
+                (app.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("invitation", it.link))
+            }
+            "assign" -> if (word(3).isNotEmpty()) mac { RecognitionClient.assign(it, word(1), word(2), word(3)) }
+            "release" -> mac { RecognitionClient.release(it, word(1), word(2)) }
+            "play" -> com.coherence.sema.ui.playUrl(word(1))
+        }
+        return true
+    }
+}

@@ -18,6 +18,7 @@ class LiveTranslator {
     private val langId = LanguageIdentification.getClient()
 
     fun setTarget(lang: String) {
+        if (lang == target) return   // what is on its way in this language goes on
         target = lang
         synchronized(translators) { translators.values.forEach { it.close() }; translators.clear() }
     }

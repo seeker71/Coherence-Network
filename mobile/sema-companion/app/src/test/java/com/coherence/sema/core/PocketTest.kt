@@ -30,7 +30,7 @@ class PocketTest {
     }
 
     @Test fun unpacksPlainNamesOnly() {
-        assertEquals(whole + "rooms.ck", Pocket.unpacked(zip(whole + "rooms.ck")).keys.toList())
+        assertEquals(whole + "rooms/sema.ck", Pocket.unpacked(zip(whole + "rooms/sema.ck")).keys.toList())
         for (bad in listOf("../version", "/etc/x", "a/b/c.ck", "a/../b", ".x"))
             assertThrows(bad, IllegalArgumentException::class.java) { Pocket.unpacked(zip(whole + bad)) }
         assertThrows(IllegalArgumentException::class.java) { Pocket.unpacked(zip(whole.drop(1))) }

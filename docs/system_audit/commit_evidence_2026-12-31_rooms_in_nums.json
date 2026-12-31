@@ -1,0 +1,142 @@
+{
+  "date": "2026-12-31",
+  "thread_branch": "claude/rooms-in-nums",
+  "commit_scope": "Every screen of the phone app is drawn from a NUMS program.",
+  "files_owned": [
+    ".github/workflows/sema-pocket.yml",
+    "docs/system_audit/commit_evidence_2026-12-31_rooms_in_nums.json",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Rooms.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Nums.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Room.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/Components.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/PocketLines.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/RoomView.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/SemaApp.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/screens/CircleScreen.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/screens/MemoryScreen.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/screens/PresenceScreen.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/screens/RecognizeScreen.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/screens/SemaScreen.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/screens/SensesScreen.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/screens/TranscriptScreen.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/voice/LiveTranslator.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/NumsTest.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/PocketTest.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/RoomTest.kt",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/build.sh",
+    "mobile/sema-companion/nums/draws",
+    "mobile/sema-companion/nums/proofs",
+    "mobile/sema-companion/nums/readings",
+    "mobile/sema-companion/nums/rooms.words",
+    "mobile/sema-companion/nums/rooms/circle.words",
+    "mobile/sema-companion/nums/rooms/frame.words",
+    "mobile/sema-companion/nums/rooms/memory.words",
+    "mobile/sema-companion/nums/rooms/presence.words",
+    "mobile/sema-companion/nums/rooms/recognize.words",
+    "mobile/sema-companion/nums/rooms/sema.words",
+    "mobile/sema-companion/nums/rooms/senses.words",
+    "mobile/sema-companion/nums/rooms/transcript.words"
+  ],
+  "change_files": [
+    ".github/workflows/sema-pocket.yml",
+    "docs/system_audit/commit_evidence_2026-12-31_rooms_in_nums.json",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Rooms.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Nums.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Room.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/Components.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/PocketLines.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/RoomView.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/SemaApp.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/screens/CircleScreen.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/screens/MemoryScreen.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/screens/PresenceScreen.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/screens/RecognizeScreen.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/screens/SemaScreen.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/screens/SensesScreen.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/screens/TranscriptScreen.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/voice/LiveTranslator.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/NumsTest.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/PocketTest.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/RoomTest.kt",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/build.sh",
+    "mobile/sema-companion/nums/draws",
+    "mobile/sema-companion/nums/proofs",
+    "mobile/sema-companion/nums/readings",
+    "mobile/sema-companion/nums/rooms.words",
+    "mobile/sema-companion/nums/rooms/circle.words",
+    "mobile/sema-companion/nums/rooms/frame.words",
+    "mobile/sema-companion/nums/rooms/memory.words",
+    "mobile/sema-companion/nums/rooms/presence.words",
+    "mobile/sema-companion/nums/rooms/recognize.words",
+    "mobile/sema-companion/nums/rooms/sema.words",
+    "mobile/sema-companion/nums/rooms/senses.words",
+    "mobile/sema-companion/nums/rooms/transcript.words"
+  ],
+  "change_intent": "runtime_feature",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "rooms-in-nums-20261231"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "NUMS answers the 49 proofs; the app builds and its unit tests hold every answer against what the app knows; all seven rooms were rendered with example data and looked at.",
+    "commands": [
+      "./gradlew :app:testDebugUnitTest :app:assembleDebug"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "The phone takes the new APK with its next beat."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/RoomTest.kt",
+    "mobile/sema-companion/nums/build.sh"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "The rooms look and act as before; their text, order and actions change with new programs, without a new app.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Read the new app version of the phone on the mesh, then \"pocket N\" rise while the app version stays"
+    ]
+  }
+}

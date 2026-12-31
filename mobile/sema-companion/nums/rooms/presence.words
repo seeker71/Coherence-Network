@@ -1,0 +1,36 @@
+(tuple
+  (tuple
+    "room"
+    "presence"
+    (tuple "section" "this phone")
+    (tuple
+      "panel"
+      (tuple "bar" (tuple "dot" "%" announced) (tuple "title" "{phone}"))
+      (if (announced = 1) (tuple "text body" "present on the mesh") (tuple "text dim" "arriving…"))
+      (tuple "row" "version" "{version}")
+      (tuple "row" "last updated" "{updated}")
+      (tuple "row faint" "organ" "{organ}")
+      (tuple "row witness" "seam" "voice rented · body native")
+      (tuple "when" "error" (tuple "row edge" "edge" "{error}")))
+    (tuple "section" "presences witnessed (%)" count-organs)
+    (tuple
+      "each"
+      "organs"
+      (tuple
+        "panel"
+        (tuple "bar" (tuple "dot" "{listening}") (tuple "title" "{name}"))
+        (tuple "row" "dwelling" "{dwelling}")
+        (tuple "row" "state" "{state}")
+        (tuple "when" "offers" (tuple "row" "offers" "{offers}"))
+        (tuple "row" "last seen" "{seen}")))
+    (tuple "section" "channels (%)" count-channels)
+    (tuple
+      "each"
+      "channels"
+      (tuple
+        "panel"
+        (tuple "text ink" "{from} → {to}")
+        (tuple "row" "protocol" "{protocol}")
+        (tuple "is" "status" "open" (tuple "row body" "status" "open"))
+        (tuple "isnt" "status" "open" (tuple "row dim" "status" "{status}"))
+        (tuple "when" "about" (tuple "text dim" "{about}"))))))
