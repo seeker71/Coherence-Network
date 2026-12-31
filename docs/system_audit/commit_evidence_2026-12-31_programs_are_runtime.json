@@ -1,0 +1,75 @@
+{
+  "date": "2026-12-31",
+  "thread_branch": "claude/programs-are-runtime",
+  "commit_scope": "The evidence check counts NUMS programs of the phone as running code.",
+  "files_owned": [
+    "docs/system_audit/commit_evidence_2026-12-31_programs_are_runtime.json",
+    "scripts/validate_commit_evidence.py"
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2026-12-31_programs_are_runtime.json",
+    "scripts/validate_commit_evidence.py"
+  ],
+  "change_intent": "process_only",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "programs-are-runtime-20261231"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "The record of the shaded glass change, refused before, passes.",
+    "commands": [
+      "python3 scripts/validate_commit_evidence.py --base origin/main --head HEAD --require-changed-evidence"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "The phone takes the new APK with its next beat."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "scripts/validate_commit_evidence.py"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "None on the phone or the site.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Run the evidence check on a change to nums/rooms.words"
+    ]
+  }
+}
