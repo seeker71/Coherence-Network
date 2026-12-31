@@ -1,0 +1,75 @@
+{
+  "date": "2026-12-31",
+  "thread_branch": "claude/shaded-glass",
+  "commit_scope": "The phone says when its light sensor is in shade.",
+  "files_owned": [
+    "docs/system_audit/commit_evidence_2026-12-31_shaded_glass.json",
+    "mobile/sema-companion/nums/rooms.words"
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2026-12-31_shaded_glass.json",
+    "mobile/sema-companion/nums/rooms.words"
+  ],
+  "change_intent": "runtime_feature",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "shaded-glass-20261231"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "NUMS answers its twelve proofs and four light readings as meant.",
+    "commands": [
+      "mobile/sema-companion/nums/build.sh OUT"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "The phone takes the new APK with its next beat."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/nums/proofs"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "The Senses room says \"in shade\" at the glass where the eye sees over four times as much.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Read \"pocket N\" of the phone on the mesh rise while its app version stays"
+    ]
+  }
+}
