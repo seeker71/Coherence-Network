@@ -1,0 +1,80 @@
+{
+  "date": "2026-12-31",
+  "thread_branch": "claude/dark-names-nothing",
+  "commit_scope": "A covered lens names nothing.",
+  "files_owned": [
+    "docs/system_audit/commit_evidence_2026-12-31_dark_names_nothing.json",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/Things.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/ThingsTest.kt",
+    "mobile/sema-companion/mac/names.swift"
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2026-12-31_dark_names_nothing.json",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/Things.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/ThingsTest.kt",
+    "mobile/sema-companion/mac/names.swift"
+  ],
+  "change_intent": "runtime_feature",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "dark-names-nothing-20261231"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "App builds, unit tests and 62 proofs pass; the real black picture of the phone names nothing on the Mac, the other two name what they did.",
+    "commands": [
+      "./gradlew :app:testDebugUnitTest :app:assembleDebug",
+      "mobile/sema-companion/mac/install.sh"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "The phone takes the new APK with its next beat."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/mac/names.swift"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "A phone lying on its back no longer tells of a sky.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Lay the phone on its back with the app open and look at the map"
+    ]
+  }
+}

@@ -51,12 +51,20 @@ object Things {
         return Bitmap.createBitmap(picture, 0, 0, picture.width, picture.height, Matrix().apply { postRotate(turned) }, true)
     }
 
+    // A covered lens gives a black picture, and a recognizer takes black for the night sky. Told by the brightest of
+    // a few hundred spots, 0 to 255 each.
+    fun dark(spots: IntArray): Boolean = spots.maxOf { maxOf(it shr 16 and 255, it shr 8 and 255, it and 255) } < 40
+
+    private fun spots(whole: Bitmap): IntArray = Bitmap.createScaledBitmap(whole, 24, 24, true).let { small -> IntArray(576).also { small.getPixels(it, 0, 24, 0, 0, 24, 24) } }
+
     // Waits for the recognizer, so not on the main thread.
     fun look(ctx: Context, still: Still) {
         try {
             if (words.isEmpty()) words = Nums.run(ctx, Nums.tree(ctx), "things.ck", ByteArray(0)).first?.let(::words).orEmpty()
             if (words.isEmpty()) return
-            val labels = parts(upright(still.file) ?: return).flatMap { Tasks.await(labeler.process(InputImage.fromBitmap(it, 0)), 10, TimeUnit.SECONDS) }
+            val whole = upright(still.file) ?: return
+            if (dark(spots(whole))) return
+            val labels = parts(whole).flatMap { Tasks.await(labeler.process(InputImage.fromBitmap(it, 0)), 10, TimeUnit.SECONDS) }
             keep(named(labels.map { it.text to it.confidence }, words).map { (name, sure) -> Thing(name, sure, still) })
         } catch (e: Exception) { android.util.Log.i("sema-things", "nothing recognized: ${e.message}") }
     }

@@ -40,6 +40,11 @@ class ThingsTest {
         assertEquals(setOf("cup"), Things.seen.value.keys)
     }
 
+    @Test fun aCoveredLensSeesNothing() {
+        assertEquals(true, Things.dark(IntArray(576) { 0xff0a0508.toInt() }))
+        assertEquals(false, Things.dark(IntArray(576) { if (it == 300) 0xff806040.toInt() else 0xff000000.toInt() }))
+    }
+
     // The rows of the matrix are east, north and up, each told along the phone's right, top and front.
     @Test fun theBackLensLooksAwayFromTheFront() {
         val uprightFacingNorth = floatArrayOf(1f, 0f, 0f, 0f, 0f, -1f, 0f, 1f, 0f)

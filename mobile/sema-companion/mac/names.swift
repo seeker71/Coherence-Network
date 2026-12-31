@@ -1,8 +1,20 @@
 // names PICTURE... : what is on each: "picture|name|how sure, 0 to 1|where across it, 0 left to 1 right", names as the recognizer
 // of macOS has them. Where across is empty for what the whole picture shows.
+import ImageIO
 import Vision
 
+// A covered lens gives a black picture, and the recognizer takes black for the night sky. Told by the brightest of a
+// few hundred spots, 0 to 255 each, as on the phone (sense/Things.kt).
+func dark(_ path: String) -> Bool {
+    guard let from = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil), let picture = CGImageSourceCreateImageAtIndex(from, 0, nil) else { return false }
+    var spots = [UInt8](repeating: 0, count: 24 * 24 * 4)
+    CGContext(data: &spots, width: 24, height: 24, bitsPerComponent: 8, bytesPerRow: 96, space: CGColorSpaceCreateDeviceRGB(),
+              bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)?.draw(picture, in: CGRect(x: 0, y: 0, width: 24, height: 24))
+    return (0..<24 * 24).allSatisfy { max(spots[$0 * 4], spots[$0 * 4 + 1], spots[$0 * 4 + 2]) < 40 }
+}
+
 func name(_ path: String) {
+    if dark(path) { return }
     let from = VNImageRequestHandler(url: URL(fileURLWithPath: path))
     let parts = VNGenerateObjectnessBasedSaliencyImageRequest(), people = VNDetectHumanRectanglesRequest(); people.upperBodyOnly = true
     guard (try? from.perform([parts, people])) != nil else { return }
