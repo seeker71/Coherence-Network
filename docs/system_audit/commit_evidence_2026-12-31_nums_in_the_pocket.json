@@ -1,0 +1,102 @@
+{
+  "date": "2026-12-31",
+  "thread_branch": "claude/nums-on-phone",
+  "commit_scope": "NUMS runs on the phone inside the app and reads the journey phase there.",
+  "files_owned": [
+    "docs/system_audit/commit_evidence_2026-12-31_nums_in_the_pocket.json",
+    "mobile/sema-companion/README.md",
+    "mobile/sema-companion/app/build.gradle.kts",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/NativeFormCli.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Nums.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/data/AnswerEngine.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/SovereignWorker.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/screens/SensesScreen.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/NumsTest.kt",
+    "mobile/sema-companion/nums/COMMIT",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/build.sh",
+    "mobile/sema-companion/nums/expected.txt",
+    "mobile/sema-companion/nums/journey-phase.words"
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2026-12-31_nums_in_the_pocket.json",
+    "mobile/sema-companion/README.md",
+    "mobile/sema-companion/app/build.gradle.kts",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/NativeFormCli.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Nums.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/data/AnswerEngine.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/SovereignWorker.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/screens/SensesScreen.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/NumsTest.kt",
+    "mobile/sema-companion/nums/COMMIT",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/build.sh",
+    "mobile/sema-companion/nums/expected.txt",
+    "mobile/sema-companion/nums/journey-phase.words"
+  ],
+  "change_intent": "runtime_feature",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "nums-in-the-pocket-20261231"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "NUMS answers nine journeys as expected at build time, nine unit tests pass and the APK carries NUMS for arm64. The Android variant answered right on Linux inside 8 GiB of addresses; the phone itself is still to be read.",
+    "commands": [
+      "cd mobile/sema-companion && ./gradlew testDebugUnitTest assembleDebug"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "The phone takes the new APK with its next beat."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/nums/expected.txt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/NumsTest.kt"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "The phone says \"nums here\" on the mesh with its beat, or why it is silent.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Read the active channels of the phone on the mesh after its update"
+    ]
+  }
+}

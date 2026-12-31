@@ -4,7 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.coherence.sema.core.DeviceIdentity
-import com.coherence.sema.core.NativeFormCli
+import com.coherence.sema.core.Nums
 import com.coherence.sema.data.AnswerEngine
 import com.coherence.sema.data.CircleAgreements
 import com.coherence.sema.data.Invitation
@@ -56,7 +56,10 @@ class AppState(app: Application) : AndroidViewModel(app) {
     val updatedAt: Long? = try { app.packageManager.getPackageInfo(app.packageName, 0).lastUpdateTime } catch (e: Exception) { null }
     fun updated(pattern: String): String =
         updatedAt?.let { java.text.SimpleDateFormat(pattern, java.util.Locale.getDefault()).format(java.util.Date(it)) } ?: "unknown"
-    val nativeKernel: Boolean = NativeFormCli.available(app)
+    // NUMS in the pocket: what it answered when it was last asked, null before.
+    private val _nums = MutableStateFlow<Nums.Answer?>(null)
+    val nums: StateFlow<Nums.Answer?> = _nums
+    fun askNums() { viewModelScope.launch(Dispatchers.IO) { _nums.value = Nums.here(getApplication()) } }
 
     private val _messages = MutableStateFlow<List<ChatMessage>>(emptyList())
     val messages: StateFlow<List<ChatMessage>> = _messages

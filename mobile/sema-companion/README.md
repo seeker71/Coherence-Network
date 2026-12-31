@@ -23,7 +23,7 @@ the honest edge — an edge is a reading, never an alarm.
 ## Architecture
 
 ```
-core/    NativeFormCli (the C-bootstrapped form-cli in the APK), DeviceIdentity
+core/    Nums (NUMS in the APK, a process of its own), DeviceIdentity
 data/    MeshClient (announce/heartbeat/channels), SubstrateClient, AnswerEngine,
          MemoryStore (JSONL, on-device), CircleAgreements (mirror of satsang-session.fk)
 sense/   SenseField (sensors + sound RMS as one observable field)
@@ -50,10 +50,9 @@ The phone then keeps itself current: every merge builds an APK into the release
 Android accepts an update only with the key of the installed app. CI holds that key as the secret
 `SEMA_COMPANION_KEYSTORE`; it is the `~/.android/debug.keystore` of the Mac that installed the app.
 
-To put the kernel in the pocket, bundle the native form-cli the same way the experiment
-proved: build `libform_cli_exec.so` (see `experiments/coherence-sense-android/build-android-fkwu.sh`)
-into `app/src/main/jniLibs/arm64-v8a/`. The Senses room shows honestly whether the kernel is
-present; without it the app runs fully, with the lifecycle decision named as carrier-side.
+NUMS travels in the app: Gradle builds it from the commit in `nums/COMMIT` ([`nums/README.md`](nums/README.md)),
+which wants the Android NDK. It reads the journey phase, and the Senses room asks it a question whose answer is
+known and shows what came back. `nums here`, or why it is silent, is on the mesh with each beat.
 
 ## Honest floors (named, not hidden)
 

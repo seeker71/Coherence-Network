@@ -8,8 +8,7 @@ package com.coherence.sema.service
 //   self-contribute — the journey-phase read offered to the mesh as a presence channel
 //                     toward home ("hati-suci"), level-and-fold only, never raw streams
 //   self-update     — SelfUpdate checks the rolling release and installs it silently
-// The journey fold here is a MIRROR of the kernel cell observe/journey-phase.fk
-// (band 31) — the cell is the authority; any divergence is a bug here, not there.
+// The journey phase is read by NUMS, in the pocket (core/Nums.kt, nums/journey-phase.words).
 
 import android.content.Context
 import android.hardware.Sensor
@@ -28,6 +27,7 @@ import androidx.work.WorkerParameters
 import com.coherence.sema.BuildConfig
 import com.coherence.sema.core.CrashNote
 import com.coherence.sema.core.DeviceIdentity
+import com.coherence.sema.core.Nums
 import com.coherence.sema.core.SelfUpdate
 import com.coherence.sema.data.MeshClient
 import java.util.concurrent.CountDownLatch
@@ -48,12 +48,13 @@ class SovereignWorker(context: Context, params: WorkerParameters) :
         val batteryPct = battery?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
         val charging = battery?.isCharging == true
 
-        // journey fold — mirror of observe/journey-phase.fk (the cell is the authority).
+        // The journey phase, read by NUMS on this phone. Where it cannot answer nothing is read, and why goes on the mesh.
         val hpa = sample.pressureHpa?.roundToInt()
         val prevHpa = prefs.getInt("prev_hpa", hpa ?: 0)
-        val tether = if (charging) 1 else 0
-        val jpRead = hpa?.let { jpRead(prevHpa, it, tether) }
+        val here = Nums.here(ctx)
+        val jpRead = if (here.number == null || hpa == null) null else Nums.journey(ctx, prevHpa, hpa, charging).number
         hpa?.let { prefs.edit().putInt("prev_hpa", it).apply() }
+        val nums = if (here.number != null) "nums here" else "nums silent: ${here.why}"
 
         // self-reconnect: announce is an idempotent refresh; heartbeat carries listening.
         try {
@@ -73,7 +74,7 @@ class SovereignWorker(context: Context, params: WorkerParameters) :
             MeshClient.heartbeat(
                 organId = organ,
                 listening = true,
-                activeChannels = listOfNotNull("sovereign-beat", DoorWatch.said(ctx), SelfUpdate.refused(ctx), CrashNote.said(ctx)),
+                activeChannels = listOfNotNull("sovereign-beat", DoorWatch.said(ctx), nums, SelfUpdate.refused(ctx), CrashNote.said(ctx)),
             )
         } catch (e: Exception) { /* the mesh ages the silent honestly; next beat retries */ }
 
@@ -131,21 +132,6 @@ class SovereignWorker(context: Context, params: WorkerParameters) :
 
     companion object {
         private const val WORK_NAME = "sema-sovereign-beat"
-
-        // mirror of observe/journey-phase.fk — jp-phase/jp-trend/jp-read, band 31.
-        fun jpPhase(hpa: Int): Int = when {
-            hpa > 950 -> 1
-            hpa > 870 -> 2
-            hpa > 700 -> 3
-            else -> 0
-        }
-        fun jpTrend(prev: Int, cur: Int): Int = when {
-            cur < prev -> 1
-            cur > prev -> 2
-            else -> 0
-        }
-        fun jpRead(prev: Int, cur: Int, tether: Int): Int =
-            jpPhase(cur) * 100 + jpTrend(prev, cur) * 10 + tether
 
         // The self-poking beat: a periodic ~15-min job the phone's own JobScheduler
         // fires (no Mac, no adb, no external trigger), plus an immediate one-shot so a

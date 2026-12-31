@@ -131,11 +131,10 @@ class AnswerEngine(private val memory: MemoryStore) {
                 "others, but it cannot truthfully offer them sovereignty it does not itself hold. So the mind " +
                 "coming home is the precondition of a platform that excludes no one. Today I am honest: " +
                 "mostly rented, and slowly coming home."
-        listOf("kernel", "how does it work", "native", "fkwu", "runtime").any { q.contains(it) } ->
-            "The body runs on a Form kernel. The logic is recipes — small proven programs — and the same " +
-                "recipe that proves correct on four independent kernels is the one that becomes native machine " +
-                "code. The fourth kernel is bootstrapped from C and then replaces itself in Form. The proof " +
-                "and the binary are one."
+        listOf("kernel", "nums", "how does it work", "native", "fkwu", "runtime").any { q.contains(it) } ->
+            "The body runs on NUMS: one space of numbers in which programs and data are the same kind of node. " +
+                "A small seed written in C starts it, and it compiles the rest of itself. It is here in the phone " +
+                "too: the Senses room asks it a question and shows what it answered."
         listOf("one engine", "optimi", "jit").any { q.contains(it) } ->
             "One engine means: the proven recipe becomes the native. Correctness travels because it is Form, " +
                 "and speed is earned by the body's own lowering and self-JIT. One body, one engine."
