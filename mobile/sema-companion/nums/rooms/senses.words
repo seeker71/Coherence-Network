@@ -87,18 +87,17 @@
               (toward = 6) "%° · west"
               "%° · northwest")
             heading)))
-      (tuple "section" "near by")
       (tuple
-        "panel"
-        (if (count-near = 0) (tuple "text dim" "No other body has spoken to this phone in the last while.") (tuple))
+        "bar apart"
+        (tuple "small" "THE WORLD WE SENSE")
+        (tuple "touch" (tuple "do" "open" "world") (tuple "small body" "the map ⤢")))
+      (tuple
+        "touch"
+        (tuple "do" "open" "world")
         (tuple
-          "each"
-          "near"
-          (tuple
-            "stack"
-            (tuple "row" "{name}" "{at}")
-            (tuple "when" "apart" (tuple "row dim" "  apart, by sound" "{apart}"))
-            (tuple "when" "says" (tuple "text dim" "{says}")))))
+          "panel"
+          (tuple "row" "bodies on the map" "%" count-bodies)
+          (tuple "each" "apart" (tuple "row dim" "  {name}" "{metres} m from here"))))
       (tuple "section" "place")
       (tuple
         "panel"

@@ -22,6 +22,7 @@ data class MeshOrgan(
     val capabilities: List<String>,
     val lanes: List<String>,
     val lastSeenAt: String,
+    val activeChannels: List<String> = emptyList(),
 )
 
 data class MeshChannel(
@@ -110,6 +111,7 @@ object MeshClient {
                     capabilities = o.optJSONArray("capabilities").toStringList(),
                     lanes = o.optJSONArray("lanes").toStringList(),
                     lastSeenAt = o.optString("last_seen_at"),
+                    activeChannels = o.optJSONArray("active_channels").toStringList(),
                 )
             }
         } catch (e: Exception) { emptyList() }

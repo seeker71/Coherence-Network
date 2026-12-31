@@ -11,7 +11,8 @@ import com.coherence.sema.data.MemoryStore
 import com.coherence.sema.data.MeshChannel
 import com.coherence.sema.data.MeshClient
 import com.coherence.sema.data.MeshOrgan
-import com.coherence.sema.mesh.Near
+import com.coherence.sema.mesh.Fact
+import com.coherence.sema.mesh.World
 import com.coherence.sema.sense.SenseField
 import com.coherence.sema.voice.VoiceIO
 import kotlinx.coroutines.Dispatchers
@@ -91,6 +92,9 @@ class AppState(app: Application) : AndroidViewModel(app) {
         com.coherence.sema.satsang.SatsangRecorder.dir(getApplication()).absolutePath
 
     init {
+        World.own = ::sensedNow
+        World.stand = { rows -> com.coherence.sema.core.Nums.run(app, com.coherence.sema.core.Nums.tree(app), "world.ck", rows).first }
+        World.remember(java.io.File(app.filesDir, "world"))
         voice.start()
         voice.onHeard = { heard -> ask(heard) }
         // the room ear yields the mic while the chat mic listens, takes it back after
@@ -102,19 +106,21 @@ class AppState(app: Application) : AndroidViewModel(app) {
     }
 
     @Volatile private var sensing = false
-    fun startSensing() { sensing = true; senseField.start(viewModelScope); roomEars.start(); Near.senses = ::sensedNow; Near.lendEar = ::lendEar }
-    fun stopSensing() { sensing = false; senseField.stop(); roomEars.stop(); Near.lendEar = null }
+    fun startSensing() { sensing = true; senseField.start(viewModelScope); roomEars.start(); World.lendEar = ::lendEar }
+    fun stopSensing() { sensing = false; senseField.stop(); roomEars.stop(); World.lendEar = null }
 
-    // What a body near by is told: levels and words, no picture, no sound, nothing that was said.
-    private fun sensedNow(): Map<String, String> = buildMap {
-        put("name", displayName)
-        com.coherence.sema.sense.RoomLight.said()?.let { put("light", it.removePrefix("light ")) }
-        if (sensing) {
-            val sensed = senseField.reading.value; val heard = roomEars.heard.value
-            put("motion", if (sensed.moving) "moving" else "still")
-            sensed.headingDeg?.let { put("heading", "%.0f".format(it)) }
-            if (heard.live) put("sound", heard.word())
-        }
+    // What this phone puts on the map: words and levels, no picture, no sound, nothing that was said.
+    private fun sensedNow(): List<Fact> {
+        val now = World.seconds(); val sensed = senseField.reading.value; val heard = roomEars.heard.value
+        val where = if (sensing) sensed.placeName.orEmpty() else ""
+        fun fact(what: String, value: String, lasts: Int = 20 * 60) = Fact(organId, what, value, where, now, lasts)
+        return listOfNotNull(
+            fact("name", displayName, 86_400),
+            com.coherence.sema.sense.RoomLight.said()?.let { fact("light", it.removePrefix("light ")) },
+            if (sensing) fact("motion", if (sensed.moving) "moving" else "still") else null,
+            if (sensing) sensed.headingDeg?.let { fact("heading", "%.0f°".format(it)) } else null,
+            if (sensing && heard.live) fact("sound", heard.word()) else null,
+        )
     }
 
     // The microphone has one user at a time: the room's ear steps aside and takes it back.
@@ -152,6 +158,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
     fun refreshMesh() {
         viewModelScope.launch(Dispatchers.IO) {
             val organs = MeshClient.organs()
+            World.take(organId, organs.flatMap { World.ofOrgan(it.organId, it.displayName, it.dwelling, it.activeChannels, it.lastSeenAt) })
             // The mesh keeps every re-offer of the same interface; a learning board reposted each
             // tick shows as dozens of "duplicates". Collapse to the LATEST of each distinct
             // (from → to · interface) so the field reads as what it is, not how often it was said.
@@ -235,7 +242,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
     override fun onCleared() {
         voice.stop()
         senseField.stop()
-        roomEars.stop(); Near.lendEar = null; Near.senses = { emptyMap() }
+        roomEars.stop(); World.lendEar = null; World.own = { emptyList() }
         rooms.close()
     }
 }

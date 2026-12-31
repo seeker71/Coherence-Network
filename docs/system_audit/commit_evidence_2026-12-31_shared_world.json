@@ -1,0 +1,122 @@
+{
+  "date": "2026-12-31",
+  "thread_branch": "claude/shared-world",
+  "commit_scope": "One map of what every body senses, held by each of them and passed on when they meet.",
+  "files_owned": [
+    "docs/system_audit/commit_evidence_2026-12-31_shared_world.json",
+    "mobile/sema-companion/README.md",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Rooms.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/data/MeshClient.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/LanMdnsTransport.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/Meeting.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/Near.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/World.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/RoomView.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/NearTest.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/RoomTest.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/WorldTest.kt",
+    "mobile/sema-companion/mac/install.sh",
+    "mobile/sema-companion/mac/span-find.swift",
+    "mobile/sema-companion/mac/span.py",
+    "mobile/sema-companion/mac/world.py",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/draws",
+    "mobile/sema-companion/nums/proofs",
+    "mobile/sema-companion/nums/readings",
+    "mobile/sema-companion/nums/rooms/senses.words",
+    "mobile/sema-companion/nums/rooms/world.words",
+    "mobile/sema-companion/nums/world.words"
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2026-12-31_shared_world.json",
+    "mobile/sema-companion/README.md",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Rooms.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/data/MeshClient.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/LanMdnsTransport.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/Meeting.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/Near.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/World.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/RoomView.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/NearTest.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/RoomTest.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/WorldTest.kt",
+    "mobile/sema-companion/mac/install.sh",
+    "mobile/sema-companion/mac/span-find.swift",
+    "mobile/sema-companion/mac/span.py",
+    "mobile/sema-companion/mac/world.py",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/draws",
+    "mobile/sema-companion/nums/proofs",
+    "mobile/sema-companion/nums/readings",
+    "mobile/sema-companion/nums/rooms/senses.words",
+    "mobile/sema-companion/nums/rooms/world.words",
+    "mobile/sema-companion/nums/world.words"
+  ],
+  "change_intent": "runtime_feature",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "shared-world-20261231"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "App builds, unit tests and 62 proofs pass; two bodies trade facts over a socket; the rule agrees with a plain one over random facts; this Mac's map shows the Mac, the phone and the server.",
+    "commands": [
+      "./gradlew :app:testDebugUnitTest :app:assembleDebug",
+      "mobile/sema-companion/mac/install.sh",
+      "python3 ~/.coherence-presence/world.py name=Mac"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "The phone takes the new APK with its next beat."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/nums/world.words",
+    "mobile/sema-companion/mac/world.py"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "The Senses room opens the map; phone and Mac show the same facts after they met.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Open the app beside the Mac and compare both maps"
+    ]
+  }
+}
