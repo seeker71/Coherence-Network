@@ -1,0 +1,108 @@
+(call
+  {given |
+    (let
+      much ((count given) / 8)
+      minute-of {i |
+        ((((byte given (i * 8 + 3)) * 256 + (byte given (i * 8 + 2))) * 256 + (byte given (i * 8 + 1))) * 256
+          + (byte given (i * 8)))}
+      felt {i k | (byte given (i * 8 + 4 + k))}
+      most {a b c | (if (b > a) (if (c > b) 2 1) (c > a) 2 0)}
+      seen (take bytes (much * 8 + 8))
+      sums (take bytes 64)
+      look {i |
+        (if (i = much) yes
+          (let
+            a (call felt i 0)
+            b (call felt i 1)
+            c (call felt i 2)
+            now (call most a b c)
+            joined (if (i = 0) 0 ((call minute-of (i - 1)) + 1 = (call minute-of i)) 1 0)
+            before (if (joined = 1) (load seen ((i - 1) * 8) 1) 3)
+            lasted (if (before = now) (load seen ((i - 1) * 8 + 6) 1) 0)
+            (seq
+              (store seen (i * 8) 1 now)
+              (store seen (i * 8 + 1) 1 (if (before = now) (if (lasted < 2) 1 (lasted < 7) 2 3) 0))
+              (store seen (i * 8 + 2) 1 ((call felt i now) * 4 / (a + b + c)))
+              (store seen (i * 8 + 3) 1 ((call felt i 3) * 3 / (a + b + c)))
+              (store seen (i * 8 + 4) 1 before)
+              (store seen (i * 8 + 5) 1 ((call minute-of i) / 60 % 24 / 4))
+              (store seen (i * 8 + 6) 1 (if (before = now) (if (lasted < 9) (lasted + 1) 9) 0))
+              (store seen (i * 8 + 7) 1 joined)
+              (call (self) (i + 1)))))}
+      looked (call look 0)
+      split (much - much / 4)
+      key {i rule f k |
+        (if (f = (count rule)) k
+          (call (self) i rule (f + 1) (k * 6 + (load seen (i * 8 + 1 + (child rule f list)) 1))))}
+      power {n k | (if (n = 0) k (call (self) (n - 1) (k * 6)))}
+      more {where place n | (store where place 4 ((load where place 4) + n))}
+      miss {p q r t |
+        (let
+          a (if (t = 0) (1000 - p) p)
+          b (if (t = 1) (1000 - q) q)
+          c (if (t = 2) (1000 - r) r)
+          ((a * a + b * b + c * c) / 1000))}
+      odds {plain table mode place |
+        (let
+          x (load plain (mode * 12) 4)
+          y (load plain (mode * 12 + 4) 4)
+          z (load plain (mode * 12 + 8) 4)
+          sum (2 * (x + y + z) + 3)
+          p ((2 * x + 1) * 1000 / sum)
+          q ((2 * y + 1) * 1000 / sum)
+          r ((2 * z + 1) * 1000 / sum)
+          a (load table place 4)
+          b (load table (place + 4) 4)
+          c (load table (place + 8) 4)
+          n (a + b + c + 6)
+          (tuple p q r ((a * 1000 + 6 * p) / n) ((b * 1000 + 6 * q) / n) ((c * 1000 + 6 * r) / n)))}
+      walk {rule i plain table told |
+        (if (i = much) (call odds plain table (load seen ((much - 1) * 8) 1) ((call key (much - 1) rule 0 (load seen ((much - 1) * 8) 1)) * 12))
+          ((load seen (i * 8 + 7) 1) = 0) (call (self) rule (i + 1) plain table told)
+          (let
+            mode (load seen ((i - 1) * 8) 1)
+            now (load seen (i * 8) 1)
+            place ((call key (i - 1) rule 0 mode) * 12)
+            o (call odds plain table mode place)
+            p (child o 3 list)
+            q (child o 4 list)
+            r (child o 5 list)
+            s (if (i < split) 0 20)
+            (seq
+              (call more told s (call miss p q r now))
+              (call more told (s + 4) (call miss (child o 0 list) (child o 1 list) (child o 2 list) now))
+              (call more told (s + 8) 1)
+              (call more told (s + 12) (if ((call most p q r) = now) 1 0))
+              (call more told (s + 16) (if (mode = now) 1 0))
+              (call more table (place + now * 4) 1)
+              (call more plain (mode * 12 + now * 4) 1)
+              (call (self) rule (i + 1) plain table told))))}
+      try {rule |
+        (let
+          told (take bytes 40)
+          o (call walk rule 1 (take bytes 36) (take bytes (36 * (call power (count rule) 1))) told)
+          (tuple rule (all (load told ((range 0 10) * 4) 4)) (child o 3 list) (child o 4 list) (child o 5 list)))}
+      cost {tried | (child (child tried 1 list) 0 list)}
+      better {best rule f |
+        (if (f = 5) best
+          (0 < (count (all (when ((child rule (range 0 (count rule)) list) = f) 1)))) (call (self) best rule (f + 1))
+          (let
+            tried (call try (all (let i (range 0 ((count rule) + 1)) (if (i = (count rule)) f (child rule i list)))))
+            (call (self) (if ((call cost tried) < (call cost best)) tried best) rule (f + 1))))}
+      learn {best |
+        (if ((call cost best) = 0) best
+          (let
+            found (call better best (child best 0 list) 0)
+            (if (((call cost best) - (call cost found)) * 100 < (call cost best)) best (call (self) found))))}
+      names {some of | (all (child some (child of (range 0 (count of)) list) list))}
+      kinds (tuple "still" "on foot" "riding")
+      parts (tuple "how long it has lasted" "how unmixed it is" "the steps felt" "what came before" "the time of day")
+      (if (much < 2) (tuple much)
+        (let
+          now (load seen ((much - 1) * 8) 1)
+          best (call learn (call try (tuple)))
+          (tuple much now best
+            (child kinds now list)
+            (child kinds (call most (child best 2 list) (child best 3 list) (child best 4 list)) list)
+            (call names parts (child best 0 list))))))}
+  (file "/dev/stdin"))

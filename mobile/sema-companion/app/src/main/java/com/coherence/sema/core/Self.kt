@@ -20,6 +20,7 @@ import android.os.Process
 import android.os.StatFs
 import com.coherence.sema.BuildConfig
 import com.coherence.sema.satsang.SatsangRecorder
+import com.coherence.sema.sense.MovementKeeper
 import com.coherence.sema.service.DoorWatch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,12 +45,15 @@ object Self {
     private var walked = 0L
     private var held: List<Map<String, String>> = emptyList()
     private var whole = 0L
+    private var moves = 0L
+    private var moved: Triple<Movement.Learned?, String, Long?> = Triple(null, "", null)
     private fun kept(context: Context) = context.getSharedPreferences("self", Context.MODE_PRIVATE)
 
     @Synchronized
     fun look(context: Context) {
         val now = android.os.SystemClock.elapsedRealtime()
-        if (walked == 0L || now - walked > WALK_MS) { held = holds(context); whole = size(context.dataDir) + size(SatsangRecorder.dir(context)) + size(File(context.applicationInfo.sourceDir)); walked = now }
+        if (walked == 0L || now - walked > WALK_MS) { held = holds(context); whole = size(context.dataDir) + size(SatsangRecorder.dir(context)) + size(File(context.applicationInfo.sourceDir)); walked = now; remember(context) }
+        val (learned, unlearned, noted) = moved
         val gpu = kept(context).getString("gpu", null)?.let(::gpu)
         val memory = ActivityManager.MemoryInfo().also { (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(it) }
         val disk = StatFs(context.filesDir.path)
@@ -70,11 +74,16 @@ object Self {
                 "asked" to Nums.tallies().sumOf { it.asked }, "answered" to Nums.tallies().sumOf { it.answered },
                 "gpu-window" to gpu?.window, "gpu-bytes" to gpu?.bytes, "gpu-written" to gpu?.written, "gpu-compiled" to gpu?.compiled,
                 "gpu-ran" to gpu?.ran, "gpu-right" to gpu?.right, "gpu-of" to gpu?.of,
+                "moves" to (moves / 8).toInt(), "moves-right" to learned?.right, "moves-same" to learned?.same, "moves-of" to learned?.of,
             ),
             mapOf(
                 "memory-used" to share(memory.totalMem - memory.availMem, memory.totalMem), "storage-used" to share(disk.totalBytes - disk.availableBytes, disk.totalBytes),
                 "gpu-name" to gpu?.name.orEmpty(), "vulkan" to gpu?.vulkan.orEmpty(), "gpu-at" to stamp(kept(context).getLong("gpu-at", 0)),
                 "gpu-why" to kept(context).getString("gpu-why", null).orEmpty(),
+                "move-kind" to learned?.kind.orEmpty(), "move-at" to stamp(noted ?: 0), "move-looks" to learned?.looks.orEmpty().joinToString(" and "),
+                // Foretold only from a minute that is just over: from an older one it would tell the past.
+                "move-next" to if (learned != null && noted != null && System.currentTimeMillis() - noted < 7 * 60_000L) learned.next else "",
+                "move-sure" to learned?.let { "${it.sure / 10}" }.orEmpty(), "move-why" to unlearned, "move-waits" to MovementKeeper.waits,
                 "road" to road(context), "doors-said" to DoorWatch.kept(context).orEmpty().removePrefix("doors "),
                 "waits" to listOfNotNull(SelfUpdate.refused(context), Pocket.refused(context)).joinToString("; "),
             ),
@@ -84,6 +93,14 @@ object Self {
                     "missed" to if (it.asked > it.answered) "${it.asked - it.answered}" else "", "why" to it.why) },
             ),
         )
+    }
+
+    // What it remembers of its movement, learned from anew when a minute was added.
+    private fun remember(context: Context) {
+        val kept = try { Movement.file(context).readBytes() } catch (e: java.io.IOException) { return }
+        if (kept.size.toLong() == moves && moved.first != null) return
+        val (learned, why) = Movement.learn(context, kept)
+        moves = kept.size.toLong(); moved = Triple(learned, why, Movement.last(kept))
     }
 
     // Lets NUMS write a program for the GPU here, have it compiled and run, and count what came out right.
@@ -154,6 +171,7 @@ object Self {
         return (listOf(
             one("this app, ${BuildConfig.VERSION_CODE}", File(context.applicationInfo.sourceDir), app),
             one("NUMS programs, ${Nums.version(tree)}", tree, File(tree, "ready").lastModified()),
+            one("movement, minute by minute", File(context.filesDir, "movement.bin"), since = "last added to"),
             one("movement remembered", File(context.filesDir, "journeys.jsonl"), note = synced("journeys.jsonl"), since = "last added to"),
             one("recordings", SatsangRecorder.dir(context), note = synced("satsang-"), since = "last added to"),
         ) + File(context.noBackupFilesDir, "com.google.mlkit.translate.models").listFiles().orEmpty().map {

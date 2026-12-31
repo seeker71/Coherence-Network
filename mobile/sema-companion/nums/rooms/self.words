@@ -73,6 +73,24 @@
             (tuple "row edge" "answers right" "% of %" gpu-right gpu-of))
           (tuple "text" "{gpu-at}"))
         (tuple "button quiet" (if (gpu-bytes = unread) "Ask the GPU" "Ask the GPU again") (tuple "do" "compile")))
+      (tuple "section" "what it learned")
+      (tuple
+        "panel"
+        (tuple "title" "How this phone moves")
+        (tuple "when" "move-waits" (tuple "text edge" "{move-waits}"))
+        (if (moves = unread) (tuple "text dim" "looking…")
+          (moves = 0) (tuple "text dim" "Nothing noted yet.")
+          (tuple "row" "minutes remembered" "%" moves))
+        (tuple "when" "move-kind" (tuple "row" "{move-at}" "{move-kind}"))
+        (tuple "when" "move-next" (tuple "row" "a minute later" "{move-next} · {move-sure} %"))
+        (if (moves-of = unread) (tuple)
+          (moves-of = 0) (tuple)
+          (tuple "stack"
+            (tuple (if (moves-right < moves-same) "row edge" "row body") "foretold right" "% of %" moves-right moves-of)
+            (tuple "row dim" "  by saying nothing changes" "% of %" moves-same moves-of)
+            (tuple "text dim" "Counted on the newest quarter, which had no part in choosing the rule.")))
+        (tuple "when" "move-looks" (tuple "text" "Beside how it moves now it looks at {move-looks}."))
+        (tuple "when" "move-why" (tuple "text edge" "Not learned: {move-why}")))
       (tuple "section" "how its programs do")
       (tuple
         "panel"
@@ -106,4 +124,4 @@
           (tuple "unless" "ill" (tuple "row dim" "{how}" "{at}"))))
       (tuple
         "text"
-        "Read here on the phone while you look. What it remembers of your movement is kept, and nothing is foretold from it yet."))))
+        "Read here on the phone while you look. What it learns of your movement is learned here and stays here."))))

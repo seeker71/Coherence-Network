@@ -45,6 +45,7 @@ class PresenceService : Service() {
     private var cm: ConnectivityManager? = null
     private var netCb: ConnectivityManager.NetworkCallback? = null
     private var screenReceiver: BroadcastReceiver? = null
+    private var movement: com.coherence.sema.sense.MovementKeeper? = null
     private val intervalMs = 5 * 60_000L
     @Volatile private var lastBeatAt = 0L
 
@@ -73,6 +74,7 @@ class PresenceService : Service() {
 
     private val beat = object : Runnable {
         override fun run() {
+            movement?.beat()
             present("beat")
             handler?.postDelayed(this, intervalMs)
         }
@@ -102,6 +104,7 @@ class PresenceService : Service() {
         if (!stand()) return
         worker = HandlerThread("sema-presence").also { it.start() }
         handler = Handler(worker!!.looper)
+        movement = com.coherence.sema.sense.MovementKeeper(this, handler!!)
 
         // Re-announce the instant a network becomes available or changes.
         cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -126,13 +129,14 @@ class PresenceService : Service() {
         )
     }
 
-    // Android grants the camera only while the app is on screen; after an update or a restart it
-    // refuses it with a SecurityException. Presence needs no eye, so it stands without one, and
-    // each return to the screen (MainActivity) gives the eye back.
+    // Android grants the camera and the location only while the app is on screen; after an update or a
+    // restart it refuses them with a SecurityException. Presence needs neither, so it stands without, and
+    // each return to the screen (MainActivity) gives them back.
     private fun stand(): Boolean {
         val eye = if (com.coherence.sema.sense.CameraEye.granted(this)) ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA else 0
-        val shown = notification()
-        for (types in setOf(ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC or eye, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)) {
+        val speed = if (com.coherence.sema.sense.MovementKeeper.allowed(this)) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
+        val shown = notification(); val data = ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+        for (types in setOf(data or eye or speed, data or speed, data or eye, data)) {
             try {
                 ServiceCompat.startForeground(this, NOTIF_ID, shown, types)
                 return true
@@ -150,6 +154,7 @@ class PresenceService : Service() {
         handler?.post(beat)
         handler?.removeCallbacks(eye)
         handler?.postDelayed(eye, cameraIntervalMs)
+        handler?.post { movement?.begin() }
         return START_STICKY
     }
 
@@ -158,6 +163,7 @@ class PresenceService : Service() {
         screenReceiver?.let { try { unregisterReceiver(it) } catch (e: Exception) {} }
         handler?.removeCallbacks(beat)
         handler?.removeCallbacks(eye)
+        handler?.post { movement?.end() }
         worker?.quitSafely()
         super.onDestroy()
     }
@@ -183,7 +189,7 @@ class PresenceService : Service() {
         )
         return Notification.Builder(this, CHANNEL_ID)
             .setContentTitle("Sema is present")
-            .setContentText("On the mesh whenever there's a network — level and presence only, never words.")
+            .setContentText("On the mesh whenever there's a network — level and presence only, never words. Whether it lies still, walks or rides is noted and stays here.")
             .setSmallIcon(android.R.drawable.presence_online)
             .setContentIntent(contentPi)
             .setOngoing(true)
