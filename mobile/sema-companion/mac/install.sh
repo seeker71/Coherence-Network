@@ -6,9 +6,18 @@ here="$(cd "$(dirname "$0")" && pwd)"; to="${TO:-$HOME/.coherence-presence}"; se
 command -v sox >/dev/null; mkdir -p "$to/nums/ice" "$to/nums/form"
 cp "$here/world.py" "$here/span.py" "$here/span-find.swift" "$to/"
 swiftc -O "$here/span-find.swift" -o "$to/span-find"
-cp "$seed/ck" "$to/nums/ck.new"; mv "$to/nums/ck.new" "$to/nums/ck"
-cp "$seed/ice/seed.ck" "$to/nums/ice/"; cp "$seed/form/print.ck" "$to/nums/form/"
-(cd "$seed" && ./ck text lens/to-nodes.ck lens/all.ck < "$here/../nums/world.words") > "$to/nums/world.ck"
+swiftc -O "$here/names.swift" -o "$to/names"
+# Made anew only when it changed: macOS remembers the camera's yes for these very bytes.
+eye="$to/Sema's eye.app/Contents"
+if ! cat "$here/eye.swift" "$here/eye.plist" | cmp -s - "$eye/Resources/from"; then
+  mkdir -p "$eye/MacOS" "$eye/Resources"; cp "$here/eye.plist" "$eye/Info.plist"
+  swiftc -O "$here/eye.swift" -o "$eye/MacOS/eye"
+  cat "$here/eye.swift" "$here/eye.plist" > "$eye/Resources/from"
+  codesign -s - -f "$to/Sema's eye.app" 2>/dev/null
+fi
+for program in world things; do
+  (cd "$seed" && ./ck text lens/to-nodes.ck lens/all.ck < "$here/../nums/$program.words") > "$to/nums/$program.ck"
+done
 # The same questions the phone asks before it takes a program.
 grep '^world.ck ' "$here/../nums/proofs" | while read -r _ given want; do
   got="$(printf '%s' "$given" | xxd -r -p | CK_HOME="$to/nums" CK_NO_BOOT=1 "$to/nums/ck" run "$to/nums/world.ck")"

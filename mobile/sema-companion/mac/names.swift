@@ -1,0 +1,25 @@
+// names PICTURE... : what is on each: "picture|name|how sure, 0 to 1|where across it, 0 left to 1 right", names as the recognizer
+// of macOS has them. Where across is empty for what the whole picture shows.
+import Vision
+
+func name(_ path: String) {
+    let from = VNImageRequestHandler(url: URL(fileURLWithPath: path))
+    let parts = VNGenerateObjectnessBasedSaliencyImageRequest(), people = VNDetectHumanRectanglesRequest(); people.upperBodyOnly = true
+    guard (try? from.perform([parts, people])) != nil else { return }
+    let whole = CGRect(x: 0, y: 0, width: 1, height: 1)
+    // What is nearest drowns the rest, so the picture is looked at in overlapping parts too: whole columns and quarters.
+    let columns: [CGRect] = [0, 0.3, 0.6].map { CGRect(x: $0, y: 0, width: 0.4, height: 1) }
+    let quarters: [CGRect] = [0, 0.33, 0.67].flatMap { x in [0, 0.5].map { CGRect(x: x, y: $0, width: 0.33, height: 0.5) } }
+    let outstanding: [CGRect] = (parts.results?.first?.salientObjects ?? []).map(\.boundingBox).filter { $0.width * $0.height < 0.8 }
+    let boxes: [CGRect] = [whole] + columns + quarters + outstanding
+    for box in boxes {
+        let names = VNClassifyImageRequest(); names.regionOfInterest = box
+        guard (try? from.perform([names])) != nil else { continue }
+        for n in names.results ?? [] where n.confidence >= 0.5 {
+            print("\(path)|\(n.identifier)|\(n.confidence)|\(box == whole ? "" : "\(box.midX)")")
+        }
+    }
+    for p in people.results ?? [] where p.confidence >= 0.6 { print("\(path)|people|\(p.confidence)|\(p.boundingBox.midX)") }
+}
+
+CommandLine.arguments.dropFirst().forEach(name)

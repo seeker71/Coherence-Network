@@ -3,7 +3,7 @@ package com.coherence.sema.mesh
 // World: one map of what the bodies of this mesh sense, and every body holds a copy. A fact says what was
 // sensed, where, when, by whom, and for how long it counts. When two bodies meet, each gives the other all it
 // holds, so what one heard reaches a third it never met. Which facts still stand is one rule for all of them,
-// a NUMS program (nums/world.words). Words, levels and distances travel; a picture or a sound does not.
+// a NUMS program (nums/world.words). The things a body recognized are facts like any other, "thing chair".
 
 import com.coherence.sema.core.Nums
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,9 +38,10 @@ object World {
         return Fact(clean(said[1]), clean(said[2]), clean(said[3]), clean(said[4]), at, lasts)
     }
 
-    // The first line of a meeting, "sema-mesh|organ|version|name=value|…", holds what its speaker senses now.
+    // The first line of a meeting, "sema-mesh|organ|version|name=value|…", holds what its speaker senses now,
+    // but for the things it saw: those keep when they were seen, and are told as facts.
     fun greeting(organ: String, version: Int): String =
-        (listOf("sema-mesh", organ, "$version") + own().map { "${clean(it.what)}=${clean(it.value)}" }).joinToString("|")
+        (listOf("sema-mesh", organ, "$version") + own().filter { !it.what.startsWith("thing ") }.map { "${clean(it.what)}=${clean(it.value)}" }).joinToString("|")
     fun greeted(line: String, now: Long = seconds()): List<Fact>? {
         val said = line.split("|")
         if (said.size < 3 || said[0] != "sema-mesh" || said[1].isBlank()) return null

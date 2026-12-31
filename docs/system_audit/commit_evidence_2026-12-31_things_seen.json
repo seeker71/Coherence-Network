@@ -1,0 +1,116 @@
+{
+  "date": "2026-12-31",
+  "thread_branch": "claude/things-seen",
+  "commit_scope": "Name the things the cameras see, on the phone and on the Mac, and put them on the shared map.",
+  "files_owned": [
+    "docs/system_audit/commit_evidence_2026-12-31_things_seen.json",
+    "mobile/sema-companion/README.md",
+    "mobile/sema-companion/app/build.gradle.kts",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Rooms.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/Meeting.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/World.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/CameraEye.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/SenseField.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/Things.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/ThingsTest.kt",
+    "mobile/sema-companion/mac/eye.plist",
+    "mobile/sema-companion/mac/eye.swift",
+    "mobile/sema-companion/mac/install.sh",
+    "mobile/sema-companion/mac/names.swift",
+    "mobile/sema-companion/mac/world.py",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/draws",
+    "mobile/sema-companion/nums/readings",
+    "mobile/sema-companion/nums/rooms/world.words",
+    "mobile/sema-companion/nums/things.words"
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2026-12-31_things_seen.json",
+    "mobile/sema-companion/README.md",
+    "mobile/sema-companion/app/build.gradle.kts",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Rooms.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/Meeting.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/World.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/CameraEye.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/SenseField.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/Things.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/ThingsTest.kt",
+    "mobile/sema-companion/mac/eye.plist",
+    "mobile/sema-companion/mac/eye.swift",
+    "mobile/sema-companion/mac/install.sh",
+    "mobile/sema-companion/mac/names.swift",
+    "mobile/sema-companion/mac/world.py",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/draws",
+    "mobile/sema-companion/nums/readings",
+    "mobile/sema-companion/nums/rooms/world.words",
+    "mobile/sema-companion/nums/things.words"
+  ],
+  "change_intent": "runtime_feature",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "things-seen-20261231"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "App builds, unit tests and 62 proofs pass; this Mac's camera put a person and a wall picture on the map, both truly there; a stand-in phone handed over a picture and its owl was named a bird, with direction and place.",
+    "commands": [
+      "./gradlew :app:testDebugUnitTest :app:assembleDebug",
+      "mobile/sema-companion/mac/install.sh",
+      "python3 ~/.coherence-presence/world.py name=Mac"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "The phone takes the new APK with its next beat."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/nums/things.words",
+    "mobile/sema-companion/mac/names.swift"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "The map shows the things seen in the last hour, by whom, how surely and in which direction.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Open the app, let it look around for two minutes, open the map from Senses"
+    ]
+  }
+}
