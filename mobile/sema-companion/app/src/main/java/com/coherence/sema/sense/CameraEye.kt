@@ -29,6 +29,8 @@ data class Still(val file: File, val front: Boolean, val at: Long, val looks: Fl
 object CameraEye {
     private val last = java.util.concurrent.ConcurrentHashMap<Boolean, Still>()
 
+    val busy = java.util.concurrent.locks.ReentrantLock()         // the camera has one user at a time
+
     // The last still of each lens, while it is not older than ten minutes.
     fun stills(now: Long = System.currentTimeMillis()): List<Still> = last.values.filter { now - it.at in 0..600_000L && it.file.exists() }
 
@@ -43,6 +45,11 @@ object CameraEye {
 
     // Capture one still from the chosen lens. Returns the file, or null on any failure/timeout.
     fun captureOnce(ctx: Context, front: Boolean): File? {
+        if (!busy.tryLock()) return null
+        try { return capture(ctx, front) } finally { busy.unlock() }
+    }
+
+    private fun capture(ctx: Context, front: Boolean): File? {
         if (!granted(ctx)) return null
         val cm = ctx.getSystemService(Context.CAMERA_SERVICE) as? CameraManager ?: return null
         val wantFacing = if (front) CameraCharacteristics.LENS_FACING_FRONT else CameraCharacteristics.LENS_FACING_BACK

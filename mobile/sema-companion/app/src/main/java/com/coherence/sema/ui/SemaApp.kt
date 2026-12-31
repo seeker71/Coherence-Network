@@ -22,6 +22,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.coherence.sema.AppState
@@ -52,7 +53,7 @@ fun SemaApp(state: AppState) {
                     selected = door == id,
                     onClick = { rooms.enter(id) },
                     icon = { Icon(icon(sign), contentDescription = null) },
-                    label = { Text(name, style = MaterialTheme.typography.labelMedium) },
+                    label = { Text(name, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelMedium.copy(fontSize = 10.sp, letterSpacing = 0.sp)) },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = SemaColors.Body,
                         selectedTextColor = SemaColors.Body,

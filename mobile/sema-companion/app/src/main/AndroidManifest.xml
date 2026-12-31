@@ -29,6 +29,9 @@
         android:theme="@style/Theme.SemaCompanion"
         android:supportsRtl="true">
 
+        <!-- Measures the room where the phone can; everything else works without it. -->
+        <meta-data android:name="com.google.ar.core" android:value="optional" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

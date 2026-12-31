@@ -23,6 +23,7 @@ Text, order, colours, conditions and what a tap does are changed here, without a
 | `section` `row` `text` `say` `title` `large` `big` `small` | words; `row` has a label and a value |
 | `panel` (`high`) `bar` (`apart`, `top`) `stack` `flow` `bubble` (`own`) `chip` `tag` | what holds other parts, or a word in a frame |
 | `dot` `line` `icon` `image` | on for 1; how full, 0 to 1; by name; by address |
+| `space` | the room as this phone walked it, in 3D; a finger turns it |
 | `rings` | a list, each a ring around this phone as wide as its `metres` |
 | `input` (`tall`) `switch` | a field, by name, and a hint |
 | `button` (`wide`, `quiet`, `chosen`, `off`) `touch` | what is done stands inside as `(tuple "do" what words ..)` |

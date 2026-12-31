@@ -1,0 +1,44 @@
+(tuple
+  (tuple
+    "room"
+    "space"
+    (tuple
+      "top"
+      (tuple
+        "bar apart"
+        (tuple "title" "The room")
+        (tuple "touch" (tuple "do" "stop-walk") (tuple "do" "close") (tuple "small body" "close"))))
+    (if (walking = 1) (tuple
+        "panel"
+        (tuple "title body" "{walk-note}")
+        (tuple
+          "text"
+          (if (cubes = 0) "Hold the phone upright, its back to the room, and take a step to the side."
+            (cubes < 5000) "It begins. Each cube is five centimetres of what the eye has seen three times."
+            "It grows. Walk on until the walls have no holes that matter to you."))
+        (tuple "row" "cubes seen" "%" cubes)
+        (tuple "row" "distances heard" "%" spans)
+        (tuple "text" "Stand still for a breath now and then: the Mac measures by two high tones how far you are, and four spots around the room tell where it stands.")
+        (tuple "button" "Done" (tuple "do" "stop-walk")))
+      (tuple
+        "panel"
+        (tuple "when" "walk-note" (tuple "text edge" "{walk-note}"))
+        (if (fact-room-size = 0) (tuple
+            "text"
+            "Walk once around the room with the back lens open. The phone knows how it moves and how far each thing is, and builds the room from it.")
+          (tuple "bar apart" (tuple "title" "{room-size}") (tuple "text" "{room-at}")))
+        (tuple
+          "button"
+          (if (fact-room-size = 0) "Walk the room" "Walk it again")
+          (tuple "do" "walk"))))
+    (if (cubes = 0) (tuple) (tuple "space"))
+    (if (count-standing = 0) (tuple)
+      (tuple
+        "panel"
+        (tuple
+          "each"
+          "standing"
+          (tuple
+            "bar apart"
+            (tuple "bar" (tuple "when" "body" (tuple "dot" "1")) (tuple "text ink" "{name}"))
+            (tuple "text dim" "{high} · {sure}")))))))

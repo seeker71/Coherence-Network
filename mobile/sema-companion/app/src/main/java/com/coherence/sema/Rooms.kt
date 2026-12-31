@@ -31,6 +31,7 @@ import com.coherence.sema.data.Verdict
 import com.coherence.sema.data.Voice
 import com.coherence.sema.mesh.World
 import com.coherence.sema.sense.RoomLight
+import com.coherence.sema.sense.SpaceScan
 import com.coherence.sema.voice.LiveTranslator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
@@ -78,7 +79,7 @@ class Rooms(private val app: Application, private val state: AppState) {
     private val translator = lazy { LiveTranslator() }
 
     val seen: StateFlow<Seen> = merge(
-        state.mesh, state.messages, state.invitation, held, board, gathered, unreached, World.heard, com.coherence.sema.sense.Things.seen, snapshotFlow { translations.toMap() },
+        state.mesh, state.messages, state.invitation, held, board, gathered, unreached, World.heard, com.coherence.sema.sense.Things.seen, SpaceScan.going, SpaceScan.space, snapshotFlow { translations.toMap() },
         // Loudness and heading move many times a second and stand in no text.
         state.roomEars.heard.map { it.copy(rmsDb = 0f) }.distinctUntilChanged(),
         state.senseField.reading.map { Triple(it.placeName, it.latitude, it.longitude) }.distinctUntilChanged(),
@@ -105,6 +106,8 @@ class Rooms(private val app: Application, private val state: AppState) {
             mapOf(
                 "version" to state.version, "updated" to state.updated("d MMM yyyy, HH:mm"), "updated-short" to state.updated("d MMM HH:mm"),
                 "phone" to state.displayName, "organ" to state.organId, "error" to mesh.lastError.orEmpty(),
+                "walk-note" to SpaceScan.going.value.note, "room-size" to SpaceScan.space.value?.takeIf { it.cells >= 500 }?.said().orEmpty(),
+                "room-at" to SpaceScan.space.value?.let { stamp.format(Date(it.at * 1000)) }.orEmpty(),
                 "place" to sensed.placeName.orEmpty(), "fix" to if (lat != null && lon != null) "%.4f, %.4f".format(lat, lon) else "",
                 "partial" to heard.partial, "heard-note" to heard.note,
                 "board-door" to door.orEmpty(), "board" to yes(known != null),
@@ -118,11 +121,13 @@ class Rooms(private val app: Application, private val state: AppState) {
                     "seen" to it.lastSeenAt.take(19).replace('T', ' ')) },
                 "bodies" to world.groupBy { it.by }.map { (by, facts) -> mapOf("name" to called(by), "here" to yes(by == state.organId),
                     "where" to facts.maxByOrNull { it.at }!!.let { f -> facts.firstOrNull { it.where.isNotBlank() && it.at == f.at }?.where.orEmpty() },
-                    "senses" to facts.filter { it.what != "name" && !it.what.startsWith("apart ") && !it.what.startsWith("line ") && !it.what.startsWith("thing ") }.joinToString(" · ") { "${it.what} ${it.value}" },
+                    "senses" to facts.filter { it.what != "name" && it.what != "room" && !it.what.startsWith("apart ") && !it.what.startsWith("line ") && !it.what.startsWith("thing ") }.joinToString(" · ") { "${it.what} ${it.value}" },
                     "at" to clock.format(Date(facts.maxOf { it.at } * 1000))) },
                 "things" to world.filter { it.what.startsWith("thing ") }.groupBy { it.what }.values.sortedByDescending { of -> of.maxOf { it.at } }.map { of ->
                     mapOf("name" to of[0].what.removePrefix("thing "), "said" to of.joinToString(" · ") { "${called(it.by)}: ${it.value}" },
                         "at" to clock.format(Date(of.maxOf { it.at } * 1000))) },
+                "standing" to SpaceScan.space.value?.let { room -> room.stands.map { mapOf("name" to if (it.kind == "body") called(it.name) else it.name, "body" to yes(it.kind == "body"),
+                    "high" to "%.1f m up".format(maxOf(0f, it.at.y - room.floor)), "sure" to if (it.kind == "body") "to about %.0f cm".format(it.sure * 100) else "%.0f%%".format(it.sure * 100)) } }.orEmpty(),
                 "apart" to world.filter { it.what.startsWith("apart ") }.mapNotNull { f ->
                     val to = f.what.removePrefix("apart "); val other = if (to == state.organId) f.by else if (f.by == state.organId) to else return@mapNotNull null
                     mapOf("name" to called(other), "metres" to f.value.removeSuffix(" m"), "at" to clock.format(Date(f.at * 1000))) },
@@ -153,6 +158,7 @@ class Rooms(private val app: Application, private val state: AppState) {
             "moving" to yes(sensed.moving), "heading" to sensed.headingDeg?.toInt(), "millis" to millis,
             "app-version" to BuildConfig.VERSION_CODE, "pocket-version" to Nums.version(Nums.tree(app)),
             "announced" to yes(state.mesh.value.announced), "speaking" to yes(state.speaking.value), "listening" to yes(state.listening.value),
+            "walking" to yes(SpaceScan.going.value.on), "cubes" to (SpaceScan.space.value?.cells ?: 0), "spans" to SpaceScan.going.value.heard,
             "recording" to yes(state.recording.value), "inviting" to yes(state.inviting.value),
             "honest" to yes(CircleAgreements.honest(circle)), "alive" to yes(CircleAgreements.alive(circle)),
             "heard-live" to yes(heard.live), "heard-ready" to yes(heard.available),
@@ -265,6 +271,8 @@ class Rooms(private val app: Application, private val state: AppState) {
             "ask" -> state.ask(word(1), speakAnswer = false)
             "listen" -> state.voice.listenOnce()
             "quiet" -> state.voice.quiet()
+            "walk" -> SpaceScan.start(app)
+            "stop-walk" -> SpaceScan.stop()
             "record" -> state.startRecording()
             "stop-record" -> state.stopRecording()
             "remember" -> if (word(1).isNotEmpty()) hold { state.memory.remember(word(1), source = word(2).ifEmpty { "told" }) }

@@ -7,8 +7,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.lifecycle.lifecycleScope
 import com.coherence.sema.ui.SemaApp
 import com.coherence.sema.ui.theme.SemaTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -26,6 +28,11 @@ class MainActivity : ComponentActivity() {
             SemaTheme { SemaApp(state) }
         }
         state.heartbeatLoop()
+        lifecycleScope.launch {      // a walk through the room is watched, not touched
+            com.coherence.sema.sense.SpaceScan.going.collect {
+                if (it.on) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
         // Arm the sovereignty beat: from this install on, the phone reconnects,
         // senses, contributes, and checks for its own updates with no tending.
         com.coherence.sema.service.SovereignWorker.schedule(this)
@@ -57,6 +64,11 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         com.coherence.sema.service.PresenceService.start(this)
+    }
+
+    override fun onPause() {
+        com.coherence.sema.sense.SpaceScan.stop()      // the camera is only ours while the app is on screen
+        super.onPause()
     }
 
     override fun onDestroy() {
