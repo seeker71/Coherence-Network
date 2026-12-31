@@ -84,7 +84,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
     fun stopRecording() {
         com.coherence.sema.satsang.RecordingService.stop(getApplication())
         _recording.value = false
-        roomEars.resume()
+        earBack()
     }
 
     fun recordingFolder(): String =
@@ -94,7 +94,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
         voice.start()
         voice.onHeard = { heard -> ask(heard) }
         // the room ear yields the mic while the chat mic listens, takes it back after
-        voice.onListeningChanged = { _listening.value = it; if (it) roomEars.pause() else roomEars.resume() }
+        voice.onListeningChanged = { _listening.value = it; if (it) roomEars.pause() else earBack() }
         voice.onSpeakingChanged = { _speaking.value = it }
         // Presence needs no ceremony — the body is simply here. Arrive on the mesh automatically
         // (the foreground service also keeps it present in the background); no button to press.
@@ -120,10 +120,15 @@ class AppState(app: Application) : AndroidViewModel(app) {
     // The microphone has one user at a time: the room's ear steps aside and takes it back.
     private fun lendEar(use: () -> Unit): Boolean {
         if (!sensing || _recording.value || _listening.value || _speaking.value || !senseField.mayHear()) return false
+        if (!lent.compareAndSet(false, true)) return false
         roomEars.pause()
-        try { Thread.sleep(600); use() } finally { roomEars.resume() }   // its own start silences the speaker for 450 ms
+        try { Thread.sleep(600); use() } finally { lent.set(false); earBack() }   // its own start silences the speaker for 450 ms
         return true
     }
+    private val lent = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    // The room's ear listens again once nobody else has the microphone.
+    private fun earBack() { if (!lent.get() && !_recording.value && !_listening.value) roomEars.resume() }
 
     // ── conversation ─────────────────────────────────────────────────────
 
