@@ -30,11 +30,12 @@ class ThingsTest {
         val now = 10_000_000_000L
         Things.keep(listOf(Thing("chair", 0.8f, still(now, 44f)), Thing("cup", 0.7f, still(now))), now)
         Things.keep(listOf(Thing("cup", 0.9f, still(now + 60_000))), now + 60_000)
-        val facts = Things.facts("phone").associateBy { it.what }
+        val facts = Things.facts("phone", now + 60_000).associateBy { it.what }
         assertEquals("80% to the northeast", facts["thing chair"]!!.value)
         assertEquals("the study", facts["thing chair"]!!.where)
         assertEquals("90%", facts["thing cup"]!!.value)
         assertEquals((now + 60_000) / 1000, facts["thing cup"]!!.at)
+        assertEquals(listOf("thing cup"), Things.facts("phone", now + 3_600_000).map { it.what })
         Things.keep(emptyList(), now + 3_600_000)
         assertEquals(setOf("cup"), Things.seen.value.keys)
     }

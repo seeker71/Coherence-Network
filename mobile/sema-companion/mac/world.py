@@ -92,14 +92,14 @@ def meet(address, port, mine, known):
         except OSError: pass
         return organ, facts, took
 
-def pictures(address, port):
+def pictures(organ, address, port):
     """The last pictures of a body: path, lens, when, which way it looked in degrees or None, where."""
     with socket.create_connection((address, port), 4) as s:
         s.settimeout(8); f = s.makefile("rwb"); f.readline(4000); f.write(b"eye|give\n"); f.flush()
         while (said := f.readline(4000).decode(errors="replace").strip().split("|"))[0] == "eye" and len(said) == 6:
             size = int(said[5])
             if not 0 < size < 20_000_000: return
-            path = os.path.join(HERE, f"seen-{'front' if said[1] == 'front' else 'back'}.jpg"); picture = f.read(size)
+            path = os.path.join(HERE, f"seen-{re.sub(r'[^A-Za-z0-9-]', '_', organ)}-{'front' if said[1] == 'front' else 'back'}.jpg"); picture = f.read(size)
             if len(picture) < size: return
             with open(path, "wb") as out: out.write(picture)
             yield path, said[1], int(said[2]), float(said[3]) if said[3] else None, said[4]
@@ -205,7 +205,7 @@ def main():
         else: notes.append("the phone's app is not open, so its ear is closed and the distance is not measured")
         others += [f for f in facts if f[0] != ME]
         if any(f[0] == organ and f[1] == "eye" for f in facts):
-            try: seen += [(path, f"the phone's {lens} eye", at, looks, where) for path, lens, at, looks, where in pictures(address, port)]
+            try: seen += [(path, f"the phone's {lens} eye", at, looks, where) for path, lens, at, looks, where in pictures(organ, address, port)]
             except (OSError, ValueError) as e: notes.append(f"the pictures of {organ} did not come: {e}")
     named, why = things(seen, words)
     if why: notes.append(f"nothing was named: {why}")

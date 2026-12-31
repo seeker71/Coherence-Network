@@ -63,10 +63,13 @@ object Things {
 
     @Synchronized
     fun keep(things: List<Thing>, now: Long = System.currentTimeMillis()) {
-        _seen.value = (_seen.value + things.associateBy { it.name }).filterValues { now - it.still.at < LASTS * 1000L }
+        _seen.value = (_seen.value + things.associateBy { it.name }).filterValues { stands(it, now) }
     }
 
-    fun facts(by: String): List<Fact> = _seen.value.values.map {
+    private fun stands(thing: Thing, now: Long) = now - thing.still.at < LASTS * 1000L
+
+    // Asked now, since the eye may have closed long ago.
+    fun facts(by: String, now: Long = System.currentTimeMillis()): List<Fact> = _seen.value.values.filter { stands(it, now) }.map {
         Fact(by, "thing ${it.name}", said(it.sure, it.still.looks), it.still.place, it.still.at / 1000, LASTS)
     }
 
