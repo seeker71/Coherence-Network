@@ -9,10 +9,12 @@
     "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
     "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/NativeFormCli.kt",
     "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Nums.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/SelfUpdate.kt",
     "mobile/sema-companion/app/src/main/java/com/coherence/sema/data/AnswerEngine.kt",
     "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/SovereignWorker.kt",
     "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/screens/SensesScreen.kt",
     "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/NumsTest.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/SelfUpdateTest.kt",
     "mobile/sema-companion/nums/COMMIT",
     "mobile/sema-companion/nums/README.md",
     "mobile/sema-companion/nums/build.sh",
@@ -27,10 +29,12 @@
     "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
     "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/NativeFormCli.kt",
     "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Nums.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/SelfUpdate.kt",
     "mobile/sema-companion/app/src/main/java/com/coherence/sema/data/AnswerEngine.kt",
     "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/SovereignWorker.kt",
     "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/screens/SensesScreen.kt",
     "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/NumsTest.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/SelfUpdateTest.kt",
     "mobile/sema-companion/nums/COMMIT",
     "mobile/sema-companion/nums/README.md",
     "mobile/sema-companion/nums/build.sh",
@@ -70,7 +74,7 @@
   },
   "local_validation": {
     "status": "pass",
-    "summary": "NUMS answers nine journeys as expected at build time, nine unit tests pass and the APK carries NUMS for arm64. The Android variant answered right on Linux inside 8 GiB of addresses; the phone itself is still to be read.",
+    "summary": "NUMS answers nine journeys as expected at build time, the unit tests pass and the APK carries NUMS for arm64. The Android variant answered right on Linux inside 8 GiB of addresses; the phone itself is still to be read.",
     "commands": [
       "cd mobile/sema-companion && ./gradlew testDebugUnitTest assembleDebug"
     ]

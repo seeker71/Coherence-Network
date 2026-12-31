@@ -30,9 +30,19 @@ object SelfUpdate {
     private const val CHANNEL_ID = "sema-self-update"
     private const val NOTIF_ID = 72
 
-    fun refused(context: Context): String? =
-        context.getSharedPreferences("update", Context.MODE_PRIVATE).getString("refused", null)
+    // Why a newer version is not here yet, for the mesh; null once it is.
+    fun refused(context: Context): String? {
+        val kept = context.getSharedPreferences("update", Context.MODE_PRIVATE)
+        return waiting(kept.getString("refused", null), kept.getInt("version", 0), BuildConfig.VERSION_CODE)
+    }
 
+    fun waiting(said: String?, version: Int, here: Int): String? = said?.takeIf { version > here }
+
+    // Whole when it has the size the release names. A download that stopped halfway is not.
+    fun whole(file: File, size: Long): Boolean = file.exists() && file.length() > 0 && (size <= 0 || file.length() == size)
+
+    // One at a time: two beats can meet, and the second must not take the first one's half download.
+    @Synchronized
     fun checkAndStage(context: Context) {
         val release = fetch(RELEASE_API) ?: return
         val json = JSONObject(release)
@@ -42,15 +52,18 @@ object SelfUpdate {
 
         val assets = json.optJSONArray("assets") ?: return
         // The release may hold several builds: only the one the version names is the update.
-        val apkUrl = (0 until assets.length()).map { assets.getJSONObject(it) }
-            .firstOrNull { it.optString("name") == "sema-companion-$remoteCode.apk" }
-            ?.optString("browser_download_url")
-        val url = apkUrl ?: return
+        val asset = (0 until assets.length()).map { assets.getJSONObject(it) }
+            .firstOrNull { it.optString("name") == "sema-companion-$remoteCode.apk" } ?: return
+        val size = asset.optLong("size")
 
         val dir = File(context.cacheDir, "updates").apply { mkdirs() }
         val apk = File(dir, "sema-companion-$remoteCode.apk")
-        if (!apk.exists() || apk.length() == 0L) {
-            if (!download(url, apk)) return
+        dir.listFiles()?.filter { it != apk }?.forEach { it.delete() }
+        if (!whole(apk, size)) {
+            val part = File(dir, "${apk.name}.part")
+            if (!download(asset.optString("browser_download_url"), part) || !whole(part, size)) return
+            apk.delete()
+            if (!part.renameTo(apk)) return
         }
         installSilently(context, apk, remoteCode)
     }
@@ -132,11 +145,14 @@ object SelfUpdate {
                         .build()
                 )
             }
-            // STATUS_SUCCESS: silent install completed — nothing to say, the body renewed itself.
-            // Anything else is a refusal, kept so that the next beat says it on the mesh.
-            val refused = if (status == PackageInstaller.STATUS_SUCCESS || status == PackageInstaller.STATUS_PENDING_USER_ACTION) null
-                else "update refused: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "status $status"}".take(160)
-            context.getSharedPreferences("update", Context.MODE_PRIVATE).edit().putString("refused", refused).apply()
+            // Installed: nothing to say, the body renewed itself. Anything else the next beat says on the mesh.
+            val said = when (status) {
+                PackageInstaller.STATUS_SUCCESS -> null
+                PackageInstaller.STATUS_PENDING_USER_ACTION -> "update waits for a tap"
+                else -> "update refused: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "status $status"}".take(160)
+            }
+            context.getSharedPreferences("update", Context.MODE_PRIVATE).edit()
+                .putString("refused", said).putInt("version", intent.getIntExtra("versionCode", 0)).apply()
         }
     }
 }
