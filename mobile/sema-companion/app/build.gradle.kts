@@ -74,6 +74,8 @@ val nums = tasks.register<Exec>("nums") {
     inputs.dir(rootProject.file("nums"))
     outputs.dirs(out.map { it.dir("assets") }, out.map { it.dir("jniLibs") })
     if (System.getenv("SEED") != null) outputs.upToDateWhen { false }
+    environment("POCKET_VERSION", (findProperty("semaVersionCode") ?: "1").toString())
+    inputs.property("version", findProperty("semaVersionCode") ?: "1")
     commandLine(rootProject.file("nums/build.sh").path, out.get().asFile.path)
 }
 tasks.named("preBuild") { dependsOn(doorList, nums) }

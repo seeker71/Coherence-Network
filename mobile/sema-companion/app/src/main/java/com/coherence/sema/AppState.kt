@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.coherence.sema.core.DeviceIdentity
 import com.coherence.sema.core.Nums
+import com.coherence.sema.sense.RoomLight
 import com.coherence.sema.data.AnswerEngine
 import com.coherence.sema.data.CircleAgreements
 import com.coherence.sema.data.Invitation
@@ -56,10 +57,25 @@ class AppState(app: Application) : AndroidViewModel(app) {
     val updatedAt: Long? = try { app.packageManager.getPackageInfo(app.packageName, 0).lastUpdateTime } catch (e: Exception) { null }
     fun updated(pattern: String): String =
         updatedAt?.let { java.text.SimpleDateFormat(pattern, java.util.Locale.getDefault()).format(java.util.Date(it)) } ?: "unknown"
-    // NUMS in the pocket: what it answered when it was last asked, null before.
-    private val _nums = MutableStateFlow<Nums.Answer?>(null)
-    val nums: StateFlow<Nums.Answer?> = _nums
-    fun askNums() { viewModelScope.launch(Dispatchers.IO) { _nums.value = Nums.here(getApplication()) } }
+    // What NUMS says for each room, and why where it says nothing. Asked while a room is looked at.
+    private val _rooms = MutableStateFlow<Map<String, List<Nums.Line>>>(emptyMap())
+    val rooms: StateFlow<Map<String, List<Nums.Line>>> = _rooms
+    private val _numsSilent = MutableStateFlow("")
+    val numsSilent: StateFlow<String> = _numsSilent
+    private var numsMillis: Int? = null
+    suspend fun askRooms() = kotlinx.coroutines.withContext(Dispatchers.IO) {
+        val app = getApplication<Application>(); val reading = senseField.reading.value; val light = RoomLight.seen.value
+        val from = System.nanoTime()
+        val (rooms, why) = try {
+            Nums.rooms(app, listOf(
+                light.atGlass()?.toInt(), light.byEye(System.currentTimeMillis())?.toInt(), reading.speedKmh()?.toInt(),
+                if (reading.moving) 1 else 0, reading.headingDeg?.toInt(), numsMillis, BuildConfig.VERSION_CODE, Nums.version(Nums.tree(app)),
+            ))
+        } catch (e: java.io.IOException) { emptyMap<String, List<Nums.Line>>() to "${e.message}" }
+        numsMillis = ((System.nanoTime() - from) / 1_000_000).toInt()
+        if (rooms.isNotEmpty()) _rooms.value = rooms
+        _numsSilent.value = why
+    }
 
     private val _messages = MutableStateFlow<List<ChatMessage>>(emptyList())
     val messages: StateFlow<List<ChatMessage>> = _messages
@@ -163,7 +179,6 @@ class AppState(app: Application) : AndroidViewModel(app) {
                 capabilities = listOf("ground", "attune", "witness", "be-seen", "reflect", "invite", "offer"),
                 lanes = listOf("satsang-session"),
                 stewardLabel = stewardLabel,
-                appVersion = "0.1",
             )
             _mesh.value = _mesh.value.copy(
                 announced = r.ok,

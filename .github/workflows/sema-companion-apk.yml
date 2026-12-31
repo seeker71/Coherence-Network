@@ -13,6 +13,10 @@ on:
     branches: [main]
     paths:
       - "mobile/sema-companion/**"
+      # NUMS programs reach the phone without a new app (sema-pocket.yml), and each new app asks for a tap.
+      - "!mobile/sema-companion/**/*.md"
+      - "!mobile/sema-companion/nums/**"
+      - "mobile/sema-companion/nums/phone.h"
       - "form"
       - "form/**"
       - "config/doors.json"

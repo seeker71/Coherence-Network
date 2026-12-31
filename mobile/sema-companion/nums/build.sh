@@ -15,13 +15,17 @@ rm -rf "$out/jniLibs" "$out/assets"; mkdir -p "$out/jniLibs/arm64-v8a" "$out/ass
 cp "$seed/ice/seed.ck" "$out/assets/nums/ice/"; cp "$seed/form/print.ck" "$out/assets/nums/form/"
 make -s -C "$seed" ck
 for words in "$here"/*.words; do
-  (cd "$seed" && ./ck text lens/to-nodes.ck lens/all.ck < "$words") > "$out/assets/nums/$(basename "$words" .words).ck"
+  nodes="$out/assets/nums/$(basename "$words" .words).ck"
+  (cd "$seed" && ./ck text lens/to-nodes.ck lens/all.ck < "$words") > "$nodes"
+  ! head -c 6 "$nodes" | grep -aq '^fault' || { echo "$words: $(cat "$nodes")" >&2; exit 1; }
 done
-while read -r prev cur cable want; do
-  bytes="$(printf '\\x%02x' $((prev / 256)) $((prev % 256)) $((cur / 256)) $((cur % 256)) "$cable")"
-  hex="$(printf "$bytes" | CK_NO_BOOT=1 "$seed/ck" run "$out/assets/nums/journey-phase.ck" | sed -n 's/^node \[#4 *\([0-9a-f]*\)\]$/\1/p')x"
-  [ "$hex" != x ] || [ "$want" = 0 ] || { echo "journey-phase gave no number for $prev $cur $cable" >&2; exit 1; }
-  got=0; hex="${hex%x}"; [ -z "$hex" ] || got=$((16#${hex:0:2} + 256 * 16#0${hex:2:2}))
-  [ "$got" = "$want" ] || { echo "journey-phase $prev $cur $cable gave $got, not $want" >&2; exit 1; }
-done < "$here/expected.txt"
-echo "NUMS for the phone: $(wc -l < "$here/expected.txt" | tr -d ' ') answers as expected"
+# What a program was made for travels with it: the phone asks the same questions before it takes a new one.
+cp "$here/proofs" "$out/assets/nums/"
+cat "$seed/bootstrap/ck.c" "$here/phone.h" | openssl dgst -sha256 -r | cut -c1-16 > "$out/assets/nums/needs"
+echo "${POCKET_VERSION:-1}" > "$out/assets/nums/version"
+while read -r program given want; do
+  got="$(printf "$(printf '%s' "$given" | sed 's/../\\x&/g')" | CK_NO_BOOT=1 "$seed/ck" run "$out/assets/nums/$program")"
+  [[ "$got" == "$want"* ]] || { echo "$program asked $given said $got, not $want" >&2; exit 1; }
+done < "$here/proofs"
+rm -f "$out/pocket.zip"; (cd "$out/assets/nums" && zip -qrX "$out/pocket.zip" .)
+echo "NUMS for the phone: $(wc -l < "$here/proofs" | tr -d ' ') answers as expected"

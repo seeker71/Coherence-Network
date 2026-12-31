@@ -94,14 +94,14 @@ object SelfUpdate {
         }
     }
 
-    private fun fetch(url: String): String? = try {
+    internal fun fetch(url: String): String? = try {
         val conn = URL(url).openConnection() as HttpURLConnection
         conn.connectTimeout = 10_000; conn.readTimeout = 10_000
         conn.setRequestProperty("Accept", "application/vnd.github+json")
         conn.inputStream.bufferedReader().use { it.readText() }
     } catch (e: Exception) { null }
 
-    private fun download(url: String, dest: File): Boolean = try {
+    internal fun download(url: String, dest: File): Boolean = try {
         var conn = URL(url).openConnection() as HttpURLConnection
         conn.instanceFollowRedirects = true
         conn.connectTimeout = 15_000; conn.readTimeout = 60_000

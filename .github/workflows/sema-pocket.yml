@@ -1,0 +1,57 @@
+# sema-pocket: new NUMS programs for the phone, without a new app. Builds what mobile/sema-companion/nums
+# holds, asks NUMS its proofs, signs the bundle with the app's own key and refreshes the release
+# sema-pocket-latest. The phone checks the signature and the proofs itself (core/Pocket.kt). Its release
+# text names the version and is written last, so a phone never sees a version before its files.
+name: sema-pocket
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/sema-companion/nums/**"
+      - "!mobile/sema-companion/nums/README.md"
+      - ".github/workflows/sema-pocket.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sema-pocket-latest
+  cancel-in-progress: false
+
+jobs:
+  pocket:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the version is the commit count, as the app's is
+
+      - name: Build and prove
+        run: |
+          version="$(git rev-list --count HEAD)"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          POCKET_VERSION="$version" mobile/sema-companion/nums/build.sh "$RUNNER_TEMP/nums"
+
+      - name: Sign with the app's key
+        env:
+          KEYSTORE: ${{ secrets.SEMA_COMPANION_KEYSTORE }}
+        run: |
+          printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/companion.keystore"
+          mobile/sema-companion/nums/sign.sh "$RUNNER_TEMP/companion.keystore" "$RUNNER_TEMP/nums/pocket.zip"
+          rm "$RUNNER_TEMP/companion.keystore"
+
+      - name: Refresh the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP"
+          mv nums/pocket.zip "pocket-$VERSION.zip"; mv nums/pocket.zip.sig "pocket-$VERSION.zip.sig"
+          gh release view sema-pocket-latest -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 ||
+            gh release create sema-pocket-latest -R "$GITHUB_REPOSITORY" --latest=false --target "$GITHUB_SHA" \
+              --title "NUMS programs for the phone (rolling)" --notes "The first ones are on their way."
+          gh release upload sema-pocket-latest -R "$GITHUB_REPOSITORY" --clobber "pocket-$VERSION.zip" "pocket-$VERSION.zip.sig"
+          gh release edit sema-pocket-latest -R "$GITHUB_REPOSITORY" --latest=false \
+            --notes "NUMS programs for the phone, built from $GITHUB_SHA.
+          version: $VERSION"

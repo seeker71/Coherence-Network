@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -34,13 +33,12 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import com.coherence.sema.AppState
-import com.coherence.sema.core.Nums
 import com.coherence.sema.data.TrainingBoard
-import com.coherence.sema.sense.RoomLight
 import com.coherence.sema.data.TrainingDomain
 import com.coherence.sema.ui.KeyValueRow
 import com.coherence.sema.ui.LiveDot
 import com.coherence.sema.ui.Panel
+import com.coherence.sema.ui.PocketLines
 import com.coherence.sema.ui.SectionLabel
 import com.coherence.sema.ui.theme.SemaColors
 import kotlin.math.min
@@ -128,23 +126,7 @@ fun SensesScreen(state: AppState, onOpenTranscript: () -> Unit = {}, onOpenRecog
             }
         }
 
-        item {
-            SectionLabel("motion & light")
-            Panel {
-                KeyValueRow(
-                    "moving as",
-                    reading.transportWord(),
-                    if (reading.moving) SemaColors.Body else SemaColors.Ink,
-                )
-                KeyValueRow("speed", reading.speedKmh()?.let { "%.0f km/h".format(it) } ?: "—")
-                val light by RoomLight.seen.collectAsState()
-                val now = System.currentTimeMillis()
-                KeyValueRow("light", light.lux(now)?.let { "about %.0f lux · ${RoomLight.word(it)}".format(it) } ?: "unread")
-                KeyValueRow("  at the glass", light.atGlass()?.let { "%.0f lux".format(it) } ?: "unread", SemaColors.InkDim)
-                KeyValueRow("  by the eye", light.byEye(now)?.let { "about %.0f lux".format(it) } ?: "not looked yet", SemaColors.InkDim)
-                KeyValueRow("heading", reading.headingDeg?.let { "%.0f° · ${reading.headingWord()}".format(it) } ?: "unread")
-            }
-        }
+        item { PocketLines(state, "senses") }
 
         item {
             SectionLabel("place")
@@ -159,33 +141,6 @@ fun SensesScreen(state: AppState, onOpenTranscript: () -> Unit = {}, onOpenRecog
                     Text(
                         "Grant location and the companion can answer “where are we” with a real place — " +
                             "the street, the locality, and in time the room's own name, learned from what it hears and sees.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = SemaColors.InkFaint,
-                    )
-                }
-            }
-        }
-
-        item {
-            val nums by state.nums.collectAsState()
-            LaunchedEffect(Unit) { state.askNums() }
-            SectionLabel("NUMS in the pocket")
-            Panel(modifier = Modifier.clickable { state.askNums() }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    LiveDot(on = nums?.number != null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        nums.let { if (it == null) "asking…" else if (it.number != null) "here, answered in ${it.millis} ms" else "silent" },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (nums?.number != null) SemaColors.Body else SemaColors.InkDim,
-                    )
-                }
-                nums?.let {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        if (it.number != null) "Asked about a pressure going from 1006 to 940 on the cable, it reads: " +
-                            "${Nums.journeyWords(it.number)}. It reads the phone's own journey the same way. Tap to ask again."
-                        else "${it.why}. Tap to ask again.",
                         style = MaterialTheme.typography.bodySmall,
                         color = SemaColors.InkFaint,
                     )

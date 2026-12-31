@@ -28,6 +28,7 @@ import com.coherence.sema.BuildConfig
 import com.coherence.sema.core.CrashNote
 import com.coherence.sema.core.DeviceIdentity
 import com.coherence.sema.core.Nums
+import com.coherence.sema.core.Pocket
 import com.coherence.sema.core.SelfUpdate
 import com.coherence.sema.data.MeshClient
 import java.util.concurrent.CountDownLatch
@@ -54,7 +55,7 @@ class SovereignWorker(context: Context, params: WorkerParameters) :
         val here = Nums.here(ctx)
         val jpRead = if (here.number == null || hpa == null) null else Nums.journey(ctx, prevHpa, hpa, charging).number
         hpa?.let { prefs.edit().putInt("prev_hpa", it).apply() }
-        val nums = if (here.number != null) "nums here" else "nums silent: ${here.why}"
+        val nums = if (here.number != null) "nums here, ${Pocket.said(ctx)}" else "nums silent: ${here.why}"
 
         // self-reconnect: announce is an idempotent refresh; heartbeat carries listening.
         try {
@@ -69,7 +70,6 @@ class SovereignWorker(context: Context, params: WorkerParameters) :
                     "battery",
                 ),
                 stewardLabel = "urs",
-                appVersion = BuildConfig.VERSION_NAME,
             )
             MeshClient.heartbeat(
                 organId = organ,
@@ -91,6 +91,9 @@ class SovereignWorker(context: Context, params: WorkerParameters) :
                 )
             } catch (e: Exception) { /* contribution is a gift, not a guarantee */ }
         }
+
+        // new NUMS programs come without a new app.
+        try { Pocket.check(ctx) } catch (e: Exception) { /* next beat retries */ }
 
         // self-update: check the rolling release; install silently if newer.
         try { SelfUpdate.checkAndStage(ctx) } catch (e: Exception) { /* next beat retries */ }

@@ -1,0 +1,120 @@
+{
+  "date": "2026-12-31",
+  "thread_branch": "claude/one-version",
+  "commit_scope": "New NUMS programs reach the phone without a new app.",
+  "files_owned": [
+    ".github/workflows/sema-companion-apk.yml",
+    ".github/workflows/sema-pocket.yml",
+    "docs/system_audit/commit_evidence_2026-12-31_pocket_programs.json",
+    "mobile/sema-companion/README.md",
+    "mobile/sema-companion/app/build.gradle.kts",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Nums.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Pocket.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/SelfUpdate.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/data/MeshClient.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/RoomLight.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresencePulse.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresenceService.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/SovereignWorker.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/PocketLines.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/screens/SensesScreen.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/NumsTest.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/PocketTest.kt",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/build.sh",
+    "mobile/sema-companion/nums/expected.txt",
+    "mobile/sema-companion/nums/proofs",
+    "mobile/sema-companion/nums/rooms.words",
+    "mobile/sema-companion/nums/sign.sh"
+  ],
+  "change_files": [
+    ".github/workflows/sema-companion-apk.yml",
+    ".github/workflows/sema-pocket.yml",
+    "docs/system_audit/commit_evidence_2026-12-31_pocket_programs.json",
+    "mobile/sema-companion/README.md",
+    "mobile/sema-companion/app/build.gradle.kts",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Nums.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Pocket.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/SelfUpdate.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/data/MeshClient.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/RoomLight.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresencePulse.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresenceService.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/SovereignWorker.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/PocketLines.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/screens/SensesScreen.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/NumsTest.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/PocketTest.kt",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/build.sh",
+    "mobile/sema-companion/nums/expected.txt",
+    "mobile/sema-companion/nums/proofs",
+    "mobile/sema-companion/nums/rooms.words",
+    "mobile/sema-companion/nums/sign.sh"
+  ],
+  "change_intent": "runtime_feature",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "pocket-programs-20261231"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "NUMS answers twelve proofs, unit tests hold signature, unpacking and reading, the bundle signs and verifies with the app key, the APK builds. The phone taking a bundle is still to be seen.",
+    "commands": [
+      "cd mobile/sema-companion && ./gradlew testDebugUnitTest assembleDebug"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "The phone takes the new APK with its next beat."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/PocketTest.kt",
+    "mobile/sema-companion/nums/proofs"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "The Senses room is drawn from a NUMS program, and a new program arrives without installing an app.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Read \"pocket N\" in the active channels of the phone on the mesh, publish a new program and see N rise without a new app version"
+    ]
+  }
+}

@@ -52,7 +52,7 @@ Android accepts an update only with the key of the installed app. CI holds that 
 
 NUMS travels in the app: Gradle builds it from the commit in `nums/COMMIT` ([`nums/README.md`](nums/README.md)),
 which wants the Android NDK. It reads the journey phase, and the Senses room asks it a question whose answer is
-known and shows what came back. `nums here`, or why it is silent, is on the mesh with each beat.
+known and shows what came back. `nums here`, or why it is silent, is on the mesh with each beat. New programs arrive without a new app, signed and proven on the phone before they are used.
 
 ## Honest floors (named, not hidden)
 

@@ -5,6 +5,7 @@ package com.coherence.sema.data
 // the same way: announce (seam in the identity), heartbeat while listening, offer channels
 // (never pull), and read back who the mesh witnesses.
 
+import com.coherence.sema.BuildConfig
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.OutputStreamWriter
@@ -46,13 +47,12 @@ object MeshClient {
         capabilities: List<String>,
         lanes: List<String>,
         stewardLabel: String,
-        appVersion: String,
     ): MeshReceipt {
         val payload = JSONObject()
             .put("organ_id", organId)
             .put("organ_kind", "android-phone")
             .put("app", "sema-companion")
-            .put("app_version", appVersion)
+            .put("app_version", BuildConfig.VERSION_NAME)
             .put("target", "android")
             .put("steward_label", stewardLabel)
             .put("display_name", displayName)
