@@ -62,7 +62,6 @@ class PresenceService : Service() {
                 capabilities = listOf("presence", "sense", "self-update", "watch-doors"),
                 lanes = listOf("wifi", "cellular"),
                 stewardLabel = "urs",
-                appVersion = BuildConfig.VERSION_NAME,
             )
             MeshClient.heartbeat(organ, listening = true, activeChannels = listOfNotNull("presence", DoorWatch.said(ctx), com.coherence.sema.sense.RoomLight.said()))
             lastBeatAt = System.currentTimeMillis()

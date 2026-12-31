@@ -69,7 +69,6 @@ class SovereignWorker(context: Context, params: WorkerParameters) :
                     "battery",
                 ),
                 stewardLabel = "urs",
-                appVersion = BuildConfig.VERSION_NAME,
             )
             MeshClient.heartbeat(
                 organId = organ,

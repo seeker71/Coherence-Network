@@ -163,7 +163,6 @@ class AppState(app: Application) : AndroidViewModel(app) {
                 capabilities = listOf("ground", "attune", "witness", "be-seen", "reflect", "invite", "offer"),
                 lanes = listOf("satsang-session"),
                 stewardLabel = stewardLabel,
-                appVersion = "0.1",
             )
             _mesh.value = _mesh.value.copy(
                 announced = r.ok,

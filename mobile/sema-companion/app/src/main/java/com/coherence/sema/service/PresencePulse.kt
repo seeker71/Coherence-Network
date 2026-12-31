@@ -47,7 +47,6 @@ object PresencePulse {
             capabilities = listOf("presence", "sense", "self-update", "watch-doors"),
             lanes = listOf("wifi", "cellular"),
             stewardLabel = "urs",
-            appVersion = BuildConfig.VERSION_NAME,
         )
         val heard = MeshClient.heartbeat(organ, listening = true, activeChannels = listOfNotNull("presence", DoorWatch.kept(ctx)))
         SovereignWorker.now(ctx)   // the walk through the doors takes longer than an alarm may
