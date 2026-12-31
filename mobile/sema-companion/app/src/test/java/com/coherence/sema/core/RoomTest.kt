@@ -14,7 +14,7 @@ class RoomTest {
     private fun all(parts: List<Part>): List<Part> = parts.flatMap { listOf(it) + all(it.parts) }
 
     @Test fun everyRoomIsReadInEveryAnswer() {
-        assertEquals(setOf("circle", "frame", "memory", "news", "presence", "recognize", "self", "sema", "senses", "transcript", "world"),
+        assertEquals(setOf("circle", "frame", "memory", "news", "presence", "recognize", "self", "sema", "senses", "space", "transcript", "world"),
             proofs.map { it.first.removePrefix("rooms/").removeSuffix(".ck") }.toSet())
         for ((program, _, said) in proofs) assertTrue(program, Room.rooms(said)!!.values.all { it.isNotEmpty() })
     }

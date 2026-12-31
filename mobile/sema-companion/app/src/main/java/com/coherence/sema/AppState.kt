@@ -95,6 +95,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
         World.own = ::sensedNow
         World.stand = { rows -> com.coherence.sema.core.Nums.run(app, com.coherence.sema.core.Nums.tree(app), "world.ck", rows).first }
         World.remember(java.io.File(app.filesDir, "world"))
+        com.coherence.sema.sense.SpaceScan.remember(java.io.File(app.filesDir, "space"))
         voice.start()
         voice.onHeard = { heard -> ask(heard) }
         // the room ear yields the mic while the chat mic listens, takes it back after
@@ -121,6 +122,9 @@ class AppState(app: Application) : AndroidViewModel(app) {
             if (sensing) sensed.headingDeg?.let { fact("heading", "%.0f°".format(it)) } else null,
             if (sensing && heard.live) fact("sound", heard.word()) else null,
             if (com.coherence.sema.sense.CameraEye.stills().isNotEmpty()) fact("eye", "open") else null,
+            if (com.coherence.sema.sense.SpaceScan.going.value.on) fact("walk", "on") else null,
+            com.coherence.sema.sense.SpaceScan.space.value?.takeIf { !com.coherence.sema.sense.SpaceScan.going.value.on }
+                ?.let { Fact(organId, "room", "${it.said()} · ${it.at}", it.place, it.at, 30 * 86_400) },
         ) + com.coherence.sema.sense.Things.facts(organId)
     }
 

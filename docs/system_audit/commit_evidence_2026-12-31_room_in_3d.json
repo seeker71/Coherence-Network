@@ -1,0 +1,124 @@
+{
+  "date": "2026-12-31",
+  "thread_branch": "claude/the-room",
+  "commit_scope": "Build a 3D model of a room from a walk with the phone, with things and the Mac in it.",
+  "files_owned": [
+    "docs/system_audit/commit_evidence_2026-12-31_room_in_3d.json",
+    "mobile/sema-companion/README.md",
+    "mobile/sema-companion/app/build.gradle.kts",
+    "mobile/sema-companion/app/src/main/AndroidManifest.xml",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/MainActivity.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Rooms.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/Meeting.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/CameraEye.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/Space.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/SpaceScan.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/Things.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/RoomView.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/SemaApp.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/SpaceView.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/RoomTest.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/SpaceTest.kt",
+    "mobile/sema-companion/mac/install.sh",
+    "mobile/sema-companion/mac/space.py",
+    "mobile/sema-companion/mac/world.py",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/draws",
+    "mobile/sema-companion/nums/readings",
+    "mobile/sema-companion/nums/rooms/space.words",
+    "mobile/sema-companion/nums/rooms/world.words"
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2026-12-31_room_in_3d.json",
+    "mobile/sema-companion/README.md",
+    "mobile/sema-companion/app/build.gradle.kts",
+    "mobile/sema-companion/app/src/main/AndroidManifest.xml",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/MainActivity.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Rooms.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/Meeting.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/CameraEye.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/Space.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/SpaceScan.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/Things.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/RoomView.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/SemaApp.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/SpaceView.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/RoomTest.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/SpaceTest.kt",
+    "mobile/sema-companion/mac/install.sh",
+    "mobile/sema-companion/mac/space.py",
+    "mobile/sema-companion/mac/world.py",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/draws",
+    "mobile/sema-companion/nums/readings",
+    "mobile/sema-companion/nums/rooms/space.words",
+    "mobile/sema-companion/nums/rooms/world.words"
+  ],
+  "change_intent": "runtime_feature",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "room-in-3d-20261231"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "App builds, unit tests and 72 proofs pass; a made-up room of known size comes out within 20 cm and a hidden Mac within 25 cm; installed on the phone, ARCore starts there and rightly says it is too dark with its lens covered; the Mac reads and shows a room written by the phone's code.",
+    "commands": [
+      "./gradlew :app:testDebugUnitTest :app:assembleDebug",
+      "mobile/sema-companion/mac/install.sh",
+      "python3 mobile/sema-companion/mac/space.py ROOM PAGE.html"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "The phone takes the new APK with its next beat."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/Space.kt",
+    "mobile/sema-companion/mac/space.py"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "A walk through a room gives its model on the phone and the Mac.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Open Senses, the map, The room in 3D, walk the room, compare its size with a tape"
+    ]
+  }
+}

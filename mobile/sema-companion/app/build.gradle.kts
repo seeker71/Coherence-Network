@@ -98,6 +98,8 @@ dependencies {
     // language model is downloaded once) — the Brazilian member reads the room in Portuguese
     implementation("com.google.mlkit:translate:17.0.3")
     implementation("com.google.mlkit:language-id:17.0.6")
+    // knows how the phone moves through a room and how far things are
+    implementation("com.google.ar:core:1.44.0")
     // names what is on a picture; its model comes with the app and works without a network
     implementation("com.google.mlkit:image-labeling:17.0.9")
 }

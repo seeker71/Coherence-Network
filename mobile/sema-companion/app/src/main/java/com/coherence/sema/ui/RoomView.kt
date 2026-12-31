@@ -226,6 +226,7 @@ fun Draw(drawing: Drawing, shown: Shown, modifier: Modifier = Modifier) {
             val part_ = word.toFloatOrNull()?.takeIf { it > 0f }
             if (part_ != null) Box(Modifier.fillMaxWidth(part_.coerceIn(0.02f, 1f)).height(6.dp).clip(RoundedCornerShape(3.dp)).background(SemaColors.Body))
         }
+        "space" -> SpaceView(modifier)
         "rings" -> Rings(drawing.seen.lists[word].orEmpty(), modifier)
         "image" -> NetworkImage(word, modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(8.dp)))
         "text" -> Words(type.bodySmall, SemaColors.InkFaint)

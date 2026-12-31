@@ -4,7 +4,7 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; to="${TO:-$HOME/.coherence-presence}"; seed="${SEED:-$HOME/source/coherence-seed}"
 command -v sox >/dev/null; mkdir -p "$to/nums/ice" "$to/nums/form"
-cp "$here/world.py" "$here/span.py" "$here/span-find.swift" "$to/"
+cp "$here/world.py" "$here/span.py" "$here/space.py" "$here/span-find.swift" "$to/"
 swiftc -O "$here/span-find.swift" -o "$to/span-find"
 swiftc -O "$here/names.swift" -o "$to/names"
 # Made anew only when it changed: macOS remembers the camera's yes for these very bytes.
@@ -26,3 +26,4 @@ grep '^world.ck ' "$here/../nums/proofs" | while read -r _ given want; do
   [ "$got" = "$want" ] || { echo "asked $given it said $got, not $want" >&2; exit 1; }
 done
 echo "the shared map is in $to: python3 $to/world.py"
+echo "to measure and fetch a room while someone walks it: python3 $to/world.py stay"

@@ -23,12 +23,12 @@ import java.util.concurrent.TimeUnit
 data class Thing(val name: String, val sure: Float, val still: Still)
 
 object Things {
-    private const val SURE = 0.6f
+    private const val SURE = 0.75f          // at 0.7 the edge of a head was a dog
     private const val LASTS = 60 * 60            // seconds a thing counts as being where it was seen
 
     private val _seen = MutableStateFlow<Map<String, Thing>>(emptyMap())
     val seen: StateFlow<Map<String, Thing>> = _seen
-    private var words: Map<String, String> = emptyMap()
+    @Volatile private var words: Map<String, String> = emptyMap()
     private val labeler by lazy { ImageLabeling.getClient(ImageLabelerOptions.Builder().setConfidenceThreshold(SURE).build()) }
 
     // Each row of the program is one thing: the word we share, then the other names it goes by.
@@ -57,15 +57,24 @@ object Things {
 
     private fun spots(whole: Bitmap): IntArray = Bitmap.createScaledBitmap(whole, 24, 24, true).let { small -> IntArray(576).also { small.getPixels(it, 0, 24, 0, 0, 24, 24) } }
 
+    private val later = java.util.concurrent.ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, java.util.concurrent.LinkedBlockingQueue())
+    fun free(): Boolean = later.activeCount == 0
+    fun nameLater(ctx: Context, picture: Bitmap, then: (Map<String, Float>) -> Unit) = later.execute {
+        try { then(names(ctx, listOf(picture))) } catch (e: Exception) { android.util.Log.i("sema-things", "nothing recognized: ${e.message}") }
+    }
+
+    private fun names(ctx: Context, pictures: List<Bitmap>): Map<String, Float> {
+        if (words.isEmpty()) words = Nums.run(ctx, Nums.tree(ctx), "things.ck", ByteArray(0)).first?.let(::words).orEmpty()
+        if (words.isEmpty()) return emptyMap()
+        val labels = pictures.flatMap { Tasks.await(labeler.process(InputImage.fromBitmap(it, 0)), 10, TimeUnit.SECONDS) }
+        return named(labels.map { it.text to it.confidence }, words)
+    }
+
     // Waits for the recognizer, so not on the main thread.
     fun look(ctx: Context, still: Still) {
         try {
-            if (words.isEmpty()) words = Nums.run(ctx, Nums.tree(ctx), "things.ck", ByteArray(0)).first?.let(::words).orEmpty()
-            if (words.isEmpty()) return
             val whole = upright(still.file) ?: return
-            if (dark(spots(whole))) return
-            val labels = parts(whole).flatMap { Tasks.await(labeler.process(InputImage.fromBitmap(it, 0)), 10, TimeUnit.SECONDS) }
-            keep(named(labels.map { it.text to it.confidence }, words).map { (name, sure) -> Thing(name, sure, still) })
+            if (!dark(spots(whole))) keep(names(ctx, parts(whole)).map { (name, sure) -> Thing(name, sure, still) })
         } catch (e: Exception) { android.util.Log.i("sema-things", "nothing recognized: ${e.message}") }
     }
 

@@ -2,6 +2,8 @@
 """This Mac's copy of the shared map (the phone's is mesh/World.kt): what each body senses, where, when and by whom.
 
 usage: world.py [what=value ...]   what this Mac says of itself, as name="Urs's Mac" power=77%
+       world.py stay               stays: greets the bodies near by every few seconds, meets one as soon as it opens its
+                                   senses, measures again and again while one walks a room, and fetches the room it made
 
 Finds the bodies on this network, tells each all it knows and takes all they know; measures by sound how far a
 body is whose ear is open (span.py); looks through its own camera, and at the last pictures of a body whose eye is
@@ -9,7 +11,10 @@ open, and names the things on them (eye.swift, names.swift, nums/things.words); 
 stand is decided by the same NUMS program the phone asks (nums/world.words). Prints the map; keeps it in
 world.tsv beside this file, and in world-log.tsv each fact that says something new.
 """
-import datetime, json, os, re, socket, struct, subprocess, sys, threading, time, urllib.request
+import datetime, fcntl, json, os, re, socket, struct, subprocess, sys, threading, time, urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import space
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ME, SERVICE = "sema-presence-macos", "_sema-mesh._tcp"
@@ -119,6 +124,19 @@ def look(*paths):
     except (OSError, subprocess.TimeoutExpired) as e: return None, f"the recognizer did not answer ({type(e).__name__})"
     return (done.stdout, "") if done.returncode == 0 else (None, done.stderr.strip())
 
+def room(organ, address, port, names):
+    """The model of the room a body walked: kept as room-ORGAN, and as a page to look at. Says what it is."""
+    with socket.create_connection((address, port), 4) as s:
+        s.settimeout(15); f = s.makefile("rwb"); f.readline(4000); f.write(b"space|give\n"); f.flush()
+        size = int(f.readline(100).decode().strip().split("|")[1])
+        if not 0 < size < 5_000_000: return None
+        data = f.read(size)
+    path = os.path.join(HERE, "room-" + re.sub(r"[^A-Za-z0-9-]", "_", organ))
+    page = space.page(data, names)                    # refuses what is no room, before anything is written
+    with open(path, "wb") as out: out.write(data)
+    with open(path + ".html", "w") as out: out.write(page)
+    return path + ".html"
+
 def way(degrees): return ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][int((degrees % 360 + 22.5) // 45) % 8]
 
 def things(seen, words):
@@ -171,13 +189,58 @@ def shown(facts, notes):
         for _, what, value, *_ in own:
             if what.startswith("apart "): out.append(f"  - {value} from {who(what[6:])}, by sound")
             elif what.startswith("line "): out.append(f"  - answers from {who(what[5:])} in {value}")
+            elif what == "room": out.append(f"  - walked a room of {value.rsplit(' · ', 1)[0]}: room-{by}.html")
             elif what != "name" and not what.startswith("thing "): out.append(f"  - {what}: {value}")
     return "\n".join(out + [f"- _{n}_" for n in notes])
 
+def kept():
+    try: return [f for l in open(os.path.join(HERE, "world.tsv")) if (f := read(l))]
+    except OSError: return []
+
+def greet(address, port):
+    with socket.create_connection((address, port), 3) as s:
+        s.settimeout(3); said = s.makefile(encoding="utf-8", errors="replace").readline(4000).strip().split("|")
+    return (said[1], dict(p.split("=", 1) for p in said[3:] if "=" in p)) if len(said) > 2 and said[0] == "sema-mesh" else (None, {})
+
+def say(address, port, line):
+    with socket.create_connection((address, port), 3) as s: s.settimeout(3); s.makefile().readline(4000); s.sendall((line + "\n").encode())
+
+def stay():
+    """Each round costs one greeting of a few milliseconds; the network is asked who is there once a minute."""
+    met, near, asked, tell = {}, [], 0, lambda *said: print(time.strftime("%H:%M:%S"), *said, flush=True)
+    while True:
+        if time.time() - asked > (60 if near else 15): near, asked = list(bodies()), time.time()
+        for address, port in list(near):
+            try: organ, now_ = greet(address, port)
+            except OSError: near.remove((address, port)); asked = 0; continue
+            if not organ or organ == ME: continue
+            before = met.get(organ, {}); met[organ] = now_
+            if now_.get("walk") == "on":
+                if before.get("walk") != "on": tell(organ, "walks a room")
+                metres, why = far(address, port)
+                tell("apart", metres if metres is not None else why)
+                if metres is not None:
+                    try: say(address, port, f"sound|apart|{ME}|{metres:.2f}")
+                    except OSError: pass
+                asked = time.time(); continue
+            if "sound" in now_ and "sound" not in before:
+                tell(organ, "opened its senses")
+                name = next((f"name={f[2]}" for f in kept() if f[0] == ME and f[1] == "name"), "name=This Mac")
+                subprocess.run([sys.executable, os.path.abspath(__file__), name], capture_output=True, timeout=300)
+            if now_.get("room") and now_["room"] != before.get("room"):
+                have = os.path.join(HERE, "room-" + re.sub(r"[^A-Za-z0-9-]", "_", organ))
+                stamp = now_["room"].rsplit(" ", 1)[-1]
+                try:
+                    if os.path.exists(have) and open(have, "rb").readline().split(b"|")[2].decode() == stamp: continue
+                    tell("the room", now_["room"], room(organ, address, port, {f[0]: f[2] for f in kept() if f[1] == "name"}))
+                except (OSError, ValueError, IndexError) as e: tell("the room did not come:", e); met[organ].pop("room")
+        time.sleep(4 if near else 10)
+
 def main():
+    if sys.argv[1:] == ["stay"]: return stay()
+    one = open(os.path.join(HERE, ".world-turn"), "w"); fcntl.flock(one, fcntl.LOCK_EX)       # one round at a time
     path, log = os.path.join(HERE, "world.tsv"), os.path.join(HERE, "world-log.tsv")
-    try: before = [f for l in open(path) if (f := read(l))]
-    except OSError: before = []
+    before = kept()
     mine = [fact(ME, *p.split("=", 1), "", None, 86400 if p.startswith("name=") else TOLD_FOR) for p in sys.argv[1:] if "=" in p]
     if level := loudness(): mine.append(fact(ME, "sound", level))
     else: mine.append(fact(ME, "ear", "closed"))
