@@ -3,7 +3,7 @@
     "room"
     "transcript"
     (tuple "start" "language" "pt")
-    (tuple "follow" "heard")
+    (tuple "follow" "heard" "partial")
     (tuple
       "top"
       (tuple

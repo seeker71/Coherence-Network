@@ -100,8 +100,9 @@ fun RoomParts(drawing: Drawing, parts: List<Part>, silent: String) {
     val body = drawing.open(parts.filter { it.kind !in setOf("top", "foot", "follow", "start") })
     val list = rememberLazyListState()
 
-    val followed = of("follow").sumOf { drawing.seen.lists[it.words.firstOrNull()].orEmpty().size }
-    LaunchedEffect(followed) { if (followed > 0 && body.isNotEmpty()) list.animateScrollToItem(body.size - 1) }
+    // By what it holds, not by its length: words still forming, and a list that keeps only its newest, move the end too.
+    val followed = of("follow").flatMap { it.words }.map { drawing.seen.lists[it] ?: drawing.look(it).chunked(1000) }.filter { it.isNotEmpty() }
+    LaunchedEffect(followed) { if (followed.isNotEmpty() && body.isNotEmpty()) list.animateScrollToItem(body.size - 1) }
 
     Column(Modifier.fillMaxSize().imePadding()) {
         for (top in of("top")) Edge(drawing, top)

@@ -26,7 +26,7 @@ Text, order, colours, conditions and what a tap does are changed here, without a
 | `input` (`tall`) `switch` | a field, by name, and a hint |
 | `button` (`wide`, `quiet`, `chosen`, `off`) `touch` | what is done stands inside as `(tuple "do" what words ..)` |
 | `each` list, `when` / `unless` name, `is` / `isnt` name value | their parts stand for each of a list, or by what a name holds |
-| `top` `foot` `follow` list, `start` field value | stays in place; moves to the end as the list grows; what a field holds at first |
+| `top` `foot` `follow` list or text .., `start` field value | stays in place; moves to the end as they change; what a field holds at first |
 
 Tones for all: `body` `witness` `edge` `ink` `dim` `faint` `italic`. A kind the app does not know is drawn as text.
 What can be done: `set` field value, `need` words (else the rest is left), `open` room, `close`, `ask`, `listen`, `quiet`, `record`, `stop-record`,
