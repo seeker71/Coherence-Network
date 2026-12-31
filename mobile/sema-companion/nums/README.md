@@ -23,6 +23,7 @@ Text, order, colours, conditions and what a tap does are changed here, without a
 | `section` `row` `text` `say` `title` `large` `big` `small` | words; `row` has a label and a value |
 | `panel` (`high`) `bar` (`apart`, `top`) `stack` `flow` `bubble` (`own`) `chip` `tag` | what holds other parts, or a word in a frame |
 | `dot` `line` `icon` `image` | on for 1; how full, 0 to 1; by name; by address |
+| `rings` | a list, each a ring around this phone as wide as its `metres` |
 | `input` (`tall`) `switch` | a field, by name, and a hint |
 | `button` (`wide`, `quiet`, `chosen`, `off`) `touch` | what is done stands inside as `(tuple "do" what words ..)` |
 | `each` list, `when` / `unless` name, `is` / `isnt` name value | their parts stand for each of a list, or by what a name holds |
@@ -40,6 +41,12 @@ text the app has: a new one is a line in `readings`, no new app. The app asks a 
 The proofs of the rooms are made by `build.sh`: what each says as the app opens, with nothing read, with zeros, ones and each reading its place.
 The first is also what stands on the screen before NUMS has answered. `RoomTest` holds each of them against what the app knows.
 `draws` is the number of the kinds and names above. When the app learns a new one and a program uses it, raise it: phones with the app before then wait for the new one.
+
+## World
+
+`world.words` is the rule of the shared map (`mesh/World.kt`, `mac/world.py`): which facts stand. It is given the moment now and three
+empty numbers, then for each fact who, what, when and for how many seconds, whole numbers of four bytes. It answers the rows that stand, counted from 1: of what one body says of
+one thing the newest, unless its time is over or it lies more than two minutes ahead. Every body asks the same program.
 
 ## Journey
 

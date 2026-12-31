@@ -67,6 +67,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -223,6 +224,7 @@ fun Draw(drawing: Drawing, shown: Shown, modifier: Modifier = Modifier) {
             val part_ = word.toFloatOrNull()?.takeIf { it > 0f }
             if (part_ != null) Box(Modifier.fillMaxWidth(part_.coerceIn(0.02f, 1f)).height(6.dp).clip(RoundedCornerShape(3.dp)).background(SemaColors.Body))
         }
+        "rings" -> Rings(drawing.seen.lists[word].orEmpty(), modifier)
         "image" -> NetworkImage(word, modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(8.dp)))
         "text" -> Words(type.bodySmall, SemaColors.InkFaint)
         // Any kind this app does not know yet.
@@ -235,6 +237,25 @@ private fun RowScope.wide(kind: String): Modifier = when (kind) {
     "input" -> Modifier.weight(1f)
     "stack", "text" -> Modifier.weight(1f, fill = false)
     else -> Modifier
+}
+
+// This phone in the middle and a ring for each of a list, as wide as it is far by its `metres`: how far is
+// known, in which direction is not.
+@Composable
+private fun Rings(ones: List<Map<String, String>>, modifier: Modifier) {
+    val far = ones.mapNotNull { one -> one["metres"]?.toFloatOrNull()?.takeIf { it >= 0f }?.let { one["name"].orEmpty() to it } }
+    val widest = far.maxOfOrNull { it.second }?.coerceAtLeast(0.5f) ?: return
+    val measure = androidx.compose.ui.text.rememberTextMeasurer(); val style = MaterialTheme.typography.labelSmall.copy(color = SemaColors.InkDim)
+    androidx.compose.foundation.Canvas(modifier.fillMaxWidth().height(220.dp)) {
+        val scale = (size.height / 2 - 22.dp.toPx()) / widest
+        drawCircle(SemaColors.Witness, 5.dp.toPx())
+        for ((name, metres) in far) {
+            val r = (metres * scale).coerceAtLeast(9.dp.toPx())
+            drawCircle(SemaColors.Body, r, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+            val label = measure.measure("$name · %.2f m".format(metres), style)
+            drawText(label, topLeft = androidx.compose.ui.geometry.Offset(center.x - label.size.width / 2, center.y - r - label.size.height - 2.dp.toPx()))
+        }
+    }
 }
 
 // tiny URL image loader (no external image lib)

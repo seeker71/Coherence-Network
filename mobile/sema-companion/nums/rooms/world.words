@@ -1,0 +1,32 @@
+(tuple
+  (tuple
+    "room"
+    "world"
+    (tuple
+      "top"
+      (tuple
+        "bar apart"
+        (tuple "title" "The world we sense")
+        (tuple "touch" (tuple "do" "close") (tuple "small body" "close"))))
+    (if (count-apart = 0) (tuple
+        "panel"
+        (tuple
+          "text"
+          "How far the others are is not measured yet. With this app open, a body in the same room measures it by two tones, too high for most ears."))
+      (tuple
+        "panel"
+        (tuple "rings" "apart")
+        (tuple "text" "This phone is in the middle. A ring says how far, not in which direction: that takes a third body, or a walk.")
+        (tuple "each" "apart" (tuple "row dim" "{name}" "{metres} m · {at}"))))
+    (tuple
+      "each"
+      "bodies"
+      (tuple
+        "panel"
+        (tuple "bar apart" (tuple "title" "{name}") (tuple "text" "{at}"))
+        (tuple "when" "here" (tuple "text body" "this phone"))
+        (tuple "when" "where" (tuple "text dim" "{where}"))
+        (tuple "when" "senses" (tuple "text ink" "{senses}"))))
+    (tuple
+      "text"
+      "Every body holds a copy of this map, adds what it senses, and passes on what it heard. What is no longer true falls off by itself. Pictures and sounds stay where they were taken.")))

@@ -1,0 +1,25 @@
+(call
+  {given |
+    (let
+      read-at {k |
+        ((((byte given (k * 4)) * 256 + (byte given (k * 4 + 1))) * 256 + (byte given (k * 4 + 2))) * 256
+          + (byte given (k * 4 + 3)))}
+      now-here (call read-at 0)
+      told (all
+             (let
+               row (range 1 ((count given) / 16))
+               at-row (call read-at (row * 4 + 2))
+               (when (at-row < (now-here + 121))
+                 (when (now-here < (at-row + (call read-at (row * 4 + 3))))
+                   (tuple ((call read-at (row * 4)) * 65536 + (call read-at (row * 4 + 1))) (at-row * 1000 - row) row)))))
+      (all
+        (let
+          mine (child told (range 0 (count told)) list)
+          (when (0 = (count
+                       (all
+                         (let
+                           other (child told (range 0 (count told)) list)
+                           (when ((child other 0 list) = (child mine 0 list))
+                             (when ((child mine 1 list) < (child other 1 list)) 1))))))
+            (child mine 2 list)))))}
+  (file "/dev/stdin"))

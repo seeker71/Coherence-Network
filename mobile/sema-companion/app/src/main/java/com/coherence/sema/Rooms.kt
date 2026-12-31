@@ -29,7 +29,7 @@ import com.coherence.sema.data.RecognitionClient
 import com.coherence.sema.data.TrainingBoard
 import com.coherence.sema.data.Verdict
 import com.coherence.sema.data.Voice
-import com.coherence.sema.mesh.Near
+import com.coherence.sema.mesh.World
 import com.coherence.sema.sense.RoomLight
 import com.coherence.sema.voice.LiveTranslator
 import kotlinx.coroutines.Dispatchers
@@ -78,7 +78,7 @@ class Rooms(private val app: Application, private val state: AppState) {
     private val translator = lazy { LiveTranslator() }
 
     val seen: StateFlow<Seen> = merge(
-        state.mesh, state.messages, state.invitation, held, board, gathered, unreached, Near.bodies, snapshotFlow { translations.toMap() },
+        state.mesh, state.messages, state.invitation, held, board, gathered, unreached, World.heard, snapshotFlow { translations.toMap() },
         // Loudness and heading move many times a second and stand in no text.
         state.roomEars.heard.map { it.copy(rmsDb = 0f) }.distinctUntilChanged(),
         state.senseField.reading.map { Triple(it.placeName, it.latitude, it.longitude) }.distinctUntilChanged(),
@@ -92,7 +92,8 @@ class Rooms(private val app: Application, private val state: AppState) {
     private fun see(): Seen {
         val mesh = state.mesh.value; val sensed = state.senseField.reading.value; val heard = state.roomEars.heard.value
         val invited = state.invitation.value; val door = RecognitionClient.endpoint(mesh.channels); val known = board.value
-        val stamp = SimpleDateFormat("MMM d · HH:mm", Locale.US)
+        val stamp = SimpleDateFormat("MMM d · HH:mm", Locale.US); val clock = SimpleDateFormat("HH:mm", Locale.US)
+        val world = World.now(); fun called(organ: String) = world.firstOrNull { it.by == organ && it.what == "name" }?.value ?: organ
         fun yes(is_: Boolean) = if (is_) "1" else ""
         val lat = sensed.latitude; val lon = sensed.longitude
         fun line(text: String) = mapOf("text" to text, "translated" to translations[text].orEmpty())
@@ -115,9 +116,13 @@ class Rooms(private val app: Application, private val state: AppState) {
                 "organs" to mesh.organs.map { mapOf("name" to it.displayName.ifBlank { it.organId }, "listening" to yes(it.listening),
                     "dwelling" to it.dwelling.ifBlank { "—" }, "state" to it.discoveryState, "offers" to it.capabilities.joinToString(" · "),
                     "seen" to it.lastSeenAt.take(19).replace('T', ' ')) },
-                "near" to Near.now().map { mapOf("name" to it.parts["name"].orEmpty().ifBlank { it.organ }, "apart" to it.parts["apart"].orEmpty(),
-                    "says" to it.parts.filterKeys { name -> name != "name" && name != "apart" }.map { (name, value) -> "$name $value" }.joinToString(" · "),
-                    "at" to SimpleDateFormat("HH:mm", Locale.US).format(Date(it.at))) },
+                "bodies" to world.groupBy { it.by }.map { (by, facts) -> mapOf("name" to called(by), "here" to yes(by == state.organId),
+                    "where" to facts.maxByOrNull { it.at }!!.let { f -> facts.firstOrNull { it.where.isNotBlank() && it.at == f.at }?.where.orEmpty() },
+                    "senses" to facts.filter { it.what != "name" && !it.what.startsWith("apart ") && !it.what.startsWith("line ") }.joinToString(" · ") { "${it.what} ${it.value}" },
+                    "at" to clock.format(Date(facts.maxOf { it.at } * 1000))) },
+                "apart" to world.filter { it.what.startsWith("apart ") }.mapNotNull { f ->
+                    val to = f.what.removePrefix("apart "); val other = if (to == state.organId) f.by else if (f.by == state.organId) to else return@mapNotNull null
+                    mapOf("name" to called(other), "metres" to f.value.removeSuffix(" m"), "at" to clock.format(Date(f.at * 1000))) },
                 "channels" to mesh.channels.map { mapOf("from" to it.from, "to" to it.to, "protocol" to it.protocol, "status" to it.status, "about" to it.interfaceText) },
                 "messages" to state.messages.value.map { mapOf("text" to it.text, "lane" to it.lane, "own" to yes(!it.fromSema)) },
                 "members" to circle().map { mapOf("name" to it.name, "seam" to if (it.kind == MemberKind.AGENT) (if (it.seamNamed) "seam named" else "seam hidden") else "") },
