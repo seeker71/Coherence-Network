@@ -1,0 +1,99 @@
+{
+  "date": "2026-12-31",
+  "thread_branch": "claude/devices-hear",
+  "commit_scope": "The phone and a body on its network speak both ways, and measure by sound how far they are apart.",
+  "files_owned": [
+    "docs/system_audit/commit_evidence_2026-12-31_devices_hear.json",
+    "mobile/sema-companion/README.md",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Rooms.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/LanMdnsTransport.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/Near.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/SoundSpan.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/SenseField.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/NearTest.kt",
+    "mobile/sema-companion/nums/readings",
+    "mobile/sema-companion/nums/rooms/senses.words"
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2026-12-31_devices_hear.json",
+    "mobile/sema-companion/README.md",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Rooms.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/LanMdnsTransport.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/Near.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/SoundSpan.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/SenseField.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/NearTest.kt",
+    "mobile/sema-companion/nums/readings",
+    "mobile/sema-companion/nums/rooms/senses.words"
+  ],
+  "change_intent": "runtime_feature",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "devices-hear-20261231"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "App builds, unit tests and 54 proofs pass; two simulated devices with noise and a wall echo agree within 2 cm at 0, 0.1, 1 and 10 m; a Mac hears its own tone 62 times over the room at quarter volume.",
+    "commands": [
+      "./gradlew :app:testDebugUnitTest :app:assembleDebug"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "The phone takes the new APK with its next beat."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Rooms.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/LanMdnsTransport.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/Near.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/SoundSpan.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/SenseField.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/NearTest.kt"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "The Senses room shows which body spoke and how far it is; the Mac shows the phone's light, motion and sound level.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Open the app beside the Mac and compare the distance with a tape"
+    ]
+  }
+}
