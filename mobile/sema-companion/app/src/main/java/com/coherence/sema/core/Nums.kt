@@ -78,6 +78,8 @@ object Nums {
 
     fun version(tree: File): Int = File(tree, "version").takeIf { it.exists() }?.readText()?.trim()?.toIntOrNull() ?: 0
 
+    // Under the lock of run: the screen and a beat can both be the first to ask.
+    @Synchronized
     private fun laidOut(context: Context): File {
         val root = File(context.filesDir, "nums"); val tree = File(root, "${BuildConfig.VERSION_CODE}")
         if (File(tree, "ready").exists()) return tree

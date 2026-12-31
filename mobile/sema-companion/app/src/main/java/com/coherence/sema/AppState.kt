@@ -66,10 +66,12 @@ class AppState(app: Application) : AndroidViewModel(app) {
     suspend fun askRooms() = kotlinx.coroutines.withContext(Dispatchers.IO) {
         val app = getApplication<Application>(); val reading = senseField.reading.value; val light = RoomLight.seen.value
         val from = System.nanoTime()
-        val (rooms, why) = Nums.rooms(app, listOf(
-            light.atGlass()?.toInt(), light.byEye(System.currentTimeMillis())?.toInt(), reading.speedKmh()?.toInt(),
-            if (reading.moving) 1 else 0, reading.headingDeg?.toInt(), numsMillis, BuildConfig.VERSION_CODE, Nums.version(Nums.tree(app)),
-        ))
+        val (rooms, why) = try {
+            Nums.rooms(app, listOf(
+                light.atGlass()?.toInt(), light.byEye(System.currentTimeMillis())?.toInt(), reading.speedKmh()?.toInt(),
+                if (reading.moving) 1 else 0, reading.headingDeg?.toInt(), numsMillis, BuildConfig.VERSION_CODE, Nums.version(Nums.tree(app)),
+            ))
+        } catch (e: java.io.IOException) { emptyMap<String, List<Nums.Line>>() to "${e.message}" }
         numsMillis = ((System.nanoTime() - from) / 1_000_000).toInt()
         if (rooms.isNotEmpty()) _rooms.value = rooms
         _numsSilent.value = why

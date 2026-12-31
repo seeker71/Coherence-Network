@@ -35,7 +35,7 @@ object Pocket {
     fun check(context: Context) {
         val release = JSONObject(SelfUpdate.fetch(RELEASE) ?: return)
         val version = Regex("version:\\s*(\\d+)").find(release.optString("body"))?.groupValues?.get(1)?.toIntOrNull() ?: return
-        if (version <= Nums.version(Nums.tree(context)) || version == kept(context).getInt("tried", 0)) return
+        if (version <= Nums.version(Nums.tree(context))) return
         val assets = release.optJSONArray("assets") ?: return
         fun asset(name: String): ByteArray? {
             val url = (0 until assets.length()).map { assets.getJSONObject(it) }.firstOrNull { it.optString("name") == name }
@@ -45,10 +45,11 @@ object Pocket {
         }
         val zip = asset("pocket-$version.zip") ?: return
         val signature = asset("pocket-$version.zip.sig") ?: return
+        // What is refused is tried again with the next beat: a full disk or a busy phone passes.
         val why = take(context, version, zip, signature)
         kept(context).edit().apply {
             if (why == null) putInt("version", version)
-            putInt("tried", version).putString("refused", why?.let { "refused $version: $it" })
+            putString("refused", why?.let { "refused $version: $it" })
         }.apply()
     }
 
