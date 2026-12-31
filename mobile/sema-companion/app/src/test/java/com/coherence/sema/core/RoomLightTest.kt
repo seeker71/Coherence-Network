@@ -22,4 +22,11 @@ class RoomLightTest {
         assertEquals(90f, RoomLight.Seen(mapOf("front" to 8f, "back" to 90f)).lux(0L)!!, 0f)
         assertNull(RoomLight.Seen().lux(0L))
     }
+
+    @Test fun restingSensorsSayNothing() {
+        RoomLight.glass("front", 900f)
+        assertEquals("light 900 glass", RoomLight.said())
+        RoomLight.glassRests()
+        assertNull(RoomLight.said())
+    }
 }

@@ -34,7 +34,6 @@ data class SenseReading(
     val accelMagnitude: Float = 0f,      // m/s² beyond gravity, smoothed
     val moving: Boolean = false,
     val speedMps: Float? = null,         // ground speed from GPS
-    val lux: Float? = null,              // the room, by glass and eye (RoomLight)
     val headingDeg: Float? = null,
     val latitude: Double? = null,
     val longitude: Double? = null,
@@ -42,7 +41,7 @@ data class SenseReading(
     val soundRms: Int = 0,               // 0..~12000, room loudness
     val micLive: Boolean = false,
 ) {
-    fun lightWord(): String = RoomLight.word(lux)
+    fun lightWord(): String = RoomLight.word(RoomLight.seen.value.lux(System.currentTimeMillis()))   // asked now: a look grows old
 
     fun speedKmh(): Float? = speedMps?.let { it * 3.6f }
 
@@ -98,7 +97,6 @@ class SenseField(private val context: Context) : SensorEventListener {
             sm.getDefaultSensor(type)?.let { sm.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
         }
         sm.getSensorList(Sensor.TYPE_LIGHT).forEach { sm.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
-        scope.launch { RoomLight.seen.collect { _reading.value = _reading.value.copy(lux = it.lux(System.currentTimeMillis())) } }
         startLocation()
         // Audio is owned by RoomEars now (one mic → both level and words); SenseField no longer
         // opens the mic itself, so the two never contend for it.
@@ -106,6 +104,7 @@ class SenseField(private val context: Context) : SensorEventListener {
 
     fun stop() {
         sensorManager?.unregisterListener(this)
+        RoomLight.glassRests()
         audioJob?.cancel()
         _reading.value = _reading.value.copy(micLive = false)
     }

@@ -36,6 +36,10 @@ object RoomLight {
     @Synchronized
     fun glass(sensor: String, lux: Float) { _seen.value = _seen.value.let { it.copy(glass = it.glass + (sensor to lux)) } }
 
+    // The sensors are no longer read: what they said last is not how it is now.
+    @Synchronized
+    fun glassRests() { _seen.value = _seen.value.copy(glass = emptyMap()) }
+
     @Synchronized
     private fun eye(front: Boolean, lux: Float) {
         _seen.value = _seen.value.let { it.copy(eye = it.eye + (front to (lux to System.currentTimeMillis()))) }
