@@ -17,7 +17,8 @@
     "mobile/sema-companion/nums/README.md",
     "mobile/sema-companion/nums/build.sh",
     "mobile/sema-companion/nums/expected.txt",
-    "mobile/sema-companion/nums/journey-phase.words"
+    "mobile/sema-companion/nums/journey-phase.words",
+    "mobile/sema-companion/nums/phone.h"
   ],
   "change_files": [
     "docs/system_audit/commit_evidence_2026-12-31_nums_in_the_pocket.json",
@@ -34,7 +35,8 @@
     "mobile/sema-companion/nums/README.md",
     "mobile/sema-companion/nums/build.sh",
     "mobile/sema-companion/nums/expected.txt",
-    "mobile/sema-companion/nums/journey-phase.words"
+    "mobile/sema-companion/nums/journey-phase.words",
+    "mobile/sema-companion/nums/phone.h"
   ],
   "change_intent": "runtime_feature",
   "idea_ids": [

@@ -57,6 +57,7 @@ object Nums {
             val to = File(tree, name); to.parentFile?.mkdirs()
             context.assets.open("nums/$name").use { from -> to.outputStream().use { from.copyTo(it) } }
         }
+        File(tree, "ck").createNewFile()   // stands for the program (nums/phone.h)
         File(tree, "ready").createNewFile()
         return tree
     }
