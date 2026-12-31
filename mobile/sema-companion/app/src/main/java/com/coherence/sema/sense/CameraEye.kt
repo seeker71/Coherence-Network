@@ -84,6 +84,7 @@ object CameraEye {
         try { device?.close() } catch (_: Exception) {}
         try { reader.close() } catch (_: Exception) {}
         thread.quitSafely()
+        if (ok) RoomLight.look(out, front)
         return if (ok && out.length() > 0) out else null.also { out.delete() }
     }
 

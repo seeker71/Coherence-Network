@@ -108,29 +108,33 @@ fun SemaApp(state: AppState) {
 private fun Header(state: AppState) {
     val mesh by state.mesh.collectAsState()
     val speaking by state.speaking.collectAsState()
-    Row(
-        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    // The version stands under the name and begins where the name begins.
+    Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
         Text("⟐", style = MaterialTheme.typography.headlineSmall, color = SemaColors.Witness)
         Spacer(Modifier.width(8.dp))
-        Text("Sema", style = MaterialTheme.typography.headlineSmall, color = SemaColors.Ink)
-        Spacer(Modifier.width(10.dp))
-        LiveDot(on = mesh.announced)
-        Spacer(Modifier.width(5.dp))
-        Text(
-            when {
-                speaking -> "speaking"
-                mesh.announced -> "present on the mesh"
-                else -> "here, unannounced"
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = SemaColors.InkDim,
-        )
-        Spacer(Modifier.weight(1f))
-        Column(horizontalAlignment = Alignment.End) {
-            Text(state.version, style = MaterialTheme.typography.labelMedium, color = SemaColors.InkDim, maxLines = 1)
-            Text("updated ${state.updated("d MMM HH:mm")}", style = MaterialTheme.typography.labelMedium, color = SemaColors.InkFaint, maxLines = 1)
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Sema", style = MaterialTheme.typography.headlineSmall, color = SemaColors.Ink)
+                Spacer(Modifier.width(10.dp))
+                LiveDot(on = mesh.announced)
+                Spacer(Modifier.width(5.dp))
+                Text(
+                    when {
+                        speaking -> "speaking"
+                        mesh.announced -> "present on the mesh"
+                        else -> "here, unannounced"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SemaColors.InkDim,
+                    maxLines = 1,
+                )
+            }
+            Text(
+                "${state.version} · updated ${state.updated("d MMM HH:mm")}",
+                style = MaterialTheme.typography.labelMedium,
+                color = SemaColors.InkFaint,
+                maxLines = 1,
+            )
         }
     }
 }

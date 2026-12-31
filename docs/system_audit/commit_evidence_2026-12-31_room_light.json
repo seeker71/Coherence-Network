@@ -1,0 +1,87 @@
+{
+  "date": "2026-12-31",
+  "thread_branch": "claude/header-and-light",
+  "commit_scope": "The phone reads the light of the room by sensor and camera, and its header lines up.",
+  "files_owned": [
+    "docs/system_audit/commit_evidence_2026-12-31_room_light.json",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/CameraEye.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/RoomLight.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/SenseField.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresenceService.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/SemaApp.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/screens/SensesScreen.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/RoomLightTest.kt"
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2026-12-31_room_light.json",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/CameraEye.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/RoomLight.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/SenseField.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresenceService.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/SemaApp.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/screens/SensesScreen.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/RoomLightTest.kt"
+  ],
+  "change_intent": "runtime_feature",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "room-light-20261231"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "Unit tests with known exposures pass and the APK builds; the reading on the phone is still to be seen.",
+    "commands": [
+      "cd mobile/sema-companion && ./gradlew testDebugUnitTest assembleDebug"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "The phone takes the new APK with its next beat."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/RoomLightTest.kt"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "The Senses room shows the light of the room, at the glass and by the eye; the version stands under the name.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Read the light in the active channels of the phone on the mesh after its update"
+    ]
+  }
+}
