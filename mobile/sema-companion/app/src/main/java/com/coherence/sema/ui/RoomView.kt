@@ -31,11 +31,17 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AllInclusive
 import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Hub
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -62,6 +68,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.coherence.sema.Rooms
 import com.coherence.sema.core.Part
@@ -97,7 +104,7 @@ fun RoomView(rooms: Rooms, room: String) {
 @Composable
 fun RoomParts(drawing: Drawing, parts: List<Part>, silent: String) {
     fun of(kind: String) = parts.filter { it.kind == kind }
-    val body = drawing.open(parts.filter { it.kind !in setOf("top", "foot", "follow", "start") })
+    val body = drawing.open(parts.filter { it.kind !in setOf("top", "foot", "follow", "start", "from") })
     val list = rememberLazyListState()
 
     // By what it holds, not by its length: words still forming, and a list that keeps only its newest, move the end too.
@@ -141,6 +148,12 @@ fun icon(name: String) = when (name) {
     "send" -> Icons.AutoMirrored.Filled.Send
     "mic" -> Icons.Filled.Mic
     "stop" -> Icons.Filled.Stop
+    "sun" -> Icons.Filled.WbSunny
+    "idea" -> Icons.Filled.Lightbulb
+    "heart" -> Icons.Filled.Favorite
+    "people" -> Icons.Filled.Groups
+    "share" -> Icons.Filled.Share
+    "again" -> Icons.Filled.Refresh
     else -> Icons.Filled.Circle
 }
 
@@ -151,7 +164,8 @@ fun Draw(drawing: Drawing, shown: Shown, modifier: Modifier = Modifier) {
     val words = drawing.words(shown); val word = words.firstOrNull().orEmpty()
     @Composable fun Inside() = drawing.inside(shown).forEach { Draw(drawing, it) }
     @Composable fun Words(style: androidx.compose.ui.text.TextStyle, usual: Color) =
-        Text(words.joinToString(" "), modifier, style = style, color = color ?: usual, fontStyle = if ("italic" in tones) FontStyle.Italic else null)
+        Text(words.joinToString(" "), modifier, style = style, color = color ?: usual, fontStyle = if ("italic" in tones) FontStyle.Italic else null,
+            maxLines = if ("brief" in tones) 3 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
 
     when (part.kind) {
         "section" -> SectionLabel(word, modifier)
@@ -210,7 +224,8 @@ fun Draw(drawing: Drawing, shown: Shown, modifier: Modifier = Modifier) {
             if (part_ != null) Box(Modifier.fillMaxWidth(part_.coerceIn(0.02f, 1f)).height(6.dp).clip(RoundedCornerShape(3.dp)).background(SemaColors.Body))
         }
         "image" -> NetworkImage(word, modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(8.dp)))
-        // "text", and any kind this app does not know yet.
+        "text" -> Words(type.bodySmall, SemaColors.InkFaint)
+        // Any kind this app does not know yet.
         else -> Column(modifier) { if (words.isNotEmpty()) Text(words.joinToString(" "), style = type.bodySmall, color = color ?: SemaColors.InkFaint); Inside() }
     }
 }

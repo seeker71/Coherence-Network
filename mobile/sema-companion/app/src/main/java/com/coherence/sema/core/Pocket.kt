@@ -35,7 +35,11 @@ object Pocket {
     fun check(context: Context) {
         val release = JSONObject(SelfUpdate.fetch(RELEASE) ?: return)
         val version = Regex("version:\\s*(\\d+)").find(release.optString("body"))?.groupValues?.get(1)?.toIntOrNull() ?: return
-        if (version <= Nums.version(Nums.tree(context))) return
+        if (version <= Nums.version(Nums.tree(context))) {
+            // Nothing newer is waiting, so nothing is refused either: a new app may have brought what the last one could not take.
+            kept(context).edit().remove("refused").apply()
+            return
+        }
         val assets = release.optJSONArray("assets") ?: return
         fun asset(name: String): ByteArray? {
             val url = (0 until assets.length()).map { assets.getJSONObject(it) }.firstOrNull { it.optString("name") == name }

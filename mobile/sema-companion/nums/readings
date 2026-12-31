@@ -27,6 +27,7 @@ count-known-voices
 count-known-faces
 count-pool-voices
 count-pool-faces
+count-news
 tally-affirm
 tally-dissent
 field-consent

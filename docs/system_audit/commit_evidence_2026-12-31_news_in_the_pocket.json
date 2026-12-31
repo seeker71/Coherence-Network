@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-31",
+  "thread_branch": "claude/news-in-the-pocket",
+  "commit_scope": "The phone app has a room for the news, and programs can bring any list our API answers.",
+  "files_owned": [
+    "docs/system_audit/commit_evidence_2026-12-31_news_in_the_pocket.json",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Rooms.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Pocket.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Room.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/RoomView.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/RoomTest.kt",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/draws",
+    "mobile/sema-companion/nums/readings",
+    "mobile/sema-companion/nums/rooms/frame.words",
+    "mobile/sema-companion/nums/rooms/news.words"
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2026-12-31_news_in_the_pocket.json",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Rooms.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Pocket.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Room.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/RoomView.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/RoomTest.kt",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/draws",
+    "mobile/sema-companion/nums/readings",
+    "mobile/sema-companion/nums/rooms/frame.words",
+    "mobile/sema-companion/nums/rooms/news.words"
+  ],
+  "change_intent": "runtime_feature",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "news-in-the-pocket-20261231"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "54 proofs answered, app built, unit tests pass, the room rendered and looked at.",
+    "commands": [
+      "./gradlew :app:testDebugUnitTest :app:assembleDebug"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "The phone takes the new APK with its next beat."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/RoomTest.kt"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "A News room: stories open where they were written, can be passed on, and held in Memory.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Read the new app version of the phone on the mesh, and no refusal beside its programs"
+    ]
+  }
+}
