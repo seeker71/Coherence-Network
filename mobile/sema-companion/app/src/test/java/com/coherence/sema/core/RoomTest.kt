@@ -14,14 +14,14 @@ class RoomTest {
     private fun all(parts: List<Part>): List<Part> = parts.flatMap { listOf(it) + all(it.parts) }
 
     @Test fun everyRoomIsReadInEveryAnswer() {
-        assertEquals(setOf("circle", "frame", "memory", "presence", "recognize", "sema", "senses", "transcript"),
+        assertEquals(setOf("circle", "frame", "memory", "news", "presence", "recognize", "sema", "senses", "transcript"),
             proofs.map { it.first.removePrefix("rooms/").removeSuffix(".ck") }.toSet())
         for ((program, _, said) in proofs) assertTrue(program, Room.rooms(said)!!.values.all { it.isNotEmpty() })
     }
 
     @Test fun theFrameHasADoorToEachRoom() {
         val doors = first("frame").getValue("doors")
-        assertEquals(listOf("presence", "sema", "circle", "memory", "senses"), doors.map { it.words[0] })
+        assertEquals(listOf("presence", "news", "sema", "circle", "memory", "senses"), doors.map { it.words[0] })
         for (door in doors) assertTrue(door.words[0], door.words[0] in first(door.words[0]))
         for (opened in proofs.flatMap { all(Room.rooms(it.third)!!.values.flatten()) }.filter { it.kind == "do" && it.words[0] == "open" })
             assertTrue(opened.words[1], opened.words[1] in first(opened.words[1]))
@@ -31,19 +31,23 @@ class RoomTest {
     @Test fun theProgramsSayOnlyWhatTheAppKnows() {
         fun source(name: String) = File("src/main/java/com/coherence/sema/$name").readText()
         val view = source("ui/RoomView.kt") + source("core/Room.kt") + source("ui/SemaApp.kt"); val rooms = source("Rooms.kt")
+        // What a `from` brings, and what our API names there.
+        val brought = mapOf("news" to listOf("title", "description", "url", "source", "published_at", "published_at-day"))
+        val from = proofs.flatMap { all(Room.rooms(it.third)!!.values.flatten()) }.filter { it.kind == "from" }.map { it.words[0] }.toSet()
+        assertEquals(brought.keys, from)
         for (part in proofs.flatMap { all(Room.rooms(it.third)!!.values.flatten()) }.toSet()) {
             assertTrue("kind ${part.kind}", "\"${part.kind}\"" in view || part.kind == "start")
             if (part.kind == "do") assertTrue("do ${part.words[0]}", "\"${part.words[0]}\" ->" in rooms)
-            if (part.kind == "each") assertTrue("each ${part.words[0]}", "\"${part.words[0]}\" to" in rooms)
+            if (part.kind == "each") assertTrue("each ${part.words[0]}", part.words[0] in from || "\"${part.words[0]}\" to" in rooms)
             val own = proofs.flatMap { all(Room.rooms(it.third)!!.values.flatten()) }.filter { it.kind == "input" || it.kind == "start" || it.kind == "switch" }.map { it.words[0] }
             for (word in part.words) Room.fill(word) { name ->
-                assertTrue("{$name}", "\"$name\" to" in rooms || name in own || name == "word" || "." in name); "x"
+                assertTrue("{$name}", "\"$name\" to" in rooms || name in own || brought.values.any { name in it } || name == "word" || "." in name); "x"
             }
         }
         for (name in File(nums, "readings").readLines().filter { it.isNotBlank() && it.substringBefore("-") !in setOf("fact", "field", "handle", "count") })
             assertTrue(name, "\"$name\" to" in rooms)
         for (name in File(nums, "readings").readLines().filter { it.startsWith("count-") || it.startsWith("fact-") })
-            assertTrue(name, "\"${name.substringAfter("-")}\" to" in rooms)
+            assertTrue(name, name.substringAfter("-") in from || "\"${name.substringAfter("-")}\" to" in rooms)
     }
 
     @Test fun takesNumbersIntoTheWords() {
@@ -72,6 +76,13 @@ class RoomTest {
         val shown = Room.open(parts, emptyMap(), lists) { if (it == "verdict.you") "affirm" else "" }
         assertEquals(listOf("text you", "say you", "chip sema", "chip sema"), shown.map { "${it.part.kind} ${it.one["name"]}" })
         assertEquals(listOf("a", "b"), shown.mapNotNull { it.one["word"] })
+    }
+
+    @Test fun takesAListOutOfAnAnswer() {
+        val said = """{"count":2,"items":[{"title":"A “river”","at":"2026-12-31T02:08:58+00:00","n":3,"more":{"x":1},"gone":null},{"title":"T10:20:30 is no day"}]}"""
+        assertEquals(listOf(mapOf("title" to "A “river”", "at" to "2026-12-31T02:08:58+00:00", "at-day" to "31 Dec · 10:08", "n" to "3"), mapOf("title" to "T10:20:30 is no day")),
+            Room.ones(said, "items", java.time.ZoneId.of("Asia/Makassar")))
+        for (other in listOf("<html>", "{}", """{"items":3}""", "")) assertNull(other, Room.ones(other, "items"))
     }
 
     @Test fun givesReadingsByName() {

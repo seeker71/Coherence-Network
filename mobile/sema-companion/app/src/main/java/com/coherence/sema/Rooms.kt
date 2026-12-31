@@ -7,6 +7,8 @@ import android.app.Application
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.viewModelScope
@@ -14,6 +16,7 @@ import com.coherence.sema.core.Nums
 import com.coherence.sema.core.Part
 import com.coherence.sema.core.Pocket
 import com.coherence.sema.core.Room
+import com.coherence.sema.core.SelfUpdate
 import com.coherence.sema.data.CircleAgreements
 import com.coherence.sema.data.InvitationClient
 import com.coherence.sema.data.Member
@@ -47,6 +50,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+private const val API = "https://api.coherencycoin.com"
+
 class Rooms(private val app: Application, private val state: AppState) {
     data class Seen(val texts: Map<String, String> = emptyMap(), val lists: Map<String, List<Map<String, String>>> = emptyMap())
     private data class Held(val people: List<Person> = emptyList(), val moments: List<Moment> = emptyList())
@@ -65,11 +70,14 @@ class Rooms(private val app: Application, private val state: AppState) {
 
     private val held = MutableStateFlow(Held())
     private val board = MutableStateFlow<RecogBoard?>(null)
+    private val gathered = MutableStateFlow<Map<String, List<Map<String, String>>>>(emptyMap())
+    private val unreached = MutableStateFlow<Set<String>>(emptySet())
+    private val nextLook = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private val translations = mutableStateMapOf<String, String>()
     private val translator = lazy { LiveTranslator() }
 
     val seen: StateFlow<Seen> = merge(
-        state.mesh, state.messages, state.invitation, held, board, snapshotFlow { translations.toMap() },
+        state.mesh, state.messages, state.invitation, held, board, gathered, unreached, snapshotFlow { translations.toMap() },
         // Loudness and heading move many times a second and stand in no text.
         state.roomEars.heard.map { it.copy(rmsDb = 0f) }.distinctUntilChanged(),
         state.senseField.reading.map { Triple(it.placeName, it.latitude, it.longitude) }.distinctUntilChanged(),
@@ -98,6 +106,7 @@ class Rooms(private val app: Application, private val state: AppState) {
                 "place" to sensed.placeName.orEmpty(), "fix" to if (lat != null && lon != null) "%.4f, %.4f".format(lat, lon) else "",
                 "partial" to heard.partial, "heard-note" to heard.note,
                 "board-door" to door.orEmpty(), "board" to yes(known != null),
+                "unreached" to unreached.value.joinToString(","),
                 "vouched" to yes(invited?.vouched == true), "invited" to invited?.friend.orEmpty(), "link" to invited?.link.orEmpty(),
                 "invitation" to invited?.message.orEmpty(), "invitation-seam" to invited?.seam.orEmpty(),
             ),
@@ -118,7 +127,7 @@ class Rooms(private val app: Application, private val state: AppState) {
                     .map { mapOf("code" to it.first, "label" to it.second) },
                 "known-voices" to people(known?.speakers), "known-faces" to people(known?.faces),
                 "pool-voices" to pool(known?.speakers, RecognitionClient::voiceUrl), "pool-faces" to pool(known?.faces, RecognitionClient::faceUrl),
-            ),
+            ) + gathered.value,
         )
     }
 
@@ -147,7 +156,7 @@ class Rooms(private val app: Application, private val state: AppState) {
     // While someone looks: ask the frame and the room shown again whenever something they use has moved.
     suspend fun stay(): Unit = withContext(Dispatchers.IO) {
         coroutineScope {
-            launch { shown.collectLatest { while (true) { remind(); recognize(); delay(5_000) } } }
+            launch { shown.collectLatest { while (true) { remind(); recognize(); gather(); delay(2_000) } } }
             launch { snapshotFlow { fields["translate"] to fields["language"] }.collect { translations.clear() } }
             merge(
                 flow { while (true) { emit(Unit); delay(3_000) } }, seen, shown, state.speaking, state.listening, state.recording, state.inviting,
@@ -194,6 +203,27 @@ class Rooms(private val app: Application, private val state: AppState) {
         if (door == null) board.value = null else RecognitionClient.board(door)?.let { board.value = it }
     }
 
+    // (from name path list) in the room shown: a list our API answers there. It is kept for when there is no network,
+    // and looked for again after five minutes, or after half a minute where nothing came.
+    private fun gather() {
+        for (part in _said.value[shown.value].orEmpty()) if (part.kind == "from" && part.words.size == 3) {
+            val (name, path, list) = part.words
+            if (!path.startsWith("/api/") || !name.matches(Regex("[a-z][a-z-]*"))) continue
+            val kept = java.io.File(app.filesDir, "from/$name")
+            if (name !in gathered.value && kept.exists()) Room.ones(kept.readText(), list)?.let { gathered.value += name to it }
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (now < (nextLook[name] ?: 0)) continue
+            val answer = SelfUpdate.fetch(API + path); val ones = answer?.let { Room.ones(it, list) }
+            nextLook[name] = now + if (ones != null) 300_000 else 30_000
+            if (ones != null) {
+                kept.parentFile?.mkdirs(); kept.writeText(answer)
+                gathered.value += name to ones; unreached.value -= name
+            } else unreached.value += name
+        }
+    }
+
+    private fun send(what: Intent) = try { app.startActivity(what.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: android.content.ActivityNotFoundException) { }
+
     private fun translate() {
         if (shown.value != "transcript" || fields["translate"].isNullOrBlank()) return
         val to = fields["language"]?.takeIf { it.isNotBlank() } ?: return
@@ -232,6 +262,10 @@ class Rooms(private val app: Application, private val state: AppState) {
             }
             "assign" -> if (word(3).isNotEmpty()) mac { RecognitionClient.assign(it, word(1), word(2), word(3)) }
             "release" -> mac { RecognitionClient.release(it, word(1), word(2)) }
+            "visit" -> if (Regex("https?://.+").matches(word(1))) send(Intent(Intent.ACTION_VIEW, Uri.parse(word(1))))
+            "share" -> if (word(1).isNotEmpty())
+                send(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, word(1)), null))
+            "again" -> nextLook.remove(word(1))
             "play" -> com.coherence.sema.ui.playUrl(word(1))
         }
         return true

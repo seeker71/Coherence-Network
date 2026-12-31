@@ -17,6 +17,7 @@
     "room"
     "doors"
     (tuple "door" "presence" "Presence" "hub")
+    (tuple "door" "news" "News" "sun")
     (tuple "door" "sema" "Sema" "voice")
     (tuple "door" "circle" "Circle" "circle")
     (tuple "door" "memory" "Memory" "mind")

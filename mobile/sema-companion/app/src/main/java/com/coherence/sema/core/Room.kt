@@ -56,6 +56,23 @@ object Room {
             }
         }
 
+    // A list out of an answer of our API: each one's texts and numbers by name, and of a moment `at` also `at-day`, as here.
+    fun ones(answer: String, list: String, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): List<Map<String, String>>? = try {
+        val said = org.json.JSONObject(answer).getJSONArray(list)
+        (0 until said.length()).mapNotNull { said.optJSONObject(it) }.map { one ->
+            val words = LinkedHashMap<String, String>()
+            for (name in one.keys()) when (val value = one.get(name)) {
+                is String -> { words[name] = value; day(value, zone)?.let { words["$name-day"] = it } }
+                is Number, is Boolean -> words[name] = "$value"
+            }
+            words
+        }
+    } catch (e: org.json.JSONException) { null }
+
+    private fun day(moment: String, zone: java.time.ZoneId): String? = if (moment.length < 19 || moment[10] != 'T') null else try {
+        java.time.OffsetDateTime.parse(moment).atZoneSameInstant(zone).format(java.time.format.DateTimeFormatter.ofPattern("d MMM · HH:mm", java.util.Locale.US))
+    } catch (e: java.time.format.DateTimeParseException) { null }
+
     // The numbers a program is given, in the order of its file `readings`. The names say where they come from, so a
     // program can ask for the count of any list, or about any text or field, that this app holds.
     fun given(

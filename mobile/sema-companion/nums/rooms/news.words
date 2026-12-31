@@ -1,0 +1,51 @@
+(let
+  unread 4294967295
+  (tuple
+    (tuple
+      "room"
+      "news"
+      (tuple "from" "news" "/api/news/feed?limit=40" "items")
+      (tuple
+        "bar apart"
+        (tuple "small" "WHAT PEOPLE REPAIR, GROW AND LEARN")
+        (tuple "icon body" "again" (tuple "do" "again" "news")))
+      (tuple
+        "when"
+        "unreached"
+        (tuple
+          "text dim"
+          (if (count-news = unread) "The network is out of reach. The news comes as soon as it is back."
+            "The network is out of reach. These are the last stories that came.")))
+      (if (count-news = unread) (tuple "unless" "unreached" (tuple "text" "looking for the news…"))
+        (count-news = 0) (tuple "text" "No news right now. Look in again a little later.")
+        (tuple))
+      (tuple
+        "each"
+        "news"
+        (tuple
+          "panel"
+          (tuple
+            "touch"
+            (tuple "do" "visit" "{url}")
+            (tuple "bar apart" (tuple "small body" "{source}") (tuple "small" "{published_at-day}"))
+            (tuple "title" "{title}")
+            (tuple "text brief dim" "{description}"))
+          (tuple
+            "flow"
+            (tuple "button quiet" "read" (tuple "do" "visit" "{url}"))
+            (tuple "button quiet" "pass on" (tuple "do" "share" "{title} {url}"))
+            (tuple
+              "stack"
+              (tuple "is" "held.{url}" "1" (tuple "button chosen" "held in memory"))
+              (tuple
+                "isnt"
+                "held.{url}"
+                "1"
+                (tuple
+                  "button quiet"
+                  "hold"
+                  (tuple "do" "remember" "{title} — {source} {url}" "news")
+                  (tuple "do" "set" "held.{url}" "1")))))))
+      (tuple
+        "text"
+        "Chosen sources from many places, newest first. A story opens where it was written. What you hold stands in Memory, on this phone only."))))
