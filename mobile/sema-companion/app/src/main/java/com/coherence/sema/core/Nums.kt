@@ -49,7 +49,7 @@ object Nums {
 
     private fun ask(context: Context, recipe: String, given: ByteArray): Answer {
         val from = System.nanoTime()
-        val (said, why) = run(context, tree(context), recipe, given)
+        val (said, why) = try { run(context, tree(context), recipe, given) } catch (e: java.io.IOException) { null to "${e.message}" }
         val number = said?.let { number(it) }
         return Answer(number, if (number != null) "" else why.ifEmpty { "said ${said?.take(90)}" }, (System.nanoTime() - from) / 1_000_000)
     }
