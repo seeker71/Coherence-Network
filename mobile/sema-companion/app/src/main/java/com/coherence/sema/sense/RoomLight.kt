@@ -76,7 +76,7 @@ object RoomLight {
     fun word(lux: Float?): String = when {
         lux == null -> "unread"
         lux < 10f -> "dark"
-        lux < 200f -> "dim"
+        lux < 100f -> "soft"
         lux < 1000f -> "lit"
         else -> "bright"
     }
