@@ -56,6 +56,9 @@ android {
     }
     // The public doors people use: one list for the phone, the Mac and the server.
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("doors"))
+    // NUMS and what it reads, built by nums/build.sh.
+    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("nums/assets"))
+    sourceSets["main"].jniLibs.srcDir(layout.buildDirectory.dir("nums/jniLibs"))
     composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
     packaging {
         jniLibs { useLegacyPackaging = true }
@@ -66,7 +69,14 @@ val doorList = tasks.register<Copy>("doorList") {
     from(rootProject.file("../../config/doors.json"))
     into(layout.buildDirectory.dir("doors"))
 }
-tasks.named("preBuild") { dependsOn(doorList) }
+val nums = tasks.register<Exec>("nums") {
+    val out = layout.buildDirectory.dir("nums")
+    inputs.dir(rootProject.file("nums"))
+    outputs.dirs(out.map { it.dir("assets") }, out.map { it.dir("jniLibs") })
+    if (System.getenv("SEED") != null) outputs.upToDateWhen { false }
+    commandLine(rootProject.file("nums/build.sh").path, out.get().asFile.path)
+}
+tasks.named("preBuild") { dependsOn(doorList, nums) }
 
 dependencies {
     testImplementation("junit:junit:4.13.2")

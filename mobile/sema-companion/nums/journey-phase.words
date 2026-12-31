@@ -1,0 +1,9 @@
+(call
+  {given |
+    (let
+      prev ((byte given 0) * 256 + (byte given 1))
+      cur ((byte given 2) * 256 + (byte given 3))
+      (((if (950 < cur) 1 (870 < cur) 2 (700 < cur) 3 0) * 100)
+        + ((if (cur < prev) 1 (prev < cur) 2 0) * 10)
+        + (byte given 4)))}
+  (file "/dev/stdin"))
