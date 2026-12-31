@@ -102,6 +102,8 @@ class SenseField(private val context: Context) : SensorEventListener {
         // opens the mic itself, so the two never contend for it.
     }
 
+    fun mayHear(): Boolean = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
     fun stop() {
         sensorManager?.unregisterListener(this)
         RoomLight.glassRests()

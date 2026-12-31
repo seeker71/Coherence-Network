@@ -29,6 +29,7 @@ import com.coherence.sema.data.RecognitionClient
 import com.coherence.sema.data.TrainingBoard
 import com.coherence.sema.data.Verdict
 import com.coherence.sema.data.Voice
+import com.coherence.sema.mesh.Near
 import com.coherence.sema.sense.RoomLight
 import com.coherence.sema.voice.LiveTranslator
 import kotlinx.coroutines.Dispatchers
@@ -77,7 +78,7 @@ class Rooms(private val app: Application, private val state: AppState) {
     private val translator = lazy { LiveTranslator() }
 
     val seen: StateFlow<Seen> = merge(
-        state.mesh, state.messages, state.invitation, held, board, gathered, unreached, snapshotFlow { translations.toMap() },
+        state.mesh, state.messages, state.invitation, held, board, gathered, unreached, Near.bodies, snapshotFlow { translations.toMap() },
         // Loudness and heading move many times a second and stand in no text.
         state.roomEars.heard.map { it.copy(rmsDb = 0f) }.distinctUntilChanged(),
         state.senseField.reading.map { Triple(it.placeName, it.latitude, it.longitude) }.distinctUntilChanged(),
@@ -114,6 +115,9 @@ class Rooms(private val app: Application, private val state: AppState) {
                 "organs" to mesh.organs.map { mapOf("name" to it.displayName.ifBlank { it.organId }, "listening" to yes(it.listening),
                     "dwelling" to it.dwelling.ifBlank { "—" }, "state" to it.discoveryState, "offers" to it.capabilities.joinToString(" · "),
                     "seen" to it.lastSeenAt.take(19).replace('T', ' ')) },
+                "near" to Near.now().map { mapOf("name" to it.parts["name"].orEmpty().ifBlank { it.organ }, "apart" to it.parts["apart"].orEmpty(),
+                    "says" to it.parts.filterKeys { name -> name != "name" && name != "apart" }.map { (name, value) -> "$name $value" }.joinToString(" · "),
+                    "at" to SimpleDateFormat("HH:mm", Locale.US).format(Date(it.at))) },
                 "channels" to mesh.channels.map { mapOf("from" to it.from, "to" to it.to, "protocol" to it.protocol, "status" to it.status, "about" to it.interfaceText) },
                 "messages" to state.messages.value.map { mapOf("text" to it.text, "lane" to it.lane, "own" to yes(!it.fromSema)) },
                 "members" to circle().map { mapOf("name" to it.name, "seam" to if (it.kind == MemberKind.AGENT) (if (it.seamNamed) "seam named" else "seam hidden") else "") },

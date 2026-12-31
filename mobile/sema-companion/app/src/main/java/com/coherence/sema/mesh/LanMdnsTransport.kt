@@ -8,17 +8,17 @@ package com.coherence.sema.mesh
 // Provable from any Mac on the same wifi:
 //   dns-sd -B _sema-mesh._tcp                       # the phone appears
 //   dns-sd -L "sema-<id>" _sema-mesh._tcp           # its host + port
-//   nc <phone-ip> <port>                            # reads: sema-mesh|<organ>|<v>
+//   nc <phone-ip> <port>                            # reads: sema-mesh|<organ>|<v>|<name>=<value>|…
 //
-// Scope wired tonight: advertise + serve the presence frame (proven). Full duplex mesh-op
-// parity over LAN is the next increment — the socket and discovery are the hard part and
-// they are done; the rest is framing more verbs onto the same wire.
+// Both speak: the frame carries what the phone senses now (Near), the other answers with a frame of
+// its own, and with "sound|span" the two measure how far they are apart (SoundSpan).
 
 import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import com.coherence.sema.core.DeviceIdentity
 import java.net.ServerSocket
+import java.net.Socket
 import kotlin.concurrent.thread
 
 class LanMdnsTransport(
@@ -43,12 +43,10 @@ class LanMdnsTransport(
         server = sock
 
         accept = thread(name = "sema-lan-mesh", isDaemon = true) {
-            val frame = "sema-mesh|$organ|$versionCode\n".toByteArray()
             while (!sock.isClosed) {
                 try {
-                    sock.accept().use { peer ->
-                        peer.getOutputStream().apply { write(frame); flush() }
-                    }
+                    val peer = sock.accept()
+                    thread(name = "sema-lan-peer", isDaemon = true) { runCatching { peer.use { meet(it, organ) } } }
                 } catch (e: Exception) { if (sock.isClosed) break }
             }
         }
@@ -69,6 +67,26 @@ class LanMdnsTransport(
         try {
             mgr.registerService(info, NsdManager.PROTOCOL_DNS_SD, regListener)
         } catch (e: Exception) { advertising = false }
+    }
+
+    // One meeting: the phone says what it senses, then hears what the other says, for as long as it goes on.
+    private fun meet(peer: Socket, organ: String) {
+        val out = peer.getOutputStream()
+        fun say(line: String) { out.write("$line\n".toByteArray()); out.flush() }
+        say(Near.frame(organ, versionCode))
+        peer.soTimeout = 3_000
+        val from = peer.getInputStream().bufferedReader()
+        repeat(4) {
+            val line = CharArray(2_000).let { held ->
+                var n = 0
+                while (n < held.size) { val c = from.read(); if (c < 0) return; if (c == '\n'.code) break; held[n++] = c.toChar() }
+                String(held, 0, n)
+            }
+            if (line == "sound|span") {
+                val lent = Near.lendEar?.invoke { say("sound|" + SoundSpan.count { say("sound|listening") }) } ?: false
+                if (!lent) say("sound|the ear is not free")
+            } else if (!Near.heard(line)) return
+        }
     }
 
     override fun stop() {

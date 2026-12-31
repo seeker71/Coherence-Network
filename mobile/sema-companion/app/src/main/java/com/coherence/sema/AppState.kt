@@ -11,6 +11,7 @@ import com.coherence.sema.data.MemoryStore
 import com.coherence.sema.data.MeshChannel
 import com.coherence.sema.data.MeshClient
 import com.coherence.sema.data.MeshOrgan
+import com.coherence.sema.mesh.Near
 import com.coherence.sema.sense.SenseField
 import com.coherence.sema.voice.VoiceIO
 import kotlinx.coroutines.Dispatchers
@@ -100,8 +101,29 @@ class AppState(app: Application) : AndroidViewModel(app) {
         arriveOnMesh()
     }
 
-    fun startSensing() { senseField.start(viewModelScope); roomEars.start() }
-    fun stopSensing() { senseField.stop(); roomEars.stop() }
+    @Volatile private var sensing = false
+    fun startSensing() { sensing = true; senseField.start(viewModelScope); roomEars.start(); Near.senses = ::sensedNow; Near.lendEar = ::lendEar }
+    fun stopSensing() { sensing = false; senseField.stop(); roomEars.stop(); Near.lendEar = null }
+
+    // What a body near by is told: levels and words, no picture, no sound, nothing that was said.
+    private fun sensedNow(): Map<String, String> = buildMap {
+        put("name", displayName)
+        com.coherence.sema.sense.RoomLight.said()?.let { put("light", it.removePrefix("light ")) }
+        if (sensing) {
+            val sensed = senseField.reading.value; val heard = roomEars.heard.value
+            put("motion", if (sensed.moving) "moving" else "still")
+            sensed.headingDeg?.let { put("heading", "%.0f".format(it)) }
+            if (heard.live) put("sound", heard.word())
+        }
+    }
+
+    // The microphone has one user at a time: the room's ear steps aside and takes it back.
+    private fun lendEar(use: () -> Unit): Boolean {
+        if (!sensing || _recording.value || _listening.value || _speaking.value || !senseField.mayHear()) return false
+        roomEars.pause()
+        try { Thread.sleep(600); use() } finally { roomEars.resume() }   // its own start silences the speaker for 450 ms
+        return true
+    }
 
     // ── conversation ─────────────────────────────────────────────────────
 
@@ -173,7 +195,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             while (isActive) {
                 if (_presenceOn.value) {
-                    MeshClient.heartbeat(organId, listening = true, activeChannels = listOf("satsang-session", com.coherence.sema.service.DoorWatch.said(getApplication())))
+                    MeshClient.heartbeat(organId, listening = true, activeChannels = listOfNotNull("satsang-session", com.coherence.sema.service.DoorWatch.said(getApplication()), com.coherence.sema.sense.RoomLight.said()))
                     refreshMesh()
                 }
                 delay(60_000L)
@@ -208,7 +230,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
     override fun onCleared() {
         voice.stop()
         senseField.stop()
-        roomEars.stop()
+        roomEars.stop(); Near.lendEar = null; Near.senses = { emptyMap() }
         rooms.close()
     }
 }

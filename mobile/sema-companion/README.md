@@ -28,6 +28,8 @@ data/    MeshClient (announce/heartbeat/channels), SubstrateClient, AnswerEngine
          MemoryStore (JSONL, on-device), CircleAgreements (mirror of satsang-session.fk)
 sense/   SenseField (sensors + sound RMS as one observable field)
 voice/   VoiceIO (TTS + SpeechRecognizer — the phone's carriers, named as carriers)
+mesh/    LanMdnsTransport (a line to every body on the same network: each says what it senses),
+         Near (who spoke, and what), SoundSpan (how far two bodies are apart, by two high tones)
 service/ PresenceService (quiet foreground heartbeat while backgrounded),
          DoorWatch (looks at the public doors of config/doors.json at most every ten minutes, says
          on the mesh what it saw, and notifies when one closes or opens again)
