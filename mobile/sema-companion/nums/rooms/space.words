@@ -18,7 +18,7 @@
             "It grows. Walk on until the walls have no holes that matter to you."))
         (tuple "row" "cubes seen" "%" cubes)
         (tuple "row" "distances heard" "%" spans)
-        (tuple "text" "Stand still for a breath now and then: the Mac measures by two high tones how far you are, and four spots around the room tell where it stands.")
+        (tuple "text" "Stand still for a breath now and then: the Mac measures by two high tones how far you are, and four spots around the room tell where it stands. While music plays on the phone its ear rests, and nothing is measured.")
         (tuple "button" "Done" (tuple "do" "stop-walk")))
       (tuple
         "panel"

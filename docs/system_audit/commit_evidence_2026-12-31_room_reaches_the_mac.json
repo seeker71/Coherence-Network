@@ -1,0 +1,78 @@
+{
+  "date": "2026-12-31",
+  "thread_branch": "claude/room-reaches-the-mac",
+  "commit_scope": "Bring a walked room to the Mac with its ordinary round, and say why no distance is measured.",
+  "files_owned": [
+    "docs/system_audit/commit_evidence_2026-12-31_room_reaches_the_mac.json",
+    "mobile/sema-companion/mac/world.py",
+    "mobile/sema-companion/nums/rooms/space.words"
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2026-12-31_room_reaches_the_mac.json",
+    "mobile/sema-companion/mac/world.py",
+    "mobile/sema-companion/nums/rooms/space.words"
+  ],
+  "change_intent": "runtime_feature",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "room-reaches-the-mac-20261231"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "A stand-in phone's room is fetched once, again when it is newer, and not when it stands here; the app builds and 72 proofs pass.",
+    "commands": [
+      "./gradlew :app:testDebugUnitTest :app:assembleDebug",
+      "python3 mobile/sema-companion/mac/world.py"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "The phone takes the new APK with its next beat."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/mac/world.py"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "A walk through a room gives its model on the phone and the Mac.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Open Senses, the map, The room in 3D, walk the room, compare its size with a tape"
+    ]
+  }
+}
