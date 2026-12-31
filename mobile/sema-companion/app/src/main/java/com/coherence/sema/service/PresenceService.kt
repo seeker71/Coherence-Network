@@ -64,7 +64,7 @@ class PresenceService : Service() {
                 stewardLabel = "urs",
                 appVersion = BuildConfig.VERSION_NAME,
             )
-            MeshClient.heartbeat(organ, listening = true, activeChannels = listOf("presence", DoorWatch.said(ctx)))
+            MeshClient.heartbeat(organ, listening = true, activeChannels = listOfNotNull("presence", DoorWatch.said(ctx), com.coherence.sema.sense.RoomLight.said()))
             lastBeatAt = System.currentTimeMillis()
             android.util.Log.i("sema-presence", "present ($reason) organ=$organ")
         } catch (e: Exception) {

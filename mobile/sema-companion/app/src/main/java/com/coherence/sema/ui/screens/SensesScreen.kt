@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import com.coherence.sema.AppState
 import com.coherence.sema.core.Nums
 import com.coherence.sema.data.TrainingBoard
+import com.coherence.sema.sense.RoomLight
 import com.coherence.sema.data.TrainingDomain
 import com.coherence.sema.ui.KeyValueRow
 import com.coherence.sema.ui.LiveDot
@@ -136,7 +137,11 @@ fun SensesScreen(state: AppState, onOpenTranscript: () -> Unit = {}, onOpenRecog
                     if (reading.moving) SemaColors.Body else SemaColors.Ink,
                 )
                 KeyValueRow("speed", reading.speedKmh()?.let { "%.0f km/h".format(it) } ?: "—")
-                KeyValueRow("light", reading.lux?.let { "%.0f lux · ${reading.lightWord()}".format(it) } ?: "unread")
+                val light by RoomLight.seen.collectAsState()
+                val now = System.currentTimeMillis()
+                KeyValueRow("light", light.lux(now)?.let { "about %.0f lux · ${RoomLight.word(it)}".format(it) } ?: "unread")
+                KeyValueRow("  at the glass", light.atGlass()?.let { "%.0f lux".format(it) } ?: "unread", SemaColors.InkDim)
+                KeyValueRow("  by the eye", light.byEye(now)?.let { "about %.0f lux".format(it) } ?: "not looked yet", SemaColors.InkDim)
                 KeyValueRow("heading", reading.headingDeg?.let { "%.0f° · ${reading.headingWord()}".format(it) } ?: "unread")
             }
         }

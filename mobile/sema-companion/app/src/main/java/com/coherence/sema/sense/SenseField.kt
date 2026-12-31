@@ -34,7 +34,6 @@ data class SenseReading(
     val accelMagnitude: Float = 0f,      // m/s² beyond gravity, smoothed
     val moving: Boolean = false,
     val speedMps: Float? = null,         // ground speed from GPS
-    val lux: Float? = null,
     val headingDeg: Float? = null,
     val latitude: Double? = null,
     val longitude: Double? = null,
@@ -42,13 +41,7 @@ data class SenseReading(
     val soundRms: Int = 0,               // 0..~12000, room loudness
     val micLive: Boolean = false,
 ) {
-    fun lightWord(): String = when {
-        lux == null -> "unread"
-        lux < 10f -> "dark"
-        lux < 200f -> "dim"
-        lux < 1000f -> "lit"
-        else -> "bright"
-    }
+    fun lightWord(): String = RoomLight.word(RoomLight.seen.value.lux(System.currentTimeMillis()))   // asked now: a look grows old
 
     fun speedKmh(): Float? = speedMps?.let { it * 3.6f }
 
@@ -100,9 +93,10 @@ class SenseField(private val context: Context) : SensorEventListener {
         geoScope = scope
         val sm = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
         sensorManager = sm
-        listOf(Sensor.TYPE_ACCELEROMETER, Sensor.TYPE_MAGNETIC_FIELD, Sensor.TYPE_LIGHT).forEach { type ->
+        listOf(Sensor.TYPE_ACCELEROMETER, Sensor.TYPE_MAGNETIC_FIELD).forEach { type ->
             sm.getDefaultSensor(type)?.let { sm.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
         }
+        sm.getSensorList(Sensor.TYPE_LIGHT).forEach { sm.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
         startLocation()
         // Audio is owned by RoomEars now (one mic → both level and words); SenseField no longer
         // opens the mic itself, so the two never contend for it.
@@ -110,6 +104,7 @@ class SenseField(private val context: Context) : SensorEventListener {
 
     fun stop() {
         sensorManager?.unregisterListener(this)
+        RoomLight.glassRests()
         audioJob?.cancel()
         _reading.value = _reading.value.copy(micLive = false)
     }
@@ -128,7 +123,7 @@ class SenseField(private val context: Context) : SensorEventListener {
                 recomputeHeading()
             }
             Sensor.TYPE_MAGNETIC_FIELD -> { lastMag = e.values.clone(); recomputeHeading() }
-            Sensor.TYPE_LIGHT -> _reading.value = _reading.value.copy(lux = e.values.firstOrNull())
+            Sensor.TYPE_LIGHT -> e.values.firstOrNull()?.let { RoomLight.glass(e.sensor.name, it) }
         }
     }
 
