@@ -46,7 +46,8 @@
             (tuple
               "stack"
               (tuple "when" "partial" (tuple "say body" "“{partial}…”"))
-              (if (count-heard + fact-partial = 0) (tuple "text" "listening…") (tuple))
+              (tuple "when" "heard-note" (tuple "text dim" "{heard-note}"))
+              (tuple "unless" "heard-note" (if (count-heard + fact-partial = 0) (tuple "text" "listening…") (tuple)))
               (tuple "each" "recent" (tuple "text ink" "{text}"))))))
       (tuple "section" "motion & light")
       (tuple

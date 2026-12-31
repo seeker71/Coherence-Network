@@ -41,9 +41,16 @@ object SelfUpdate {
     // Whole when it has the size the release names. A download that stopped halfway is not.
     fun whole(file: File, size: Long): Boolean = file.exists() && file.length() > 0 && (size <= 0 || file.length() == size)
 
+    // What is here already need not be kept as a file: the download of an installed version goes.
+    fun tidy(dir: File, here: Int) {
+        for (file in dir.listFiles().orEmpty())
+            if ((Regex("^sema-companion-(\\d+)\\.apk(\\.part)?$").find(file.name)?.groupValues?.get(1)?.toIntOrNull() ?: continue) <= here) file.delete()
+    }
+
     // One at a time: two beats can meet, and the second must not take the first one's half download.
     @Synchronized
     fun checkAndStage(context: Context) {
+        tidy(File(context.cacheDir, "updates"), BuildConfig.VERSION_CODE)
         val release = fetch(RELEASE_API) ?: return
         val json = JSONObject(release)
         val remoteCode = Regex("versionCode:\\s*(\\d+)").find(json.optString("body", ""))

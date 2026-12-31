@@ -1,0 +1,116 @@
+{
+  "date": "2026-12-31",
+  "thread_branch": "claude/self-room",
+  "commit_scope": "Show the phone to itself in a room, let NUMS compile for its GPU, and leave music and notifications alone.",
+  "files_owned": [
+    "docs/system_audit/commit_evidence_2026-12-31_self_room.json",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Rooms.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Nums.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Pocket.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Self.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/SelfUpdate.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/RoomView.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/SemaApp.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/voice/RoomEars.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/RoomTest.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/SelfTest.kt",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/build.sh",
+    "mobile/sema-companion/nums/draws",
+    "mobile/sema-companion/nums/gpu.words",
+    "mobile/sema-companion/nums/readings",
+    "mobile/sema-companion/nums/rooms/frame.words",
+    "mobile/sema-companion/nums/rooms/self.words",
+    "mobile/sema-companion/nums/rooms/senses.words",
+    "mobile/sema-companion/nums/rooms/transcript.words"
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2026-12-31_self_room.json",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Rooms.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Nums.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Pocket.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Self.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/SelfUpdate.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/RoomView.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/SemaApp.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/voice/RoomEars.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/RoomTest.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/SelfTest.kt",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/build.sh",
+    "mobile/sema-companion/nums/draws",
+    "mobile/sema-companion/nums/gpu.words",
+    "mobile/sema-companion/nums/readings",
+    "mobile/sema-companion/nums/rooms/frame.words",
+    "mobile/sema-companion/nums/rooms/self.words",
+    "mobile/sema-companion/nums/rooms/senses.words",
+    "mobile/sema-companion/nums/rooms/transcript.words"
+  ],
+  "change_intent": "runtime_feature",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "self-room-20261231"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "App builds, 42 unit tests and 67 proofs pass. On a Galaxy S23 Ultra the app compiled the GPU program itself and 1024 of 1024 answers were right. On a simulated phone the ear touched no stream during a minute of music.",
+    "commands": [
+      "./gradlew :app:testDebugUnitTest :app:assembleDebug",
+      "adb install -r app-debug.apk"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "The phone takes the new APK with its next beat."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/nums/gpu.words",
+    "mobile/sema-companion/nums/rooms/self.words"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "A seventh door, Self, shows the phone's resources, what is held and compiled there, and how its programs do. Music plays on while the app is open.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Play music, open the app: the music goes on and the transcript says it rests",
+      "Open Self and ask the GPU again"
+    ]
+  }
+}

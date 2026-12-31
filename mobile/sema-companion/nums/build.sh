@@ -10,9 +10,12 @@ if [ -z "${SEED:-}" ] && [ "$(cat "$seed/.commit" 2>/dev/null)" != "$(cat "$here
 fi
 ndk="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME:-$(ls -d /opt/homebrew/Caskroom/android-ndk/*/AndroidNDK*.app/Contents/NDK 2>/dev/null | tail -1)}}"
 cc="$(ls "$ndk"/toolchains/llvm/prebuilt/*/bin/aarch64-linux-android30-clang)" || { echo "the Android NDK is needed: set ANDROID_NDK_HOME" >&2; exit 1; }
-rm -rf "$out/jniLibs" "$out/assets"; mkdir -p "$out/jniLibs/arm64-v8a" "$out/assets/nums/ice" "$out/assets/nums/form"
+rm -rf "$out/jniLibs" "$out/assets"; mkdir -p "$out/jniLibs/arm64-v8a" "$out/assets/nums"
 "$cc" -std=c99 -O2 -Wall -Wextra -Werror -pthread -include "$here/phone.h" "$seed/bootstrap/ck.c" -o "$out/jniLibs/arm64-v8a/libck.so" -ldl
-cp "$seed/ice/seed.ck" "$out/assets/nums/ice/"; cp "$seed/form/print.ck" "$out/assets/nums/form/"
+# What every program needs, and after it what one needs that calls the phone's own libraries (gpu.words).
+for file in ice/seed form/print host/all host/host form/doors region/layout nums/search nums/slots nums/classes nums/blueprints nums/access nums/templates nums/arm nums/part; do
+  mkdir -p "$out/assets/nums/${file%/*}"; cp "$seed/$file.ck" "$out/assets/nums/$file.ck"
+done
 make -s -C "$seed" ck
 mkdir "$out/assets/nums/rooms"
 nodes() {   # nodes WORDS OUT : words into nodes, or why not
@@ -51,13 +54,13 @@ cp "$here/readings" "$out/assets/nums/"
 for room in "$out"/rooms/*.words; do echo "$(basename "$room" .words) $(sed -n 's/^      \([a-z-]*\) (call read-at [0-9]*)$/\1/p' "$room" | tr '\n' ' ')"; done > "$out/assets/nums/uses"
 # What a program was made for travels with it: the phone asks the same questions before it takes a new one.
 # For the rooms these are the answers given here, as the app opens, with nothing read, zeros, ones, and each reading its place.
-count="$(wc -l < "$here/readings")"
+count="$(wc -l < "$here/readings")"; sensed="$(sed -n '/^gpu-of$/=' "$here/readings")"   # up to here, what a sense or the phone itself says
 { cat "$here/proofs"
   for room in "$out"/assets/nums/rooms/*.ck; do for value in first 4294967295 0 1 place; do
     # The first answer is what the app shows before it has asked: no sense read, and none of anything yet.
     given="$(for ((k = 0; k < count; k++)); do
       n="$value"; [ "$value" != place ] || n="$k"
-      if [ "$value" = first ]; then n=0; [ "$k" -ge 8 ] || n=4294967295; fi
+      if [ "$value" = first ]; then n=0; [ "$k" -ge "$sensed" ] || n=4294967295; fi
       printf %08x "$n"
     done)"
     said="$(printf "$(printf '%s' "$given" | sed 's/../\\x&/g')" | CK_NO_BOOT=1 "$seed/ck" run "$room")"

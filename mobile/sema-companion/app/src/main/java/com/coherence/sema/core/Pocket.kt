@@ -31,6 +31,8 @@ object Pocket {
     fun said(context: Context): String =
         listOfNotNull("pocket ${Nums.version(Nums.tree(context))}", kept(context).getString("refused", null)).joinToString(" ")
 
+    fun refused(context: Context): String? = kept(context).getString("refused", null)
+
     @Synchronized
     fun check(context: Context) {
         val release = JSONObject(SelfUpdate.fetch(RELEASE) ?: return)
@@ -70,7 +72,7 @@ object Pocket {
                     Nums.version(tree) != version -> "calls itself ${Nums.version(tree)}"
                     File(tree, "needs").readText().trim() != needs -> "needs a newer app"
                     else -> proofs(File(tree, "proofs").readText()).firstNotNullOfOrNull { (program, given, want) ->
-                        val (said, why) = Nums.run(context, tree, program, given)
+                        val (said, why) = Nums.run(context, tree, program, given, count = false)
                         if (said != null && said.startsWith(want)) null else "$program said ${said?.take(60) ?: why}"
                     }
                 }

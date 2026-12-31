@@ -14,14 +14,14 @@ class RoomTest {
     private fun all(parts: List<Part>): List<Part> = parts.flatMap { listOf(it) + all(it.parts) }
 
     @Test fun everyRoomIsReadInEveryAnswer() {
-        assertEquals(setOf("circle", "frame", "memory", "news", "presence", "recognize", "sema", "senses", "transcript", "world"),
+        assertEquals(setOf("circle", "frame", "memory", "news", "presence", "recognize", "self", "sema", "senses", "transcript", "world"),
             proofs.map { it.first.removePrefix("rooms/").removeSuffix(".ck") }.toSet())
         for ((program, _, said) in proofs) assertTrue(program, Room.rooms(said)!!.values.all { it.isNotEmpty() })
     }
 
     @Test fun theFrameHasADoorToEachRoom() {
         val doors = first("frame").getValue("doors")
-        assertEquals(listOf("presence", "news", "sema", "circle", "memory", "senses"), doors.map { it.words[0] })
+        assertEquals(listOf("presence", "news", "sema", "circle", "memory", "senses", "self"), doors.map { it.words[0] })
         for (door in doors) assertTrue(door.words[0], door.words[0] in first(door.words[0]))
         for (opened in proofs.flatMap { all(Room.rooms(it.third)!!.values.flatten()) }.filter { it.kind == "do" && it.words[0] == "open" })
             assertTrue(opened.words[1], opened.words[1] in first(opened.words[1]))
@@ -30,7 +30,7 @@ class RoomTest {
     // A kind, a thing to do or a name that the app does not know would show as a hole on the phone.
     @Test fun theProgramsSayOnlyWhatTheAppKnows() {
         fun source(name: String) = File("src/main/java/com/coherence/sema/$name").readText()
-        val view = source("ui/RoomView.kt") + source("core/Room.kt") + source("ui/SemaApp.kt"); val rooms = source("Rooms.kt")
+        val view = source("ui/RoomView.kt") + source("core/Room.kt") + source("ui/SemaApp.kt"); val rooms = source("Rooms.kt") + source("core/Self.kt")
         // What a `from` brings, and what our API names there.
         val brought = mapOf("news" to listOf("title", "description", "url", "source", "published_at", "published_at-day"))
         val from = proofs.flatMap { all(Room.rooms(it.third)!!.values.flatten()) }.filter { it.kind == "from" }.map { it.words[0] }.toSet()

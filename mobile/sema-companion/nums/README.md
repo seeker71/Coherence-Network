@@ -31,7 +31,7 @@ Text, order, colours, conditions and what a tap does are changed here, without a
 
 Tones for all: `body` `witness` `edge` `ink` `dim` `faint` `italic`, `brief` for three lines at most. A kind the app does not know is drawn as text.
 What can be done: `set` field value, `need` words (else the rest is left), `open` room, `close`, `ask`, `listen`, `quiet`, `record`, `stop-record`,
-`remember` text source, `invite` name consent, `introduce` member friend, `visit` address, `share` words, `again` list, `assign` domain id person, `release` domain person, `play` address.
+`compile` (asks the GPU again), `remember` text source, `invite` name consent, `introduce` member friend, `visit` address, `share` words, `again` list, `assign` domain id person, `release` domain person, `play` address.
 The texts and lists are in `Rooms.kt`, one name each.
 
 `readings` names the numbers a program can use, in the order they are given: whole numbers of four bytes, all ones where nothing is read.
@@ -52,6 +52,18 @@ one thing the newest, unless its time is over or it lies more than two minutes a
 
 `things.words` is the vocabulary of what the eyes recognize: each row is one thing, first the word every body of the mesh uses, then the
 other names it goes by in the recognizers of the phone and the Mac, small letters, blanks between words. A name that is in no row is left out.
+
+## Self
+
+`rooms/self.words` shows this body to itself: memory, storage, warmth, traffic, what is held here and since when, what was
+compiled here, how its programs did, the mesh, and how the app ended before. `core/Self.kt` reads it, only while someone looks.
+
+`gpu.words` calls the phone's own Vulkan from NUMS, with no code of ours in between. It writes a program for the GPU
+(SPIR-V, `b = a * b + b`), lets the phone's driver compile it, runs it on 1024 numbers and counts the right ones. It answers
+`(tuple "gpu" name vulkan window bytes written compiled ran right of)`, times in nanoseconds, or a fault that names the call that
+failed. The numbers in it are those of SPIR-V 1.3 and Vulkan 1.1: `entry` is one instruction and its words, `lay` puts
+(place, width, value) of a structure into memory. `build.sh` cannot ask it, since it has no such GPU: the phone does, once for
+each set of programs. What a GPU reaches at once (`window`) is a limit to keep: beyond it an Adreno 740 answers wrongly and says nothing.
 
 ## Journey
 
