@@ -97,7 +97,7 @@ def loudness():
 def far(address, port):
     try: said = json.loads(subprocess.run([sys.executable, os.path.join(HERE, "span.py"), address, str(port)], capture_output=True, text=True, timeout=25).stdout)
     except (subprocess.TimeoutExpired, ValueError): return None, "no answer"
-    return said.get("metres"), said.get("why", "")
+    return (None, said["why"]) if "why" in said else (said.get("metres"), "")
 
 def shown(facts, notes):
     names = {f[0]: f[2] for f in facts if f[1] == "name"}
