@@ -137,6 +137,12 @@ def room(organ, address, port, names):
     with open(path + ".html", "w") as out: out.write(page)
     return path + ".html"
 
+def newer_room(organ, address, port, said, names):
+    """Fetches the room a body speaks of, "SIZE · AT", unless it stands here already."""
+    try: stands = open(os.path.join(HERE, "room-" + re.sub(r"[^A-Za-z0-9-]", "_", organ)), "rb").readline().split(b"|")[2].decode()
+    except (OSError, IndexError): stands = ""
+    return None if said.rsplit(" ", 1)[-1] == stands else room(organ, address, port, names)
+
 def way(degrees): return ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][int((degrees % 360 + 22.5) // 45) % 8]
 
 def things(seen, words):
@@ -228,11 +234,9 @@ def stay():
                 name = next((f"name={f[2]}" for f in kept() if f[0] == ME and f[1] == "name"), "name=This Mac")
                 subprocess.run([sys.executable, os.path.abspath(__file__), name], capture_output=True, timeout=300)
             if now_.get("room") and now_["room"] != before.get("room"):
-                have = os.path.join(HERE, "room-" + re.sub(r"[^A-Za-z0-9-]", "_", organ))
-                stamp = now_["room"].rsplit(" ", 1)[-1]
                 try:
-                    if os.path.exists(have) and open(have, "rb").readline().split(b"|")[2].decode() == stamp: continue
-                    tell("the room", now_["room"], room(organ, address, port, {f[0]: f[2] for f in kept() if f[1] == "name"}))
+                    came = newer_room(organ, address, port, now_["room"], {f[0]: f[2] for f in kept() if f[1] == "name"})
+                    if came: tell("the room", now_["room"], came)
                 except (OSError, ValueError, IndexError) as e: tell("the room did not come:", e); met[organ].pop("room")
         time.sleep(4 if near else 10)
 
@@ -265,11 +269,14 @@ def main():
                 mine.append(fact(ME, f"apart {organ}", f"{metres:.2f} m"))
                 try: meet(address, port, mine, [])
                 except OSError: pass
-        else: notes.append("the phone's app is not open, so its ear is closed and the distance is not measured")
+        else: notes.append("the phone's " + ("ear rests, as it does while music plays" if any(f[0] == organ and f[1] == "motion" for f in facts) else "app is not open, so its ear is closed") + "; the distance is not measured")
         others += [f for f in facts if f[0] != ME]
         if any(f[0] == organ and f[1] == "eye" for f in facts):
             try: seen += [(path, f"the phone's {lens} eye", at, looks, where) for path, lens, at, looks, where in pictures(organ, address, port)]
             except (OSError, ValueError) as e: notes.append(f"the pictures of {organ} did not come: {e}")
+        for said in [f[2] for f in facts if f[0] == organ and f[1] == "room"]:
+            try: newer_room(organ, address, port, said, {f[0]: f[2] for f in facts + mine if f[1] == "name"})
+            except (OSError, ValueError, IndexError) as e: notes.append(f"the room of {organ} did not come: {e}")
     named, why = things(seen, words)
     if why: notes.append(f"nothing was named: {why}")
     mine += named
