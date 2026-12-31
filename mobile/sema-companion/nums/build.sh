@@ -23,9 +23,18 @@ done
 cp "$here/proofs" "$out/assets/nums/"
 cat "$seed/bootstrap/ck.c" "$here/phone.h" | openssl dgst -sha256 -r | cut -c1-16 > "$out/assets/nums/needs"
 echo "${POCKET_VERSION:-1}" > "$out/assets/nums/version"
+: > "$out/assets/nums/ck"   # an empty file by which the phone's ck knows its folder (phone.h)
+rm -f "$out/pocket.zip"; (cd "$out/assets/nums" && zip -qrX "$out/pocket.zip" .)
+# The proofs are asked of the bundle as the phone meets it: unpacked, and, where memory is as on Android, by
+# the same ck with phone.h, which finds nothing beside itself.
+rm -rf "$out/met"; mkdir "$out/met"; unzip -q "$out/pocket.zip" -d "$out/met"
+ask="$seed/ck"
+if [ "$(uname)" = Linux ]; then
+  mkdir -p "$out/alone"; ask="$out/alone/libck.so"
+  cc -std=c99 -O2 -w -pthread -include "$here/phone.h" "$seed/bootstrap/ck.c" -o "$ask" -ldl -lrt
+fi
 while read -r program given want; do
-  got="$(printf "$(printf '%s' "$given" | sed 's/../\\x&/g')" | CK_NO_BOOT=1 "$seed/ck" run "$out/assets/nums/$program")"
+  got="$(printf "$(printf '%s' "$given" | sed 's/../\\x&/g')" | CK_HOME="$out/met" CK_NO_BOOT=1 CK_MEMORY_BYTES=67108864 "$ask" run "$out/met/$program" 2>&1)" || true
   [[ "$got" == "$want"* ]] || { echo "$program asked $given said $got, not $want" >&2; exit 1; }
 done < "$here/proofs"
-rm -f "$out/pocket.zip"; (cd "$out/assets/nums" && zip -qrX "$out/pocket.zip" .)
 echo "NUMS for the phone: $(wc -l < "$here/proofs" | tr -d ' ') answers as expected"
