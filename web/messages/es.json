@@ -274,6 +274,8 @@
     "draftBy": "Borrador, traducido por {maker}.",
     "draftByMachine": "Borrador, traducido por una máquina.",
     "draftInvite": "¿Conoces una palabra mejor?",
+    "connectedHeading": "Frecuencias conectadas",
+    "connectedLede": "Las personas, los lugares, las obras y los conceptos que la red muestra conectados con este.",
     "voicesShareHeading": "Comparte tu voz",
     "voicesAuthorPlaceholder": "Tu nombre o comunidad (p. ej. Ana de Ubud)",
     "voicesBodyPlaceholder": "¿Cómo lo vives? ¿Qué has visto? Bastan dos frases.",

@@ -274,6 +274,8 @@
     "draftBy": "Draft, translated by {maker}.",
     "draftByMachine": "Draft, translated by a machine.",
     "draftInvite": "Do you know a better word?",
+    "connectedHeading": "Connected Frequencies",
+    "connectedLede": "The people, places, works, and concepts the graph shows connected to this one.",
     "voicesShareHeading": "Share your voice",
     "voicesAuthorPlaceholder": "Your name or community (e.g. Ana from Ubud)",
     "voicesBodyPlaceholder": "How do you live this? What have you seen? Two sentences is enough.",
