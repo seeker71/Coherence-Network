@@ -8,9 +8,12 @@ package com.coherence.sema.mesh
 // "space|give" asks for the model of the room: "space|bytes" and the model.
 // "tunes|list" asks which pieces of music a body knows: "tune|id|marks|named", and at last "tunes|end". "tune|give|id"
 // asks for one, which comes as its lines (sense/Tunes.kt); a body gives one to the other in the same lines.
+// "words|live" stays on the line: each sentence comes as a fact as soon as it is heard (sense/Talk.kt), and "words|here"
+// every two seconds without one, until the other leaves.
 
 import com.coherence.sema.sense.CameraEye
 import com.coherence.sema.sense.SpaceScan
+import com.coherence.sema.sense.Talk
 import com.coherence.sema.sense.Tunes
 import java.net.Socket
 
@@ -53,6 +56,16 @@ object Meeting {
                 line == "space|give" -> {
                     val space = SpaceScan.space.value?.bytes() ?: ByteArray(0)
                     say("space|${space.size}"); out.write(space); out.flush()
+                }
+                line == "words|live" -> {
+                    var n = Talk.last
+                    try {
+                        while (true) {
+                            val new = Talk.after(n, 2_000)
+                            if (new.isEmpty()) say("words|here")
+                            for (one in new) { say(Talk.fact(organ, one).line()); n = one.n }
+                        }
+                    } catch (e: java.io.IOException) { return }      // it has left
                 }
                 line == "tunes|list" -> { Tunes.known.value.forEach { say("tune|${it.id}|${it.marks.size}|${if (it.named) 1 else 0}") }; say("tunes|end") }
                 line.startsWith("tune|give|") -> Tunes.known.value.firstOrNull { it.id == line.substring(10) }?.lines()?.forEach(::say) ?: say("tune|end")

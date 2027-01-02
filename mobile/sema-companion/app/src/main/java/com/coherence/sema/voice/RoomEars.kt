@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import com.coherence.sema.core.Hearing
 
-class RoomEars(private val context: Context) {
+class RoomEars(private val context: Context, private val said: (String) -> Unit = {}) {
 
     data class Heard(
         val partial: String = "",              // the words forming right now
@@ -120,6 +120,7 @@ class RoomEars(private val context: Context) {
     private fun appendLine(text: String) {
         val t = text.trim()
         if (t.isBlank()) return
+        said(t)
         _heard.update { if (it.lines.lastOrNull() == t) it else it.copy(lines = (it.lines + t).takeLast(40), partial = "") }
     }
 }

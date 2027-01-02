@@ -1,0 +1,110 @@
+{
+  "date": "2027-01-02",
+  "thread_branch": "claude/words-on-the-map",
+  "commit_scope": "The shared world map tells what was just said, sentence by sentence as it is heard, and a body near by can follow live.",
+  "files_owned": [
+    "docs/system_audit/commit_evidence_2027-01-02_words_on_the_map.json",
+    "mobile/sema-companion/README.md",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Rooms.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/Meeting.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/World.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/Talk.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/voice/RoomEars.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/TalkTest.kt",
+    "mobile/sema-companion/mac/ear.plist",
+    "mobile/sema-companion/mac/install.sh",
+    "mobile/sema-companion/mac/words.py",
+    "mobile/sema-companion/mac/world.py",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/draws",
+    "mobile/sema-companion/nums/readings",
+    "mobile/sema-companion/nums/rooms/world.words"
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2027-01-02_words_on_the_map.json",
+    "mobile/sema-companion/README.md",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Rooms.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/Meeting.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/World.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/Talk.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/voice/RoomEars.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/TalkTest.kt",
+    "mobile/sema-companion/mac/ear.plist",
+    "mobile/sema-companion/mac/install.sh",
+    "mobile/sema-companion/mac/words.py",
+    "mobile/sema-companion/mac/world.py",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/draws",
+    "mobile/sema-companion/nums/readings",
+    "mobile/sema-companion/nums/rooms/world.words"
+  ],
+  "change_intent": "runtime_feature",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "words-on-the-map-20270102"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "82 unit tests, 0 failed; the bundle gave its 85 expected answers; the APK assembles. On the Mac with a stand-in phone: its sentences came live, and speech played through the air under music was made into words, put on the map, written to dialog-log.md and told to the phone. 31 recordings without speech gave no word.",
+    "commands": [
+      "./gradlew :app:testDebugUnitTest :app:assembleDebug",
+      "mobile/sema-companion/mac/install.sh"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "The phone takes the new APK with its next beat."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/Talk.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/Meeting.kt",
+    "mobile/sema-companion/mac/words.py",
+    "mobile/sema-companion/nums/rooms/world.words"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "The map has a section for what was just said. Each sentence stands for ten minutes. No sound is sent, and the server is told no words.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "With Sema open and no music on the phone, say a sentence: it stands on the map",
+      "python3 ~/.coherence-presence/words.py prints what the phone hears as it is said"
+    ]
+  }
+}

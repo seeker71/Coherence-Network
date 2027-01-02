@@ -32,7 +32,8 @@ mesh/    LanMdnsTransport (a line to every body on the same network), Meeting (w
          World (the map all bodies share: what is sensed, where, when, by whom), SoundSpan (how far two
          bodies are apart, by two high tones). Things a camera recognizes stand on the map too
          (sense/Things, nums/things.words), and so does the music in the room: named by a player that says
-         what it plays, or known again by its sound (sense/Music, sense/Tunes, nums/music.words, mac/music.py). A walk through a room with the back lens
+         what it plays, or known again by its sound (sense/Music, sense/Tunes, nums/music.words, mac/music.py). What is
+         said stands there for ten minutes, sentence by sentence as it is heard (sense/Talk, mac/words.py). A walk through a room with the back lens
          open makes a 3D model of it (sense/SpaceScan, sense/Space, mac/space.py). The Mac's half is in mac/; mac/install.sh puts it in place.
 service/ PresenceService (quiet foreground heartbeat while backgrounded),
          DoorWatch (looks at the public doors of config/doors.json at most every ten minutes, says

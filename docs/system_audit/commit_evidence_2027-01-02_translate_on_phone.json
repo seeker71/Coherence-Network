@@ -1,0 +1,141 @@
+{
+  "date": "2027-01-02",
+  "thread_branch": "claude/translate-on-phone",
+  "commit_scope": "Translate what the phone hears on its own GPU with the open model Hy-MT3-1.8B, run by NUMS.",
+  "files_owned": [
+    "docs/system_audit/commit_evidence_2027-01-02_translate_on_phone.json",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Rooms.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Interpreting.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Nums.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Self.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/voice/LiveTranslator.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/InterpretingTest.kt",
+    "mobile/sema-companion/nums/COMMIT",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/build.sh",
+    "mobile/sema-companion/nums/interpret.words",
+    "mobile/sema-companion/nums/interpret/attend.spv",
+    "mobile/sema-companion/nums/interpret/best.spv",
+    "mobile/sema-companion/nums/interpret/embed.spv",
+    "mobile/sema-companion/nums/interpret/head.spv",
+    "mobile/sema-companion/nums/interpret/interpret.comp",
+    "mobile/sema-companion/nums/interpret/kernels.sh",
+    "mobile/sema-companion/nums/interpret/made-of",
+    "mobile/sema-companion/nums/interpret/mv4.spv",
+    "mobile/sema-companion/nums/interpret/mv4w.spv",
+    "mobile/sema-companion/nums/interpret/mv6.spv",
+    "mobile/sema-companion/nums/interpret/mv6w.spv",
+    "mobile/sema-companion/nums/interpret/mv8.spv",
+    "mobile/sema-companion/nums/interpret/mv8w.spv",
+    "mobile/sema-companion/nums/interpret/norm.spv",
+    "mobile/sema-companion/nums/interpret/pack6.spv",
+    "mobile/sema-companion/nums/interpret/pack8.spv",
+    "mobile/sema-companion/nums/interpret/residual.spv",
+    "mobile/sema-companion/nums/interpret/stages.words",
+    "mobile/sema-companion/nums/interpret/swiglu.spv",
+    "mobile/sema-companion/nums/interpret/turn.spv",
+    "mobile/sema-companion/nums/readings",
+    "mobile/sema-companion/nums/rooms/self.words"
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2027-01-02_translate_on_phone.json",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Rooms.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Interpreting.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Nums.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Self.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/voice/LiveTranslator.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/InterpretingTest.kt",
+    "mobile/sema-companion/nums/COMMIT",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/build.sh",
+    "mobile/sema-companion/nums/interpret.words",
+    "mobile/sema-companion/nums/interpret/attend.spv",
+    "mobile/sema-companion/nums/interpret/best.spv",
+    "mobile/sema-companion/nums/interpret/embed.spv",
+    "mobile/sema-companion/nums/interpret/head.spv",
+    "mobile/sema-companion/nums/interpret/interpret.comp",
+    "mobile/sema-companion/nums/interpret/kernels.sh",
+    "mobile/sema-companion/nums/interpret/made-of",
+    "mobile/sema-companion/nums/interpret/mv4.spv",
+    "mobile/sema-companion/nums/interpret/mv4w.spv",
+    "mobile/sema-companion/nums/interpret/mv6.spv",
+    "mobile/sema-companion/nums/interpret/mv6w.spv",
+    "mobile/sema-companion/nums/interpret/mv8.spv",
+    "mobile/sema-companion/nums/interpret/mv8w.spv",
+    "mobile/sema-companion/nums/interpret/norm.spv",
+    "mobile/sema-companion/nums/interpret/pack6.spv",
+    "mobile/sema-companion/nums/interpret/pack8.spv",
+    "mobile/sema-companion/nums/interpret/residual.spv",
+    "mobile/sema-companion/nums/interpret/stages.words",
+    "mobile/sema-companion/nums/interpret/swiglu.spv",
+    "mobile/sema-companion/nums/interpret/turn.spv",
+    "mobile/sema-companion/nums/readings",
+    "mobile/sema-companion/nums/rooms/self.words"
+  ],
+  "change_intent": "runtime_feature",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "translate-on-phone-20270102"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "91 unit tests, 0 failed; the bundle gave its 85 expected answers; the APK assembles. On an SM-S918U1 the programs of the finished APK gave the Mac's tokens for nine texts, and made-up speech was heard and translated, both programs at once. On a simulated phone the program stays for the next text, begins again after it died and is left alone after three misses.",
+    "commands": [
+      "./gradlew :app:testDebugUnitTest :app:assembleDebug",
+      "nums/interpret/kernels.sh"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "The phone takes the new APK with its next beat."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Interpreting.kt",
+    "mobile/sema-companion/nums/interpret.words",
+    "mobile/sema-companion/nums/interpret/interpret.comp"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "With the weights fetched in the room self, the transcript is translated by a model of the phone's own; without them as before.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Self, What it translates with, Fetch it: the weights arrive and are kept with the digest the seed names",
+      "Transcript, translate: a heard sentence stands in the chosen language, and Self counts it"
+    ]
+  }
+}

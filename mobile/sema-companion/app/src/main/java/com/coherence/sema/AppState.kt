@@ -45,7 +45,11 @@ class AppState(app: Application) : AndroidViewModel(app) {
     val memory = MemoryStore(app)
     private val engine = AnswerEngine(memory)
     val voice = VoiceIO(app)
-    val roomEars = com.coherence.sema.voice.RoomEars(app)
+    val roomEars = com.coherence.sema.voice.RoomEars(app) { text ->
+        // What this phone says itself is heard too, and made into words a little after: that is nobody talking.
+        if (!_speaking.value && World.seconds() - spoke > 4) com.coherence.sema.sense.Talk.hear(text, senseField.reading.value.placeName.orEmpty(), World.seconds())
+    }
+    @Volatile private var spoke = 0L           // when it last said something
 
     val organId: String = DeviceIdentity.organId(app)
     val displayName: String = DeviceIdentity.displayName(app)
@@ -101,7 +105,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
         voice.onHeard = { heard -> ask(heard) }
         // the room ear yields the mic while the chat mic listens, takes it back after
         voice.onListeningChanged = { _listening.value = it; if (it) roomEars.pause() else earBack() }
-        voice.onSpeakingChanged = { _speaking.value = it }
+        voice.onSpeakingChanged = { _speaking.value = it; spoke = World.seconds() }
         // Presence needs no ceremony — the body is simply here. Arrive on the mesh automatically
         // (the foreground service also keeps it present in the background); no button to press.
         arriveOnMesh()
@@ -127,7 +131,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
             com.coherence.sema.sense.SpaceScan.space.value?.takeIf { !com.coherence.sema.sense.SpaceScan.going.value.on }
                 ?.let { Fact(organId, "room", "${it.said()} · ${it.at}", it.place, it.at, 30 * 86_400) },
             com.coherence.sema.sense.Music.fact(organId, now),
-        ) + com.coherence.sema.sense.Things.facts(organId)
+        ) + com.coherence.sema.sense.Things.facts(organId) + com.coherence.sema.sense.Talk.facts(organId, now)
     }
 
     // The microphone has one user at a time: the room's ear steps aside and takes it back.

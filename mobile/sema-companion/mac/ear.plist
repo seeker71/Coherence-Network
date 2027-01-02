@@ -6,5 +6,5 @@
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSUIElement</key><true/>
 <key>CFBundleName</key><string>Sema's ear</string>
-<key>NSMicrophoneUsageDescription</key><string>Sema listens for a few seconds every quarter of an hour and puts how loud it is and what music plays on the shared map. The sound is not kept.</string>
+<key>NSMicrophoneUsageDescription</key><string>Sema listens for a few seconds every quarter of an hour, or all the time when you start it that way. It puts how loud it is, what music plays and the words it hears on the map your devices share. The sound is not kept; the words stay in a file on this Mac.</string>
 </dict></plist>
