@@ -52,22 +52,26 @@ object Nums {
     fun counted(before: Tally?, program: String, millis: Long, why: String?): Tally =
         Tally(program, (before?.asked ?: 0) + 1, (before?.answered ?: 0) + if (why == null) 1 else 0, millis, why ?: before?.why.orEmpty())
 
-    // Runs one program of a tree: what it said, or why nothing came.
+    // Runs one program of a tree: what it said, or why nothing came. One at a time; what takes seconds, as hearing
+    // does, runs `beside` the others, so that no screen waits for it.
     // Proofs asked of programs that are not here yet do not count.
-    @Synchronized
-    fun run(context: Context, tree: File, program: String, given: ByteArray, count: Boolean = true): Pair<String?, String> {
-        val from = System.nanoTime(); val said = start(context, tree, program, given)
-        if (!count) return said
-        val name = program.removePrefix("rooms/").removeSuffix(".ck")
-        tallied[name] = counted(tallied[name], name, (System.nanoTime() - from) / 1_000_000, if (said.first == null) said.second else null)
-        return said
-    }
+    fun run(context: Context, tree: File, program: String, given: ByteArray, count: Boolean = true, beside: Boolean = false): Pair<String?, String> =
+        synchronized(if (beside) besides else this) {
+            val from = System.nanoTime(); val said = start(context, tree, program, given, beside)
+            if (!count) return said
+            val name = program.removePrefix("rooms/").removeSuffix(".ck")
+            tallied.compute(name) { _, before -> counted(before, name, (System.nanoTime() - from) / 1_000_000, if (said.first == null) said.second else null) }
+            return said
+        }
+
+    private val besides = Any()
 
     private val clocks = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { Thread(it, "nums-clock").apply { isDaemon = true } }
 
-    private fun start(context: Context, tree: File, program: String, given: ByteArray): Pair<String?, String> = try {
-        val asked = File(context.cacheDir, "nums-asked").apply { writeBytes(given) }
-        val answer = File(context.cacheDir, "nums-said")
+    private fun start(context: Context, tree: File, program: String, given: ByteArray, beside: Boolean): Pair<String?, String> = try {
+        val mark = if (beside) "-beside" else ""; val seconds = if (beside) 15L else 5L
+        val asked = File(context.cacheDir, "nums-asked$mark").apply { writeBytes(given) }
+        val answer = File(context.cacheDir, "nums-said$mark")
         val process = ProcessBuilder(File(context.applicationInfo.nativeLibraryDir, "libck.so").path, "run", "$tree/$program")
             .directory(tree).redirectErrorStream(true).redirectInput(asked).redirectOutput(answer)
             .apply { environment().putAll(mapOf("CK_HOME" to tree.path, "CK_NO_BOOT" to "1", "CK_MEMORY_BYTES" to "67108864")) }
@@ -75,14 +79,17 @@ object Nums {
         // Waiting with a limit looks only every 100 ms on Android, three times what most programs take: so wait
         // for the end itself, and let a clock beside it end what takes too long.
         val late = java.util.concurrent.atomic.AtomicBoolean()
-        val clock = clocks.schedule({ late.set(true); process.destroyForcibly() }, 5, TimeUnit.SECONDS)
+        val clock = clocks.schedule({ late.set(true); process.destroyForcibly() }, seconds, TimeUnit.SECONDS)
         process.waitFor(); clock.cancel(false)
-        if (late.get()) null to "no answer in 5 seconds"
+        if (late.get()) null to "no answer in $seconds seconds"
         else {
             val said = answer.readText().trim()
             if (process.exitValue() == 0) said to "" else null to "ended with ${process.exitValue()}: ${said.takeLast(90)}"
         }
-    } catch (e: Exception) { null to "${e.javaClass.simpleName}: ${e.message}".take(120) }
+    } catch (e: Exception) { null to "${e.javaClass.simpleName}: ${e.message}".take(120) } finally {
+        // What is asked beside is a sound, and the answer its words: neither is kept.
+        if (beside) for (name in listOf("nums-asked-beside", "nums-said-beside")) File(context.cacheDir, name).delete()
+    }
 
     // The newest programs that are whole and made for this app: arrived ones, else those it brought.
     fun tree(context: Context): File {

@@ -1,0 +1,146 @@
+{
+  "date": "2026-12-31",
+  "thread_branch": "claude/hear-on-phone",
+  "commit_scope": "Let the phone make speech into words on its own GPU with a small open model, run by NUMS, without a tone and without a network.",
+  "files_owned": [
+    "docs/system_audit/commit_evidence_2026-12-31_hear_on_phone.json",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Rooms.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Hearing.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Nums.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Self.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/SelfUpdate.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/voice/OwnEar.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/voice/RoomEars.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/HearingTest.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/voice/CutsTest.kt",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/build.sh",
+    "mobile/sema-companion/nums/draws",
+    "mobile/sema-companion/nums/hear-pack.words",
+    "mobile/sema-companion/nums/hear.words",
+    "mobile/sema-companion/nums/hear/attend.spv",
+    "mobile/sema-companion/nums/hear/bypass.spv",
+    "mobile/sema-companion/nums/hear/columns.spv",
+    "mobile/sema-companion/nums/hear/conv.spv",
+    "mobile/sema-companion/nums/hear/depth.spv",
+    "mobile/sema-companion/nums/hear/down.spv",
+    "mobile/sema-companion/nums/hear/gate.spv",
+    "mobile/sema-companion/nums/hear/hear.comp",
+    "mobile/sema-companion/nums/hear/kernels.sh",
+    "mobile/sema-companion/nums/hear/language.spv",
+    "mobile/sema-companion/nums/hear/linear.spv",
+    "mobile/sema-companion/nums/hear/made-of",
+    "mobile/sema-companion/nums/hear/mel.spv",
+    "mobile/sema-companion/nums/hear/norm.spv",
+    "mobile/sema-companion/nums/hear/patch.spv",
+    "mobile/sema-companion/nums/hear/places.spv",
+    "mobile/sema-companion/nums/hear/search.spv",
+    "mobile/sema-companion/nums/hear/turn.spv",
+    "mobile/sema-companion/nums/hear/weigh.spv",
+    "mobile/sema-companion/nums/readings",
+    "mobile/sema-companion/nums/rooms/self.words"
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2026-12-31_hear_on_phone.json",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Rooms.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Hearing.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Nums.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Self.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/SelfUpdate.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/voice/OwnEar.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/voice/RoomEars.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/HearingTest.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/voice/CutsTest.kt",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/build.sh",
+    "mobile/sema-companion/nums/draws",
+    "mobile/sema-companion/nums/hear-pack.words",
+    "mobile/sema-companion/nums/hear.words",
+    "mobile/sema-companion/nums/hear/attend.spv",
+    "mobile/sema-companion/nums/hear/bypass.spv",
+    "mobile/sema-companion/nums/hear/columns.spv",
+    "mobile/sema-companion/nums/hear/conv.spv",
+    "mobile/sema-companion/nums/hear/depth.spv",
+    "mobile/sema-companion/nums/hear/down.spv",
+    "mobile/sema-companion/nums/hear/gate.spv",
+    "mobile/sema-companion/nums/hear/hear.comp",
+    "mobile/sema-companion/nums/hear/kernels.sh",
+    "mobile/sema-companion/nums/hear/language.spv",
+    "mobile/sema-companion/nums/hear/linear.spv",
+    "mobile/sema-companion/nums/hear/made-of",
+    "mobile/sema-companion/nums/hear/mel.spv",
+    "mobile/sema-companion/nums/hear/norm.spv",
+    "mobile/sema-companion/nums/hear/patch.spv",
+    "mobile/sema-companion/nums/hear/places.spv",
+    "mobile/sema-companion/nums/hear/search.spv",
+    "mobile/sema-companion/nums/hear/turn.spv",
+    "mobile/sema-companion/nums/hear/weigh.spv",
+    "mobile/sema-companion/nums/readings",
+    "mobile/sema-companion/nums/rooms/self.words"
+  ],
+  "change_intent": "runtime_feature",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "hear-on-phone-20261231"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "70 unit tests, 0 failed; the bundle gave its 75 expected answers; the APK assembles. On an Adreno 740 the bundle's own hear.ck and hear-pack.ck, run over adb with synthesised speech, gave the sentence. The kernels agreed with the Mac on 56 of 56 pieces within 7e-5 before the last change to the driver, which left the kernels alone. Not tried: the microphone path in the installed app, and battery use.",
+    "commands": [
+      "./gradlew :app:testDebugUnitTest :app:assembleDebug"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "The phone takes the new APK with its next beat."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/nums/hear.words",
+    "mobile/sema-companion/nums/hear/hear.comp",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Hearing.kt"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "With a language pack fetched by a tap, the phone hears by itself: no tone, nothing muted, no network. Without one, or where the GPU does not answer, Android's recogniser hears as before.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Open Self, read the section what it hears with, tap Fetch it",
+      "Say a sentence: it stands in the transcript, and Self shows how long it took"
+    ]
+  }
+}

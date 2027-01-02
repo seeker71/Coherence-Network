@@ -1,9 +1,8 @@
 package com.coherence.sema.voice
 
-// RoomEars — the phone's continuous ear. On-device speech recognition (offline, private —
-// the audio never leaves the phone), restarted across the silences so it listens without
-// end. One mic serves both: the level (onRmsChanged) and the WORDS (partial + final). This
-// is the transcription landing on the phone, now — not "level only", the words themselves.
+// RoomEars — the phone's continuous ear, on the phone alone: no sound leaves it. One mic serves both, the
+// level and the words. With a language pack here it hears by itself (OwnEar.kt): no tone, nothing silenced.
+// Without one it asks Android's recogniser, restarted across the silences so that it listens without end.
 //
 // SpeechRecognizer is an utterance engine; continuous listening is restart-on-end. It must be
 // driven from the main thread, so every call hops through the main Handler.
@@ -20,6 +19,8 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import com.coherence.sema.core.Hearing
 import java.util.Locale
 
 class RoomEars(private val context: Context) {
@@ -81,22 +82,28 @@ class RoomEars(private val context: Context) {
         }
     }
 
+    private val own = OwnEar(context,
+        // From decibels below the loudest there is to the scale of the recogniser, -2 to 10.
+        level = { db, talking -> if (running && !paused) _heard.update { it.copy(live = true, available = true, note = "", rmsDb = ((db + 55f) / 45f * 12f - 2f).coerceIn(-2f, 10f), partial = if (talking) "…" else "") } },
+        words = ::appendLine)
+    private val looks = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "own-ear-ready").apply { isDaemon = true } }
+
     fun musicPlays(): Boolean = audio?.isMusicActive == true
 
     fun start() {
         running = true
-        main.post { ensure(); listen() }
+        main.post { listen() }
     }
 
     fun stop() {
         running = false
-        main.post { main.removeCallbacks(again); destroy(); _heard.value = _heard.value.copy(live = false, partial = "", note = "") }
+        main.post { main.removeCallbacks(again); own.stop(); destroy(); _heard.update { it.copy(live = false, partial = "", note = "") } }
     }
 
     // Yield the mic to the chat recognizer / satsang recorder, then take it back.
     fun pause() {
         paused = true
-        main.post { try { sr?.cancel() } catch (_: Exception) {} ; _heard.value = _heard.value.copy(live = false) }
+        main.post { own.stop(); try { sr?.cancel() } catch (_: Exception) {} ; _heard.update { it.copy(live = false, partial = "") } }
     }
 
     fun resume() {
@@ -133,14 +140,30 @@ class RoomEars(private val context: Context) {
         putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
     }
 
+    // Whether a pack is here is looked up beside the main thread: it reads files.
     private fun listen() {
         if (!running || paused) return
-        ensure()
-        val r = sr ?: return
         if (musicPlays()) {
-            _heard.value = _heard.value.copy(live = false, partial = "", note = "resting while music plays")
+            own.stop()
+            _heard.update { it.copy(live = false, partial = "", note = "resting while music plays") }
             return restartSoon(REST_MS)
         }
+        if (own.open && Hearing.works) return restartSoon(REST_MS)   // it listens on; look again whether music has begun
+        own.stop()
+        looks.execute { val ready = try { Hearing.ready(context) } catch (e: Exception) { false }; main.post { if (ready) byItself() else byAndroid() } }
+    }
+
+    private fun byItself() {
+        if (!running || paused || musicPlays()) return listen()
+        destroy()
+        own.start()?.let { why -> _heard.update { it.copy(live = false, partial = "", note = why) } }
+        restartSoon(REST_MS)
+    }
+
+    private fun byAndroid() {
+        if (!running || paused || musicPlays()) return listen()
+        ensure()
+        val r = sr ?: return
         silenceStartTone()
         try { r.startListening(intent()) } catch (e: Exception) { restartSoon(600) }
     }
@@ -156,9 +179,7 @@ class RoomEars(private val context: Context) {
     private fun appendLine(text: String) {
         val t = text.trim()
         if (t.isBlank()) return
-        val cur = _heard.value.lines
-        if (cur.lastOrNull() == t) return
-        _heard.value = _heard.value.copy(lines = (cur + t).takeLast(40), partial = "")
+        _heard.update { if (it.lines.lastOrNull() == t) it else it.copy(lines = (it.lines + t).takeLast(40), partial = "") }
     }
 
     private val listener = object : RecognitionListener {
