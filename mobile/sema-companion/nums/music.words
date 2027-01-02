@@ -1,0 +1,25 @@
+(call
+  {given |
+    (let
+      read-at {k |
+        ((((byte given (k * 4)) * 256 + (byte given (k * 4 + 1))) * 256 + (byte given (k * 4 + 2))) * 256
+          + (byte given (k * 4 + 3)))}
+      weight (tuple 1278 1484 0 482 143 179 150 380)
+      sum {k so-far | (if (k = 8) so-far (call (self) (k + 1) (so-far + (call read-at k) * (child weight k list))))}
+      holds (call read-at 0)
+      beat (call read-at 1)
+      beats (call read-at 2)
+      one-pitch (call read-at 8)
+      named-music (call read-at 9)
+      in-step (call read-at 10)
+      next-best (call read-at 11)
+      known (if (in-step < 16) 0 (in-step < (next-best * 2)) 0 1)
+      music
+        (if (known = 1) 1
+          (holds = 0) 0
+          (one-pitch > 899) 0
+          (named-music < 1001) (if (named-music < 400) 0 1)
+          (if ((call sum 0 0) > 1946133) 1 0))
+      folded (if (beats < 750) (beats * 2) (beats > 1499) (beats / 2) beats)
+      (tuple music (if (music = 0) 0 (beat < 250) 0 ((folded + 5) / 10)) known))}
+  (file "/dev/stdin"))

@@ -32,8 +32,11 @@ import com.coherence.sema.data.TrainingBoard
 import com.coherence.sema.data.Verdict
 import com.coherence.sema.data.Voice
 import com.coherence.sema.mesh.World
+import com.coherence.sema.sense.Music
+import com.coherence.sema.sense.Players
 import com.coherence.sema.sense.RoomLight
 import com.coherence.sema.sense.SpaceScan
+import com.coherence.sema.sense.Tunes
 import com.coherence.sema.voice.LiveTranslator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
@@ -81,7 +84,7 @@ class Rooms(private val app: Application, private val state: AppState) {
     private val translator = lazy { LiveTranslator() }
 
     val seen: StateFlow<Seen> = merge(
-        state.mesh, state.messages, state.invitation, held, board, gathered, unreached, World.heard, com.coherence.sema.sense.Things.seen, SpaceScan.going, SpaceScan.space, Self.seen, snapshotFlow { translations.toMap() },
+        state.mesh, state.messages, state.invitation, held, board, gathered, unreached, World.heard, com.coherence.sema.sense.Things.seen, Music.now, Tunes.known, SpaceScan.going, SpaceScan.space, Self.seen, snapshotFlow { translations.toMap() },
         // Loudness and heading move many times a second and stand in no text.
         state.roomEars.heard.map { it.copy(rmsDb = 0f) }.distinctUntilChanged(),
         state.senseField.reading.map { Triple(it.placeName, it.latitude, it.longitude) }.distinctUntilChanged(),
@@ -123,11 +126,14 @@ class Rooms(private val app: Application, private val state: AppState) {
                     "seen" to it.lastSeenAt.take(19).replace('T', ' ')) },
                 "bodies" to world.groupBy { it.by }.map { (by, facts) -> mapOf("name" to called(by), "here" to yes(by == state.organId),
                     "where" to facts.maxByOrNull { it.at }!!.let { f -> facts.firstOrNull { it.where.isNotBlank() && it.at == f.at }?.where.orEmpty() },
-                    "senses" to facts.filter { it.what != "name" && it.what != "room" && !it.what.startsWith("apart ") && !it.what.startsWith("line ") && !it.what.startsWith("thing ") }.joinToString(" · ") { "${it.what} ${it.value}" },
+                    "senses" to facts.filter { it.what != "name" && it.what != "room" && it.what != "music" && !it.what.startsWith("apart ") && !it.what.startsWith("line ") && !it.what.startsWith("thing ") }.joinToString(" · ") { "${it.what} ${it.value}" },
                     "at" to clock.format(Date(facts.maxOf { it.at } * 1000))) },
                 "things" to world.filter { it.what.startsWith("thing ") }.groupBy { it.what }.values.sortedByDescending { of -> of.maxOf { it.at } }.map { of ->
                     mapOf("name" to of[0].what.removePrefix("thing "), "said" to of.joinToString(" · ") { "${called(it.by)}: ${it.value}" },
                         "at" to clock.format(Date(of.maxOf { it.at } * 1000))) },
+                "music" to world.filter { it.what == "music" }.sortedByDescending { it.at }.map { f ->
+                    mapOf("name" to f.value.substringBefore(" · "), "said" to listOf(called(f.by), f.value.substringAfter(" · ", "")).filter { it.isNotBlank() }.joinToString(" · "),
+                        "at" to clock.format(Date(f.at * 1000)), "tune" to if (f.by == state.organId) Music.now.value?.unnamed.orEmpty() else "") },
                 "standing" to SpaceScan.space.value?.let { room -> room.stands.map { mapOf("name" to if (it.kind == "body") called(it.name) else it.name, "body" to yes(it.kind == "body"),
                     "high" to "%.1f m up".format(maxOf(0f, it.at.y - room.floor)), "sure" to if (it.kind == "body") "to about %.0f cm".format(it.sure * 100) else "%.0f%%".format(it.sure * 100)) } }.orEmpty(),
                 "apart" to world.filter { it.what.startsWith("apart ") }.mapNotNull { f ->
@@ -160,6 +166,7 @@ class Rooms(private val app: Application, private val state: AppState) {
             "moving" to yes(sensed.moving), "heading" to sensed.headingDeg?.toInt(), "millis" to millis,
             "app-version" to BuildConfig.VERSION_CODE, "pocket-version" to Nums.version(Nums.tree(app)),
             "announced" to yes(state.mesh.value.announced), "speaking" to yes(state.speaking.value), "listening" to yes(state.listening.value),
+            "players" to yes(Players.allowed(app)), "tunes" to Tunes.known.value.size, "tunes-named" to Tunes.known.value.count { it.named },
             "walking" to yes(SpaceScan.going.value.on), "cubes" to (SpaceScan.space.value?.cells ?: 0), "spans" to SpaceScan.going.value.heard,
             "recording" to yes(state.recording.value), "inviting" to yes(state.inviting.value),
             "honest" to yes(CircleAgreements.honest(circle)), "alive" to yes(CircleAgreements.alive(circle)),
@@ -279,6 +286,8 @@ class Rooms(private val app: Application, private val state: AppState) {
             "ask" -> state.ask(word(1), speakAnswer = false)
             "listen" -> state.voice.listenOnce()
             "quiet" -> state.voice.quiet()
+            "players" -> send(Players.ask())
+            "name-tune" -> if (word(2).isNotEmpty()) state.viewModelScope.launch(Dispatchers.IO) { Music.named(word(1), word(2)) }
             "walk" -> SpaceScan.start(app)
             "stop-walk" -> SpaceScan.stop()
             "record" -> state.startRecording()

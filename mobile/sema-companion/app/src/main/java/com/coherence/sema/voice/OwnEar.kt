@@ -2,7 +2,7 @@ package com.coherence.sema.voice
 
 // The phone's own ear: the microphone as it is, cut where someone pauses, and each piece made into words by the
 // phone's GPU (core/Hearing.kt). It plays no tone, silences nothing and asks for no audio focus, so whatever plays
-// goes on. Nothing of the sound is kept.
+// goes on. The last seconds are held for who listens for music (sense/Music.kt); nothing of the sound is kept.
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -61,10 +61,20 @@ class Cuts(private val most: Int = 150) {
 }
 
 class OwnEar(private val context: Context, private val level: (Float, Boolean) -> Unit, private val words: (String) -> Unit) {
-    private class Run { @Volatile var on = true }
-    private var run: Run? = null
+    private class Run { @Volatile var on = true; val last = ArrayDeque<ShortArray>() }
+    @Volatile private var run: Run? = null
+    private companion object { const val HELD = 120 }   // twelve seconds
 
     val open: Boolean get() = run?.on == true
+
+    // The last seconds as they came, or null while the ear has not been open that long.
+    fun last(seconds: Int): ShortArray? {
+        val now = run?.takeIf { it.on } ?: return null
+        val blocks = synchronized(now.last) { if (now.last.size < seconds * 10) return null else now.last.takeLast(seconds * 10) }
+        val all = ShortArray(blocks.sumOf { it.size }); var at = 0
+        for (one in blocks) { one.copyInto(all, at); at += one.size }
+        return all
+    }
 
     // Opens the microphone, or says why it does not. Without words it only says how loud it is.
     @SuppressLint("MissingPermission")   // without the permission the recorder is not initialized, and that is said
@@ -101,6 +111,7 @@ class OwnEar(private val context: Context, private val level: (Float, Boolean) -
                 val some = ShortArray(block); val n = recorder.read(some, 0, block)
                 if (n <= 0) break
                 val one = if (n == block) some else some.copyOf(n)
+                synchronized(now.last) { now.last.addLast(one); if (now.last.size > HELD) now.last.removeFirst() }
                 val whole = cuts.add(one)
                 synchronized(this) { if (now.on) level(Cuts.level(one), cuts.speaking) }   // after stop() nothing more is said
                 if (whole != null) while (!said.offer(whole)) said.poll()

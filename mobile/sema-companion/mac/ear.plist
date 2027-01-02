@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>com.coherence.sema.ear</string>
+<key>CFBundleExecutable</key><string>ear</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>LSUIElement</key><true/>
+<key>CFBundleName</key><string>Sema's ear</string>
+<key>NSMicrophoneUsageDescription</key><string>Sema listens for a few seconds every quarter of an hour and puts how loud it is and what music plays on the shared map. The sound is not kept.</string>
+</dict></plist>

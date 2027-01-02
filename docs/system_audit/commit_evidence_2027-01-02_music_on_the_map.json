@@ -1,0 +1,131 @@
+{
+  "date": "2027-01-02",
+  "thread_branch": "claude/music-on-the-map",
+  "commit_scope": "The shared world map tells what music is in the room: named by a player that says what it plays, or known again by its sound.",
+  "files_owned": [
+    "docs/system_audit/commit_evidence_2027-01-02_music_on_the_map.json",
+    "mobile/sema-companion/README.md",
+    "mobile/sema-companion/app/src/main/AndroidManifest.xml",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Rooms.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/Meeting.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/World.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/Music.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/Players.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/Tune.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/Tunes.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/voice/OwnEar.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/voice/RoomEars.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/MusicTest.kt",
+    "mobile/sema-companion/mac/ear.plist",
+    "mobile/sema-companion/mac/ear.swift",
+    "mobile/sema-companion/mac/install.sh",
+    "mobile/sema-companion/mac/music.py",
+    "mobile/sema-companion/mac/tune.swift",
+    "mobile/sema-companion/mac/world.py",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/draws",
+    "mobile/sema-companion/nums/music.words",
+    "mobile/sema-companion/nums/proofs",
+    "mobile/sema-companion/nums/readings",
+    "mobile/sema-companion/nums/rooms/world.words",
+    "mobile/sema-companion/nums/tune-proof"
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2027-01-02_music_on_the_map.json",
+    "mobile/sema-companion/README.md",
+    "mobile/sema-companion/app/src/main/AndroidManifest.xml",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Rooms.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/Meeting.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/World.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/Music.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/Players.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/Tune.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/Tunes.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/voice/OwnEar.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/voice/RoomEars.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/MusicTest.kt",
+    "mobile/sema-companion/mac/ear.plist",
+    "mobile/sema-companion/mac/ear.swift",
+    "mobile/sema-companion/mac/install.sh",
+    "mobile/sema-companion/mac/music.py",
+    "mobile/sema-companion/mac/tune.swift",
+    "mobile/sema-companion/mac/world.py",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/draws",
+    "mobile/sema-companion/nums/music.words",
+    "mobile/sema-companion/nums/proofs",
+    "mobile/sema-companion/nums/readings",
+    "mobile/sema-companion/nums/rooms/world.words",
+    "mobile/sema-companion/nums/tune-proof"
+  ],
+  "change_intent": "runtime_feature",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "music-on-the-map-20270102"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "78 unit tests, 0 failed; the bundle gave its 85 expected answers; the APK assembles. 322 pieces, 242 learned: 186 of 200 damaged takes of twelve seconds known again, no wrong name, none of 152 others taken for a known one. Two pieces played softly through the air were known by the Mac; the phone took a piece over the mesh line and listened, and did not know soft music from across the room.",
+    "commands": [
+      "./gradlew :app:testDebugUnitTest :app:assembleDebug",
+      "mobile/sema-companion/mac/install.sh"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "The phone takes the new APK with its next beat."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/nums/music.words",
+    "mobile/sema-companion/nums/tune-proof",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/Music.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/Tunes.kt",
+    "mobile/sema-companion/mac/music.py"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "The map has a section for the music in the air, on the phone and the Mac. Nothing that plays is paused or muted, and no sound is kept or sent, only marks it cannot be made from.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Play a piece whose file the Mac learned near one of them: the map names it within about a minute",
+      "Let the players tell, on the map: the piece the phone plays stands there with its name"
+    ]
+  }
+}
