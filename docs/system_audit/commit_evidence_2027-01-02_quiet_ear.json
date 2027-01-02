@@ -1,0 +1,85 @@
+{
+  "date": "2027-01-02",
+  "thread_branch": "claude/quiet-ear",
+  "commit_scope": "Take Android's recogniser out of continuous listening: it plays a notification tone each time it ends and begins.",
+  "files_owned": [
+    "docs/system_audit/commit_evidence_2027-01-02_quiet_ear.json",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Hearing.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/voice/OwnEar.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/voice/RoomEars.kt",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/rooms/self.words"
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2027-01-02_quiet_ear.json",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Hearing.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/voice/OwnEar.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/voice/RoomEars.kt",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/rooms/self.words"
+  ],
+  "change_intent": "runtime_feature",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "quiet-ear-20270102"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "70 unit tests, 0 failed; the bundle gave its 75 expected answers; the APK assembles. On a simulated phone the ear never makes Android's recogniser and mutes nothing, with a pack, without one, and when no GPU answers.",
+    "commands": [
+      "./gradlew :app:testDebugUnitTest :app:assembleDebug"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "The phone takes the new APK with its next beat."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/voice/RoomEars.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/Hearing.kt"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "No tone while the ear listens. Without a language pack it hears how loud it is and says that words need the pack.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Open Sema without a language pack and wait a minute: no tone",
+      "dumpsys audio shows no new player of com.google.android.as"
+    ]
+  }
+}
