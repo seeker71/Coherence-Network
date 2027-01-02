@@ -137,11 +137,11 @@ class PresenceService : Service() {
         val eye = if (com.coherence.sema.sense.CameraEye.granted(this)) ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA else 0
         val speed = if (com.coherence.sema.sense.MovementKeeper.allowed(this)) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
         val ear = if (com.coherence.sema.Body.senseField.mayHear()) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0
-        val shown = notification(); val data = ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+        val data = ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
         for (types in setOf(data or eye or ear or speed, data or speed, data or eye or ear, data)) {
             try {
-                ServiceCompat.startForeground(this, NOTIF_ID, shown, types)
-                com.coherence.sema.Body.wake(); com.coherence.sema.Body.lent(toService = types and ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE != 0)
+                ServiceCompat.startForeground(this, NOTIF_ID, notification(closed = (eye or ear) != 0 && (types and (eye or ear)) == 0), types)
+                com.coherence.sema.Body.wake(); com.coherence.sema.Body.lent(toService = types and ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE != 0, eye = types and ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA != 0)
                 return true
             } catch (e: Exception) { Log.w("sema-presence", "may not stand with types $types: $e") }
         }
@@ -173,7 +173,7 @@ class PresenceService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    private fun notification(): Notification {
+    private fun notification(closed: Boolean): Notification {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "Sema presence", NotificationManager.IMPORTANCE_MIN)
@@ -191,8 +191,8 @@ class PresenceService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         return Notification.Builder(this, CHANNEL_ID)
-            .setContentTitle("Sema is present")
-            .setContentText("It looks, listens and feels for the map your devices at home share. No sound leaves the phone.")
+            .setContentTitle(if (closed) "Sema is present, its eye and ear are closed" else "Sema is present")
+            .setContentText(if (closed) "Tap here once, and it sees and hears again." else "It looks, listens and feels for the map your devices at home share. Devices on the same network can ask for its pictures and for two seconds of sound.")
             .setSmallIcon(android.R.drawable.presence_online)
             .setContentIntent(contentPi)
             .setOngoing(true)

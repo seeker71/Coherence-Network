@@ -20,6 +20,13 @@ class SelfUpdateTest {
         assertFalse(SelfUpdate.whole(file, 5))
     }
 
+    @Test fun anUpdateDoesNotCloseOpenSensesByDay() {
+        assertFalse(SelfUpdate.timely(true, 15, 0))
+        assertTrue(SelfUpdate.timely(true, 3, 0))
+        assertTrue(SelfUpdate.timely(false, 15, 0))
+        assertTrue(SelfUpdate.timely(true, 15, 4 * 86_400_000L))
+    }
+
     @Test fun aRefusalEndsWhenItsVersionIsHere() {
         assertEquals("update waits for a tap", SelfUpdate.waiting("update waits for a tap", 6093, 6088))
         assertNull(SelfUpdate.waiting("update waits for a tap", 6093, 6093))

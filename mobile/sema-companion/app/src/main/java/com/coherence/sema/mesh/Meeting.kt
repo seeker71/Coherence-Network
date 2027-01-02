@@ -5,6 +5,7 @@ package com.coherence.sema.mesh
 // measure how far the two are apart (SoundSpan). "eye|give" asks for the last still of each lens, so that a body
 // with a better recognizer can look too: "eye|lens|when|direction|place|bytes|focal,right,down,ahead", the picture, and at
 // last "eye|end"; "eye|now" takes new ones first. The last numbers tell two eyes how they stand to each other (Still).
+// "sound|ear" does the same but gives what was heard, "heard|bytes" and the recording, for the other to look through.
 // "sound|apart|body|metres" tells what was just measured, which places the body in the room during a walk (SpaceScan).
 // "space|give" asks for the model of the room: "space|bytes" and the model.
 // "tunes|list" asks which pieces of music a body knows: "tune|id|marks|named", and at last "tunes|end". "tune|give|id"
@@ -45,6 +46,15 @@ object Meeting {
                         out.write(picture); out.flush()
                     }
                     say("eye|end")
+                }
+                line == "sound|ear" -> {
+                    val lent = World.lendEar?.invoke {
+                        SpaceScan.spanBegins()
+                        val (heard, why) = SoundSpan.listen { say("sound|listening") }
+                        SpaceScan.spanEnds()
+                        if (heard == null) say("sound|$why") else { val b = SoundSpan.bytes(heard); say("heard|${b.size}"); out.write(b); out.flush() }
+                    } ?: false
+                    if (!lent) say("sound|the ear is not free")
                 }
                 line == "sound|span" -> {
                     val lent = World.lendEar?.invoke {

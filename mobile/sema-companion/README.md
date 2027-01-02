@@ -55,8 +55,9 @@ cd mobile/sema-companion
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The phone then keeps itself current: every merge builds an APK into the release
-`sema-companion-latest`, and the app installs it over itself without asking (`core/SelfUpdate.kt`).
+The phone then keeps itself current, without a cable: a merge that changes the app builds an APK into the release
+`sema-companion-latest`, and the app installs it over itself (`core/SelfUpdate.kt`); Play Protect may ask. A new app closes the
+eye and the ear until it is opened once, which its notice says, so where they are open it waits for the night, three days at most.
 Android accepts an update only with the key of the installed app. CI holds that key as the secret
 `SEMA_COMPANION_KEYSTORE`; it is the `~/.android/debug.keystore` of the Mac that installed the app.
 

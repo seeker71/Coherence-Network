@@ -1,0 +1,136 @@
+{
+  "date": "2027-01-02",
+  "thread_branch": "claude/hear-faint",
+  "commit_scope": "The phone hands the Mac the recording of the two tones, the Mac plays louder and finds them, and the app is renewed only when it changed and not by day while its senses are open.",
+  "files_owned": [
+    ".github/workflows/sema-companion-apk.yml",
+    "MANIFEST.md",
+    "api/tests/INDEX.md",
+    "docs/system_audit/commit_evidence_2027-01-02_hear_without_a_cable.json",
+    "docs/system_audit/commit_evidence_2027-01-02_one_list.json",
+    "mobile/sema-companion/README.md",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Body.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/SelfUpdate.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/Meeting.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/SoundSpan.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresenceService.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/SelfUpdateTest.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/WorldTest.kt",
+    "mobile/sema-companion/mac/span-find.swift",
+    "mobile/sema-companion/mac/span.py",
+    "mobile/sema-companion/nums/README.md",
+    "web/app/vision/[conceptId]/_components/ConnectedConcepts.tsx",
+    "web/app/vision/[conceptId]/_components/StoryContent.tsx",
+    "web/app/vision/[conceptId]/_components/StructuredContent.tsx",
+    "web/app/vision/[conceptId]/page.tsx",
+    "web/lib/INDEX.md",
+    "web/lib/connected-section.ts",
+    "web/messages/de.json",
+    "web/messages/en.json",
+    "web/messages/es.json",
+    "web/messages/fr.json",
+    "web/messages/id.json",
+    "web/messages/pt-br.json",
+    "web/tests/connected-section.test.tsx"
+  ],
+  "change_files": [
+    ".github/workflows/sema-companion-apk.yml",
+    "MANIFEST.md",
+    "api/tests/INDEX.md",
+    "docs/system_audit/commit_evidence_2027-01-02_hear_without_a_cable.json",
+    "docs/system_audit/commit_evidence_2027-01-02_one_list.json",
+    "mobile/sema-companion/README.md",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Body.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/SelfUpdate.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/Meeting.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/SoundSpan.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresenceService.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/SelfUpdateTest.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/WorldTest.kt",
+    "mobile/sema-companion/mac/span-find.swift",
+    "mobile/sema-companion/mac/span.py",
+    "mobile/sema-companion/nums/README.md",
+    "web/app/vision/[conceptId]/_components/ConnectedConcepts.tsx",
+    "web/app/vision/[conceptId]/_components/StoryContent.tsx",
+    "web/app/vision/[conceptId]/_components/StructuredContent.tsx",
+    "web/app/vision/[conceptId]/page.tsx",
+    "web/lib/INDEX.md",
+    "web/lib/connected-section.ts",
+    "web/messages/de.json",
+    "web/messages/en.json",
+    "web/messages/es.json",
+    "web/messages/fr.json",
+    "web/messages/id.json",
+    "web/messages/pt-br.json",
+    "web/tests/connected-section.test.tsx"
+  ],
+  "change_intent": "runtime_fix",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "hear-without-a-cable-20270102"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "Made-up recordings with a known way: of 24 each, tones at 0.3 of the noise's strength in the phone found in 24, at 0.2 in 21 (18 right to 2 cm, so faint ones need three that agree); 0 of 72 found where a tone was missing. Whole exchange against a made-up phone on the same microphone: 15 of 15 rounds say 0 samples; before the recording was read as it came 2 of 12 lost the phone's tone. Tone at the Mac's own ear: 411 at volume 25, 5716 at 75. Volume back after a kill. App unit tests pass. Not yet run with the real phone: it has to get this version first.",
+    "commands": [
+      "./gradlew testDebugUnitTest",
+      "python3 mobile/sema-companion/mac/span.py ADDRESS PORT"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "Installed on the Mac the phone is measured from."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Body.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/SelfUpdate.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/Meeting.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/SoundSpan.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresenceService.kt",
+    "mobile/sema-companion/mac/span-find.swift",
+    "mobile/sema-companion/mac/span.py"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "The distance by sound is found at lower loudness, its finding changes without a new app, and a change for the Mac alone no longer renews the app.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Open Sema once, music off, and run python3 ~/.coherence-presence/world.py"
+    ]
+  }
+}
