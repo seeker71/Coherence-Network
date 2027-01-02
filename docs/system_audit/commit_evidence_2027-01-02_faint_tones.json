@@ -6,15 +6,17 @@
     "docs/system_audit/commit_evidence_2027-01-02_faint_tones.json",
     "mobile/sema-companion/mac/span-find.swift",
     "mobile/sema-companion/mac/span.py",
-    "mobile/sema-companion/mac/world.py"
+    "mobile/sema-companion/mac/world.py",
+    "scripts/validate_commit_evidence.py"
   ],
   "change_files": [
     "docs/system_audit/commit_evidence_2027-01-02_faint_tones.json",
     "mobile/sema-companion/mac/span-find.swift",
     "mobile/sema-companion/mac/span.py",
-    "mobile/sema-companion/mac/world.py"
+    "mobile/sema-companion/mac/world.py",
+    "scripts/validate_commit_evidence.py"
   ],
-  "change_intent": "runtime_feature",
+  "change_intent": "runtime_fix",
   "idea_ids": [
     "agent-cli"
   ],
@@ -46,7 +48,7 @@
   },
   "local_validation": {
     "status": "pass",
-    "summary": "With the real phone, lying near the Mac at 7 of 15 volume steps, 11 exchanges of tones had given no distance (7 to 11 times over the noise, 12 were asked for). Afterwards three measurements in a row gave 0.28, 0.27 and 0.29 m; the true distance was not taken with a tape. In 149 searches where the phone's tone could not be, 22 found something faint, none over 12, and none of 20,000 measurements drawn from them gave a distance.",
+    "summary": "With the real phone, lying near the Mac at 7 of 15 volume steps, 12 exchanges of tones had given no distance (mostly 6 to 11 times over the noise, 12 were asked for). Afterwards three measurements in a row gave 0.28, 0.27 and 0.29 m; the true distance was not taken with a tape. In 149 searches where the phone's tone could not be, 22 found something faint, none over 12, and none of 20,000 measurements drawn from them gave a distance.",
     "commands": [
       "python3 ~/.coherence-presence/span.py ADDRESS PORT"
     ]
