@@ -372,12 +372,12 @@ def once():
                 mine.append(fact(ME, f"apart {organ}", f"{metres:.2f} m"))
                 try: meet(address, port, mine, [])
                 except OSError: pass
-        else: notes.append("the phone's " + ("ear rests, as it does while music plays" if any(f[0] == organ and f[1] == "motion" for f in facts) else "app is not open, so its ear is closed") + "; the distance is not measured")
+        else: notes.append("the phone's ear is closed: it plays music, or Sema was not opened since its last update or restart; the distance is not measured")
         others += [f for f in facts if f[0] != ME]
         if taken:
             p, s = placed(own if seen else None, taken, metres)
             if p:
-                facts, turned = stands(organ, p, s); mine += facts
+                placings, turned = stands(organ, p, s); mine += placings
                 if turned is not None and seen: seen[0] = (*seen[0][:3], turned, *seen[0][4:])
                 if s["metres"]: stood.update({own: s["mine"], p[0]: s["points"]})
                 else: notes.append(f"how {organ} stands is seen, but not how far: no sound was measured in this room yet")

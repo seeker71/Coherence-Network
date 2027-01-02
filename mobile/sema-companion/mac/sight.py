@@ -40,13 +40,18 @@ def find(known, picture, lens):
         why = said.get("why", "it is known too loosely")
     return None, why
 
+def only(known, n):
+    """This Mac is in room n, so where it once was in the others says nothing now."""
+    for other, room in known["rooms"].items():
+        if other != n: room.pop("mine", None)
+
 def see(theirs, lens, mine=None, metres=None):
     """Places the eye of another body, and this Mac's where it gives a picture of now. Says {"room", "eye", "ahead", "points", "metres", "mine": ...}
     as seen from this Mac, or {"why"}. Lengths are in metres where "metres" is the unit of the room, and mean nothing where it is None."""
     known = kept(); own = lens_of(known); where, other = find(known, theirs, lens); here = None
     if mine and own and known["rooms"]:
         n, me = find(known, mine, [own, 0, 0, 0])
-        if n: here = n; known["rooms"][n]["mine"] = {k: me[k] for k in ("eye", "ahead")}; known["rooms"][n]["points"] = me["points"]
+        if n: here = n; known["rooms"][n]["mine"] = {k: me[k] for k in ("eye", "ahead")}; known["rooms"][n]["points"] = me["points"]; only(known, n)
     if where is None and mine and here is None:
         # Neither shows what is known: another room, or the first.
         n = next(str(i) for i in range(1, 99) if str(i) not in known["rooms"])
@@ -56,6 +61,7 @@ def see(theirs, lens, mine=None, metres=None):
         elif not known["lens"]: known["lens"].append(round(begun["focal"], 4))
         known["rooms"][n] = {"at": int(time.time()), "metres": [], "mine": {"eye": [0, 0, 0], "ahead": [0, 0, 1]}, "points": [p[:5] for p in begun["points"]]}
         where = here = n; other = {"eye": begun["eye"], "ahead": begun["ahead"], "points": [p[5:7] + p[2:5] for p in begun["points"]], "known": begun["known"], "doubt": math.radians(begun["loose"]) + 0.01}
+        only(known, n)
         for old in sorted(known["rooms"], key=lambda r: -known["rooms"][r]["at"])[MOST:]:
             del known["rooms"][old]
             if os.path.exists(path(old)): os.remove(path(old))
@@ -65,7 +71,7 @@ def see(theirs, lens, mine=None, metres=None):
         apart = math.dist(other["eye"], room["mine"]["eye"])
         if apart > 0.05: room["metres"] = (room["metres"] + [round(metres / apart, 4)])[-50:]
     keep(known)
-    if "mine" not in room: return {"why": "this Mac has not been seen in that room"}
+    if "mine" not in room: return {"why": "that is another room than this Mac is in"}
     u = unit(room); seen = lambda p: [v * (u or 1) for v in from_me(room["mine"], p)]
     def points(of): return [[p[0], p[1], *seen(p[2:5])] for p in of]
     turn = {"eye": [0, 0, 0], "ahead": room["mine"]["ahead"]}

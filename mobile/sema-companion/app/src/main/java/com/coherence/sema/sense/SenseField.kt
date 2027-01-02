@@ -126,7 +126,7 @@ class SenseField(private val context: Context) : SensorEventListener {
     // processor sleep between them.
     private var near: Boolean? = null
     fun start(scope: CoroutineScope, near: Boolean = true) {
-        if (this.near == near) return
+        if (this.near == near) { if (near) startLocation(); return }      // the yes for the place may have come since
         val first = this.near == null; this.near = near
         geoScope = scope
         val sm = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
