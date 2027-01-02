@@ -102,6 +102,14 @@ class SenseField(private val context: Context) : SensorEventListener {
             val degrees = 90 - Math.toDegrees(kotlin.math.atan2(a[1].toDouble(), -a[0].toDouble()))
             return (((degrees / 90).roundToInt() * 90) % 360 + 360) % 360
         }
+        // The way up in an upright picture of a lens, to the right, down and ahead: the picture is turned by quarters, the phone by any angle.
+        fun upIn(a: FloatArray, front: Boolean): FloatArray? {
+            val long = sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]); if (abs(long - 9.81f) > 1.5f) return null     // it is being moved
+            var right = (if (front) -a[0] else a[0]) / long; var down = -a[1] / long
+            repeat((if (front) 360 - quarter(a) else quarter(a)) / 90 % 4) { val was = right; right = -down; down = was }
+            return floatArrayOf(right, down, (if (front) a[2] else -a[2]) / long)
+        }
+        fun up(front: Boolean): FloatArray? = pulled?.let { upIn(it, front) }
         fun held(): Int = pulled?.let(::quarter) ?: 0
         fun place(now: Long = System.currentTimeMillis()): String = placed?.takeIf { now - it.second < 30 * 60_000L }?.first.orEmpty()
     }

@@ -112,8 +112,8 @@ class AppState(app: Application) : AndroidViewModel(app) {
     }
 
     @Volatile private var sensing = false
-    fun startSensing() { sensing = true; senseField.start(viewModelScope); roomEars.start(); World.lendEar = ::lendEar; listenForMusic() }
-    fun stopSensing() { sensing = false; senseField.stop(); roomEars.stop(); World.lendEar = null; musicJob?.cancel() }
+    fun startSensing() { sensing = true; senseField.start(viewModelScope); roomEars.start(); World.lendEar = ::lendEar; World.look = { com.coherence.sema.sense.CameraEye.now(getApplication()) }; listenForMusic() }
+    fun stopSensing() { sensing = false; senseField.stop(); roomEars.stop(); World.lendEar = null; World.look = null; musicJob?.cancel() }
 
     // What this phone puts on the map: words and levels, and the names of the things it saw.
     private fun sensedNow(): List<Fact> {
@@ -294,7 +294,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
     override fun onCleared() {
         voice.stop()
         senseField.stop()
-        roomEars.stop(); World.lendEar = null; World.own = { emptyList() }
+        roomEars.stop(); World.lendEar = null; World.look = null; World.own = { emptyList() }
         rooms.close()
     }
 }

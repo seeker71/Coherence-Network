@@ -9,7 +9,8 @@ usage: world.py [what=value ...]   what this Mac says of itself, as name="Urs's 
 
 Finds the bodies on this network, tells each all it knows and takes all they know; measures by sound how far a
 body is whose ear is open (span.py); looks through its own camera, and at the last pictures of a body whose eye is
-open, and names the things on them (eye.swift, names.swift, nums/things.words); listens which music plays, and learns
+open, and names the things on them (eye.swift, names.swift, nums/things.words); tells from what both eyes see where that body
+and the things stand, seen from this Mac (sight.py); listens which music plays, and learns
 from each body the pieces it knows by their sound (music.py, nums/music.words); makes what is said into words (words.py),
 which stand for ten minutes and go into dialog-log.md, on this Mac alone; takes in what the others last said on the mesh of the server. Which facts
 stand is decided by the same NUMS program the phone asks (nums/world.words). Prints the map; keeps it in
@@ -18,7 +19,7 @@ world.tsv beside this file, and in world-log.tsv each fact that says something n
 import datetime, fcntl, json, os, re, socket, struct, subprocess, sys, threading, time, urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import music, space, words
+import music, sight, space, words
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ME, SERVICE = "sema-presence-macos", "_sema-mesh._tcp"
@@ -36,7 +37,7 @@ def read(said):
     except ValueError: return None
     return f if f and f[0] and f[1] and 0 < f[4] < 2**32 and 0 < f[5] <= 30 * 86400 else None
 
-def greets(what): return what != "music" and not what.startswith(("thing ", "said "))      # the others keep when they were
+def greets(what): return what != "music" and not what.startswith(("thing ", "said ", "stands "))      # the others keep when they were
 
 def nums(program, given=b""):
     """What a NUMS program says, or None where NUMS does not answer."""
@@ -104,16 +105,23 @@ def meet(address, port, mine, known):
         return organ, facts, took
 
 def pictures(organ, address, port):
-    """The last pictures of a body: path, lens, when, which way it looked in degrees or None, where."""
+    """Pictures of a body, new ones where it can take them, else its last: path, which eye, when, which way it looked in degrees
+    or None, where, and its lens with the way up in the picture, or None."""
+    for ask in (b"eye|now\n", b"eye|give\n"):
+        came = list(ask_pictures(organ, address, port, ask))
+        if came: return came
+    return []
+
+def ask_pictures(organ, address, port, ask):
     with socket.create_connection((address, port), 4) as s:
-        s.settimeout(8); f = s.makefile("rwb"); f.readline(4000); f.write(b"eye|give\n"); f.flush()
-        while (said := f.readline(4000).decode(errors="replace").strip().split("|"))[0] == "eye" and len(said) == 6:
+        s.settimeout(20); f = s.makefile("rwb"); f.readline(4000); f.write(ask); f.flush()
+        while (said := f.readline(4000).decode(errors="replace").strip().split("|"))[0] == "eye" and len(said) in (6, 7):
             size = int(said[5])
             if not 0 < size < 20_000_000: return
             path = os.path.join(HERE, f"seen-{re.sub(r'[^A-Za-z0-9-]', '_', organ)}-{'front' if said[1] == 'front' else 'back'}.jpg"); picture = f.read(size)
             if len(picture) < size: return
             with open(path, "wb") as out: out.write(picture)
-            yield path, said[1], int(said[2]), float(said[3]) if said[3] else None, said[4]
+            yield path, said[1], int(said[2]), float(said[3]) if said[3] else None, said[4], [float(v) for v in said[6].split(",")] if said[6:] and said[6] else None
 
 EYE = os.path.join(HERE, "Sema's eye.app")
 def picture(path):
@@ -151,17 +159,31 @@ def newer_room(organ, address, port, said, names):
 
 def way(degrees): return ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][int((degrees % 360 + 22.5) // 45) % 8]
 
-def things(seen, words):
-    """The things on some pictures, as facts of this Mac: each once, as it was seen most surely."""
+def things(seen, words, stood={}):
+    """The things on some pictures, as facts of this Mac: each once, as it was seen most surely; and where each stands, if
+    its picture is one of `stood`: which points of the room lie on it."""
     said, why = look(*[p[0] for p in seen]) if seen else ("", "")
     if said is None: return [], why
-    by_path, best = {p[0]: p for p in seen}, {}
-    for path, name, sure, across in (l.rsplit("|", 3) for l in said.splitlines()):
+    by_path, best, places = {p[0]: p for p in seen}, {}, {}
+    for path, name, sure, box in (l.rsplit("|", 3) for l in said.splitlines()):
         thing, sure, (_, eye, at, looks, where) = words.get(name.lower().replace("_", " ")), float(sure), by_path[path]
+        box = [float(v) for v in box.split(",")] if box else None
+        # The smallest box that holds it says best where it is.
+        if thing and box and path in stood and (place := sight.thing(stood[path][0], box, stood[path][1])) and box[2] * box[3] < places.get(thing, (9,))[0]:
+            places[thing] = (box[2] * box[3], sight.said(place), at)
         if thing and sure > best.get(thing, (0,))[0]:
-            to = "" if looks is None else " to the " + way(looks + (0 if not across else (float(across) - 0.5) * WIDE))
+            to = "" if looks is None else " to the " + way(looks + ((box[0] + box[2] / 2 - 0.5) * WIDE if box else 0))
             best[thing] = (sure, f"{sure:.0%} by {eye}{to}", where, at)
-    return [fact(ME, f"thing {t}", value, where, at, SEEN_FOR) for t, (_, value, where, at) in best.items()], ""
+    return [fact(ME, f"thing {t}", value, where, at, SEEN_FOR) for t, (_, value, where, at) in best.items()] + [fact(ME, f"stands {t}", place, "", at) for t, (_, place, at) in places.items()], ""
+
+def placed(own, taken, metres):
+    """The picture of another body that shows what this Mac sees, and how that eye stood: ((picture...), stand), or None and why."""
+    whys = ["it does not say how its lens is" if not any(p[5] for p in taken) else "its pictures are old"]
+    for path, lens, at, looks, where, how in sorted((p for p in taken if p[5] and now() - p[2] < 90), key=lambda p: p[1]):
+        s = sight.stand(own, path, how, metres)
+        if s.get("sure"): return ((path, f"the phone's {lens} eye", at, looks, where, how), s), ""
+        whys.append(s["why"])
+    return None, whys[-1]
 
 def of_server():
     try:
@@ -204,6 +226,7 @@ def shown(facts, notes):
         out.append(f"- **{who(by)}**{' · ' + where if where else ''} · heard {time.strftime('%H:%M', time.localtime(last[4]))}")
         seen = sorted((what[6:], value) for _, what, value, *_ in own if what.startswith("thing "))
         for _, what, value, *_ in own:
+            if what.startswith("stands "): out.append(f"  - {who(what[7:])} stands {value}")
             if what == "music": out.append(f"  - hears music: {value}")
         if seen: out.append("  - sees " + ", ".join(f"{thing} ({value})" for thing, value in seen))
         for _, what, value, *_ in own:
@@ -300,11 +323,11 @@ def once():
     others, notes = [f for f in before if f[0] != ME] + [f for f in of_server() if f[0] != ME], [f"this Mac's ear is closed: {why}"] if why else []
     others = standing(others, now()) or others
     called = {name: row[0] for row in texts(nums("things.ck") or "node (#16)") for name in row}
-    mine += [f for f in before if f[0] == ME and f[1].startswith(("thing ", "said "))]      # what was seen and said stands for its time
+    mine += [f for f in before if f[0] == ME and f[1].startswith(("thing ", "said ", "stands "))]      # what was seen and said stands for its time
     seen, own = [], os.path.join(HERE, "seen-mac.jpg")
     if why := picture(own): notes.append(f"this Mac's eye is closed: {why}")
-    else: seen.append((own, "the Mac's eye", now(), None, "")); mine.append(fact(ME, "eye", "open"))
-    near = list(bodies())
+    else: seen.append((own, "the Mac's eye", now(), None, "", None)); mine.append(fact(ME, "eye", "open"))
+    near, stood = list(bodies()), {}
     if not near: notes.append("no body speaks on this network just now; what stands here came by way of the server or from before")
     for address, port in near:
         try: organ, facts, took = meet(address, port, mine, others)
@@ -315,6 +338,10 @@ def once():
         except (OSError, ValueError) as e: notes.append(f"the pieces of music did not go over to {organ}: {e}")
         else:
             if came or went: notes.append(f"{came} pieces of music learned from {organ}, {went} given to it")
+        taken, metres = [], None                            # the pictures first, then at once the sound, while the body stands still
+        if any(f[0] == organ and f[1] == "eye" for f in facts):
+            try: taken = pictures(organ, address, port)
+            except (OSError, ValueError) as e: notes.append(f"the pictures of {organ} did not come: {e}")
         if any(f[0] == organ and f[1] == "sound" for f in facts):
             metres, why = far(address, port)
             if metres is None: notes.append(f"the distance to {organ} was not measured: {why}")
@@ -324,16 +351,23 @@ def once():
                 except OSError: pass
         else: notes.append("the phone's " + ("ear rests, as it does while music plays" if any(f[0] == organ and f[1] == "motion" for f in facts) else "app is not open, so its ear is closed") + "; the distance is not measured")
         others += [f for f in facts if f[0] != ME]
-        if any(f[0] == organ and f[1] == "eye" for f in facts):
-            try: seen += [(path, f"the phone's {lens} eye", at, looks, where) for path, lens, at, looks, where in pictures(organ, address, port)]
-            except (OSError, ValueError) as e: notes.append(f"the pictures of {organ} did not come: {e}")
+        if seen and taken:
+            found, why = placed(own, taken, metres)
+            if found:
+                path, _, at, looks, _, _ = found[0]; s = found[1]
+                mine.append(fact(ME, "sight", f"sees what {found[0][1]} sees"))
+                if (turned := sight.heading(s, looks)) is not None: seen[0] = (*seen[0][:3], turned, *seen[0][4:]); mine.append(fact(ME, "heading", f"{turned:.0f}°"))
+                if s["metres"]: mine.append(fact(ME, f"stands {organ}", sight.said(s["eye"]))); stood.update({own: (s["points"], False), path: (s["points"], True)})
+                else: notes.append(f"how {organ} stands is seen, but not how far: no sound was measured")
+            else: mine = [f for f in mine if f[1] != f"stands {organ}"]; notes.append(f"where {organ} stands is not seen: {why}"); mine.append(fact(ME, "sight", f"apart from {organ}: {why}"))
+        seen += [(path, f"the phone's {lens} eye", *rest) for path, lens, *rest in taken]
         for said in [f[2] for f in facts if f[0] == organ and f[1] == "room"]:
             try: newer_room(organ, address, port, said, {f[0]: f[2] for f in facts + mine if f[1] == "name"})
             except (OSError, ValueError, IndexError) as e: notes.append(f"the room of {organ} did not come: {e}")
-    named, why = things(seen, called)
+    named, why = things([p[:5] for p in seen], called, stood)
     if why: notes.append(f"nothing was named: {why}")
     mine += named
-    for address, port in near if named else []:
+    for address, port in near if named or stood else []:
         try: meet(address, port, mine, [])
         except OSError: pass
     world = standing(mine + others, now())

@@ -67,6 +67,15 @@
           "The players on this phone can tell what they play, and the phone learns each piece by its sound while it plays. Android asks for your yes under the name of notifications; none of them is read.")
         (tuple "button quiet" "Let the players tell" (tuple "do" "players"))))
     (tuple "text dim" "This phone knows % pieces by their sound, % of them by name." tunes tunes-named)
+    (tuple "section" "where things stand")
+    (if (count-stands = 0) (tuple
+        "text"
+        "Two eyes that see the same things can tell where they stand. Hold this phone so that its back sees what another body sees too: a wall with pictures, a shelf, a chair. How far is measured by sound.")
+      (tuple
+        "panel"
+        (tuple "plan" "stands")
+        (tuple "text" "From above, as the other eye looks up this picture. Each circle is a metre.")
+        (tuple "each" "stands" (tuple "row dim" "{name}" "{said} · {at}"))))
     (tuple "section" "things seen in the last hour")
     (if (count-things = 0) (tuple
         "text"

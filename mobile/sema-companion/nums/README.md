@@ -25,6 +25,7 @@ Text, order, colours, conditions and what a tap does are changed here, without a
 | `dot` `line` `icon` `image` | on for 1; how full, 0 to 1; by name; by address |
 | `space` | the room as this phone walked it, in 3D; a finger turns it |
 | `rings` | a list, each a ring around this phone as wide as its `metres` |
+| `plan` | a list from above, each at its `ahead` and `right` in metres, seen from the eye that tells it |
 | `input` (`tall`) `switch` | a field, by name, and a hint |
 | `button` (`wide`, `quiet`, `chosen`, `off`) `touch` | what is done stands inside as `(tuple "do" what words ..)` |
 | `each` list, `when` / `unless` name, `is` / `isnt` name value | their parts stand for each of a list, or by what a name holds |
@@ -53,6 +54,20 @@ one thing the newest, unless its time is over or it lies more than two minutes a
 
 `things.words` is the vocabulary of what the eyes recognize: each row is one thing, first the word every body of the mesh uses, then the
 other names it goes by in the recognizers of the phone and the Mac, small letters, blanks between words. A name that is in no row is left out.
+
+## Where things stand
+
+Two eyes that see the same things can tell where they stand, and how the eyes stand to each other. The Mac asks the phone for new pictures
+(`eye|now`) with the focal length of its lens and the way up, takes its own, and `mac/sight.swift` looks for what both show. The eyes tell every
+direction but no length; the length is the distance just measured by sound. Facts `stands NAME` say it from the Mac's eye, "2.2 m ahead, 0.4 m left,
+0.3 m up", for the phone and for each thing that was named, and the room `world` draws them from above. The phone's compass gives the Mac its heading.
+Where it is not sure, it says why and places nothing. macOS does not tell how wide the Mac's lens is: that is found from views with depth in them,
+and after three it is known (`mac/sight.py`); until then a flat wall alone is mostly not enough.
+
+Measured on 2027-01-02 on made-up rooms, drawn with noise and the compression of a photo, 1920 and 1440 pixels wide: in 46 rooms no limit was chosen by, it was sure in 45 with things standing in front
+of the wall, and the direction to the other eye was then at most 2.1 degrees off; with nothing but a flat wall it was sure in 5, at most 17 off. With a known
+lens, told 2 % wrong, 45 (5.3) and 19 (8.8).
+Of 105 pairs of pictures that show nothing in common, none was taken for the same.
 
 ## Music
 

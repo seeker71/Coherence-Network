@@ -138,6 +138,11 @@ class Rooms(private val app: Application, private val state: AppState) {
                         "at" to clock.format(Date(f.at * 1000)), "tune" to if (f.by == state.organId) Music.now.value?.unnamed.orEmpty() else "") },
                 "talk" to world.filter { it.what.startsWith("said ") }.sortedByDescending { it.at }.take(12).map { f ->
                     mapOf("text" to f.value, "name" to called(f.by), "where" to f.where, "at" to SimpleDateFormat("HH:mm:ss", Locale.US).format(Date(f.at * 1000))) },
+                // Where another body sees things stand, from where it stands itself: "2.2 m ahead, 0.4 m left, 0.3 m up".
+                "stands" to world.filter { it.what.startsWith("stands ") }.sortedByDescending { it.at }.map { f ->
+                    val what = f.what.removePrefix("stands "); val parts = World.place(f.value)
+                    mapOf("name" to if (what == state.organId) "this phone" else called(what), "by" to called(f.by), "said" to f.value, "here" to yes(what == state.organId),
+                        "ahead" to "${parts.first}", "right" to "${parts.second}", "at" to clock.format(Date(f.at * 1000))) },
                 "standing" to SpaceScan.space.value?.let { room -> room.stands.map { mapOf("name" to if (it.kind == "body") called(it.name) else it.name, "body" to yes(it.kind == "body"),
                     "high" to "%.1f m up".format(maxOf(0f, it.at.y - room.floor)), "sure" to if (it.kind == "body") "to about %.0f cm".format(it.sure * 100) else "%.0f%%".format(it.sure * 100)) } }.orEmpty(),
                 "apart" to world.filter { it.what.startsWith("apart ") }.mapNotNull { f ->
