@@ -1,0 +1,94 @@
+{
+  "date": "2027-01-02",
+  "thread_branch": "claude/faint-tones",
+  "commit_scope": "The Mac places a real phone: it measures the distance to one that is heard faintly, leaves people out of what it takes for the room, and begins a room without knowing its own lens.",
+  "files_owned": [
+    "docs/system_audit/commit_evidence_2027-01-02_faint_tones.json",
+    "mobile/sema-companion/mac/sight/main.swift",
+    "mobile/sema-companion/mac/sight/marks.swift",
+    "mobile/sema-companion/mac/sight/stand.swift",
+    "mobile/sema-companion/mac/span-find.swift",
+    "mobile/sema-companion/mac/span.py",
+    "mobile/sema-companion/mac/world.py",
+    "mobile/sema-companion/nums/README.md",
+    "scripts/validate_commit_evidence.py"
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2027-01-02_faint_tones.json",
+    "mobile/sema-companion/mac/sight/main.swift",
+    "mobile/sema-companion/mac/sight/marks.swift",
+    "mobile/sema-companion/mac/sight/stand.swift",
+    "mobile/sema-companion/mac/span-find.swift",
+    "mobile/sema-companion/mac/span.py",
+    "mobile/sema-companion/mac/world.py",
+    "mobile/sema-companion/nums/README.md",
+    "scripts/validate_commit_evidence.py"
+  ],
+  "change_intent": "runtime_fix",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "faint-tones-20270102"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "With the real phone, lying near the Mac at 7 of 15 volume steps, 12 exchanges of tones had given no distance (mostly 6 to 11 times over the noise, 12 were asked for). Afterwards three measurements in a row gave 0.28, 0.27 and 0.29 m; the true distance was not taken with a tape. In 149 searches where the phone's tone could not be, 22 found something faint, none over 12, and none of 20,000 measurements drawn from them gave a distance. Of 4 real pairs of pictures with a person in both, none was sure before and 3 afterwards, within 3 degrees of each other. 150 runs in a row ended well, where 1 of 20 had fallen over while two person searches ran at once. In 80 made-up empty rooms 75 were begun (73 before), at most 4.9 degrees off; with something large that moves and an unknown lens 59 of 80 as before, 12 of them more than 10 degrees off.",
+    "commands": [
+      "python3 ~/.coherence-presence/span.py ADDRESS PORT"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "Installed on the Mac the phone is measured from."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/mac/sight/main.swift",
+    "mobile/sema-companion/mac/sight/marks.swift",
+    "mobile/sema-companion/mac/sight/stand.swift",
+    "mobile/sema-companion/mac/span-find.swift",
+    "mobile/sema-companion/mac/span.py",
+    "mobile/sema-companion/mac/world.py"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "A phone that is heard faintly gets a distance instead of 'the Mac did not hear the phone'.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Open Sema on the phone with no music playing and run python3 ~/.coherence-presence/world.py on the Mac"
+    ]
+  }
+}

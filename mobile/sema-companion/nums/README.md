@@ -66,7 +66,14 @@ Rooms are files beside `mac/sight.py` on the Mac, which hold points and looks, n
 Facts `stands NAME` say it from the Mac's eye, "2.2 m ahead, 0.4 m left, 0.3 m up", for the phone and for each thing that was named, and the room `world`
 draws them from above. The phone's compass gives the Mac its heading. Each round of `mac/world.py` does this, and `world.py stay` does it with every new
 picture the phone took of itself. Where it is not sure, it says why and places nothing. macOS does not tell how wide the Mac's lens is: that is found
-from views with depth in them, and after three it is known.
+from views with depth in them, and after three it is known. Where it does not come out of the first pair, a usual lens is taken, and only if a
+sixth more or less would not turn the answer by more than 10 degrees. What lies on people is left out, since they move: macOS finds them (`still` in
+`mac/sight/marks.swift`).
+
+The first real room, 2027-01-02, with someone in the middle of both pictures and the phone held in the hand: of 4 pictures of the Mac with one of the phone, none
+was sure before; afterwards three were, and told the same way within 3 degrees. With the 0.45 m measured by sound 50 seconds later the phone was 0.4 m ahead and 0.1 m right,
+which nobody has checked with a tape. A first pair with something else large that moves can still be wrong while the Mac's lens is not known: in 80 made-up
+rooms with such a thing 59 were begun, 12 of them more than 10 degrees off.
 
 Measured on 2027-01-02 on made-up rooms, drawn with noise and the compression of a photo, the lens told 1 % wrong and the way up 0.7 degrees, in 20 rooms no
 limit was chosen by:

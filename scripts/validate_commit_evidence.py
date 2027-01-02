@@ -15,6 +15,7 @@ VALID_E2E_STATUS = {"pass", "fail", "pending"}
 RUNTIME_PATH_PREFIXES = (
     "mobile/sema-companion/app/src/main/",
     "mobile/sema-companion/nums/",
+    "mobile/sema-companion/mac/",
     "api/app/",
     "mcp-server/coherence_mcp_server/",
     "web/app/",

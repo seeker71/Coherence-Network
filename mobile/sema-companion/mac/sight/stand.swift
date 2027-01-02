@@ -120,7 +120,20 @@ func agreed(_ t: Two, _ lot: inout Lot) -> [Int] {
 struct Compared { let said: [String: Any], stand: Stand?, pairs: [(Int, Int)] }
 func no(_ why: String, _ more: [String: Any] = [:]) -> Compared { Compared(said: more.merging(["sure": false, "why": why]) { a, _ in a }, stand: nil, pairs: []) }
 
+// How wide the lens of A is often does not come out of one pair, and then neither does where B is. So it is taken for a usual
+// one, and `loose` says how far B would be turned about A if the lens were a sixth longer or shorter.
 func compare(_ a: View, _ b: View) -> Compared {
+    let free = compared(a, b); if a.focal != nil || free.stand != nil || free.said["fit"] == nil { return free }
+    func with(_ f: Double) -> Compared { var v = a; v.focal = f; return compared(v, b) }
+    let c = with(0.72)
+    guard let s = c.stand else { return free }
+    func eye(_ s: Stand) -> V3 { -(s.turn.transpose * s.way) }
+    var loose = c.said["loose"] as! Double
+    for f in [0.61, 0.84] { guard let o = with(f).stand else { return free }; loose = max(loose, acos(max(-1, min(1, simd_dot(eye(s), eye(o))))) * 180 / .pi) }
+    if loose > 10 { return free }
+    return Compared(said: c.said.merging(["loose": loose, "usual": true]) { _, n in n }, stand: s, pairs: c.pairs)
+}
+func compared(_ a: View, _ b: View) -> Compared {
     let lock = NSLock()
     var had = Set<String>(); let same = pairs(a.seen, b.seen).filter { let p = a.seen.at[$0.0], q = b.seen.at[$0.1]; return had.insert("\(Int(p.x / 2)) \(Int(p.y / 2)) \(Int(q.x / 2)) \(Int(q.y / 2))").inserted }
     let counts: [String: Any] = ["marks": [a.seen.at.count, b.seen.at.count], "alike": same.count]
@@ -174,7 +187,8 @@ func compare(_ a: View, _ b: View) -> Compared {
         "eye": level(eyeOf(best)), "ahead": level(best.turn.transpose * V3(0, 0, 1)), "tilt": asin(max(-1, min(1, up.z))) * 180 / .pi, "points": points]
     let said = counts.merging(found) { a, _ in a }
     // Where a good part of what agrees does not stand before both eyes, something moved between the looks and bent the answer.
-    if Double(on.count) < 0.97 * Double(kept.count) { return no("something moved between the two looks", said) }
+    // Where the people were left out already, what remains are false pairs, and one in ten does no harm to the others.
+    if Double(on.count) < (a.seen.people || b.seen.people ? 0.9 : 0.97) * Double(kept.count) { return no("something moved between the two looks", said) }
     if angle < 1.5 { return no("they stand too close together for what they see", said) }
     if loose > 10 { return no("more than one place would fit", said) }
     return Compared(said: said.merging(["sure": true]) { a, _ in a }, stand: best, pairs: on.map { same[$0] })
