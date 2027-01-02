@@ -1,0 +1,85 @@
+{
+  "date": "2027-01-02",
+  "thread_branch": "claude/update-speaks",
+  "commit_scope": "The phone says with every beat why a newer app is not here yet, and hands an update to Android once instead of with each beat.",
+  "files_owned": [
+    "docs/system_audit/commit_evidence_2027-01-02_update_speaks.json",
+    "mobile/sema-companion/README.md",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/SelfUpdate.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresencePulse.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresenceService.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/SelfUpdateTest.kt"
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2027-01-02_update_speaks.json",
+    "mobile/sema-companion/README.md",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/SelfUpdate.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresencePulse.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresenceService.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/SelfUpdateTest.kt"
+  ],
+  "change_intent": "runtime_fix",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "update-speaks-20270102"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "App unit tests pass. Seen before the change: for 50 minutes the phone beat on 6176 with 6186 released and downloaded once, and said nothing about it. What holds it there is not known; this version says it from the next update on. Handing over to Android itself is not tested without a phone.",
+    "commands": [
+      "./gradlew testDebugUnitTest"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "Installed on the Mac the phone is measured from."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/core/SelfUpdate.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresencePulse.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresenceService.kt"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "The mesh shows why a newer app is not installed.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Read active_channels of the phone while a newer release waits"
+    ]
+  }
+}

@@ -48,7 +48,7 @@ object PresencePulse {
             lanes = listOf("wifi", "cellular"),
             stewardLabel = "urs",
         )
-        val heard = MeshClient.heartbeat(organ, listening = true, activeChannels = listOfNotNull("presence", DoorWatch.kept(ctx)))
+        val heard = MeshClient.heartbeat(organ, listening = true, activeChannels = listOfNotNull("presence", DoorWatch.kept(ctx), com.coherence.sema.core.SelfUpdate.refused(ctx)))
         SovereignWorker.now(ctx)   // the walk through the doors takes longer than an alarm may
         Log.i("sema-presence", "pulse (doze-alarm) announce=${announced.ok} heartbeat=${heard.ok} organ=$organ")
         return announced.ok && heard.ok
