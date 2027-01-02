@@ -11,9 +11,7 @@ import com.coherence.sema.data.MemoryStore
 import com.coherence.sema.data.MeshChannel
 import com.coherence.sema.data.MeshClient
 import com.coherence.sema.data.MeshOrgan
-import com.coherence.sema.mesh.Fact
 import com.coherence.sema.mesh.World
-import com.coherence.sema.sense.SenseField
 import com.coherence.sema.voice.VoiceIO
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -41,15 +39,11 @@ data class MeshState(
 
 class AppState(app: Application) : AndroidViewModel(app) {
 
-    val senseField = SenseField(app)
+    val senseField = Body.senseField
     val memory = MemoryStore(app)
     private val engine = AnswerEngine(memory)
     val voice = VoiceIO(app)
-    val roomEars = com.coherence.sema.voice.RoomEars(app) { text ->
-        // What this phone says itself is heard too, and made into words a little after: that is nobody talking.
-        if (!_speaking.value && World.seconds() - spoke > 4) com.coherence.sema.sense.Talk.hear(text, senseField.reading.value.placeName.orEmpty(), World.seconds())
-    }
-    @Volatile private var spoke = 0L           // when it last said something
+    val roomEars = Body.roomEars
 
     val organId: String = DeviceIdentity.organId(app)
     val displayName: String = DeviceIdentity.displayName(app)
@@ -89,104 +83,23 @@ class AppState(app: Application) : AndroidViewModel(app) {
     fun stopRecording() {
         com.coherence.sema.satsang.RecordingService.stop(getApplication())
         _recording.value = false
-        earBack()
+        Body.earBack()
     }
 
     fun recordingFolder(): String =
         com.coherence.sema.satsang.SatsangRecorder.dir(getApplication()).absolutePath
 
     init {
-        World.own = ::sensedNow
-        World.stand = { rows -> com.coherence.sema.core.Nums.run(app, com.coherence.sema.core.Nums.tree(app), "world.ck", rows).first }
-        World.remember(java.io.File(app.filesDir, "world"))
-        com.coherence.sema.sense.SpaceScan.remember(java.io.File(app.filesDir, "space"))
-        com.coherence.sema.sense.Tunes.remember(java.io.File(app.filesDir, "tunes"))
+        Body.taken = { _recording.value || _listening.value }
         voice.start()
         voice.onHeard = { heard -> ask(heard) }
         // the room ear yields the mic while the chat mic listens, takes it back after
-        voice.onListeningChanged = { _listening.value = it; if (it) roomEars.pause() else earBack() }
-        voice.onSpeakingChanged = { _speaking.value = it; spoke = World.seconds() }
+        voice.onListeningChanged = { _listening.value = it; if (it) roomEars.pause() else Body.earBack() }
+        voice.onSpeakingChanged = { _speaking.value = it; Body.speaks = it; Body.spoke = World.seconds() }
         // Presence needs no ceremony — the body is simply here. Arrive on the mesh automatically
         // (the foreground service also keeps it present in the background); no button to press.
         arriveOnMesh()
     }
-
-    @Volatile private var sensing = false
-    fun startSensing() { sensing = true; senseField.start(viewModelScope); roomEars.start(); World.lendEar = ::lendEar; World.look = { com.coherence.sema.sense.CameraEye.now(getApplication()) }; listenForMusic() }
-    fun stopSensing() { sensing = false; senseField.stop(); roomEars.stop(); World.lendEar = null; World.look = null; musicJob?.cancel() }
-
-    // What this phone puts on the map: words and levels, and the names of the things it saw.
-    private fun sensedNow(): List<Fact> {
-        val now = World.seconds(); val sensed = senseField.reading.value; val heard = roomEars.heard.value
-        val where = if (sensing) sensed.placeName.orEmpty() else ""
-        fun fact(what: String, value: String, lasts: Int = 20 * 60) = Fact(organId, what, value, where, now, lasts)
-        return listOfNotNull(
-            fact("name", displayName, 86_400),
-            com.coherence.sema.sense.RoomLight.said()?.let { fact("light", it.removePrefix("light ")) },
-            if (sensing) fact("motion", if (sensed.moving) "moving" else "still") else null,
-            if (sensing) sensed.headingDeg?.let { fact("heading", "%.0f°".format(it)) } else null,
-            if (sensing && heard.live) fact("sound", heard.word()) else null,
-            if (com.coherence.sema.sense.CameraEye.stills().isNotEmpty()) fact("eye", "open") else null,
-            if (com.coherence.sema.sense.SpaceScan.going.value.on) fact("walk", "on") else null,
-            com.coherence.sema.sense.SpaceScan.space.value?.takeIf { !com.coherence.sema.sense.SpaceScan.going.value.on }
-                ?.let { Fact(organId, "room", "${it.said()} · ${it.at}", it.place, it.at, 30 * 86_400) },
-            com.coherence.sema.sense.Music.fact(organId, now),
-        ) + com.coherence.sema.sense.Things.facts(organId) + com.coherence.sema.sense.Talk.facts(organId, now)
-    }
-
-    // The microphone has one user at a time: the room's ear steps aside and takes it back.
-    private fun lendEar(use: () -> Unit): Boolean = !roomEars.musicPlays() && lend(use)
-    private fun earWanted() = !sensing || _recording.value || _listening.value || _speaking.value || com.coherence.sema.sense.SpaceScan.going.value.on
-    private fun lend(use: () -> Unit): Boolean {
-        if (!sensing || _recording.value || _listening.value || _speaking.value || !senseField.mayHear()) return false
-        if (!lent.compareAndSet(false, true)) return false
-        roomEars.pause()
-        try { Thread.sleep(600); use() } finally { lent.set(false); earBack() }   // its own start silences the speaker for 450 ms
-        return true
-    }
-
-    // While this phone plays, its ear rests and is free to learn the piece; the player is not touched. Otherwise this reads
-    // along with the phone's own ear, and takes it from nobody.
-    private var musicJob: kotlinx.coroutines.Job? = null
-    private fun listenForMusic() {
-        musicJob?.cancel()
-        musicJob = viewModelScope.launch(Dispatchers.IO) {
-            val app = getApplication<Application>(); val music = com.coherence.sema.sense.Music; val players = com.coherence.sema.sense.Players
-            fun now() = android.os.SystemClock.elapsedRealtime()
-            var next = now() + 15_000
-            // Plays this phone something, it may say what; listens where that helps, and says how long to wait.
-            fun round(): Long {
-                val here = roomEars.musicPlays(); val plays = if (here) players.now(app) else null
-                val where = senseField.reading.value.placeName.orEmpty()
-                if (plays != null) music.plays(plays, where, World.seconds())
-                fun judge(given: ByteArray) = com.coherence.sema.core.Nums.run(app, com.coherence.sema.core.Nums.tree(app), "music.ck", given).first
-                fun said(what: String) { android.util.Log.i("sema-music", what) }
-                val along = if (here) null else roomEars.last(music.SECONDS)
-                if (along != null) { music.hear(along, null, where, World.seconds() - music.SECONDS, ::judge); said(music.heardLast); return 60_000 }
-                if (!here || earWanted()) return 1_000      // the ear has not been open that long, or someone else has it
-                if (plays != null && !music.wants(plays)) return 15_000
-                val lent = lend {
-                    // Asked again now that the ear is free: a piece has gone on meanwhile, or another began.
-                    val begins = players.now(app)
-                    val recorded = music.record(::earWanted) ?: return@lend said("the ear gave nothing")
-                    if (begins?.title != players.now(app)?.title) return@lend
-                    said(if (music.hear(recorded, begins, where, World.seconds() - music.SECONDS, ::judge)) music.heardLast else "NUMS did not answer")
-                }
-                if (!lent) said("the ear is not free")
-                return if (plays != null) 3_000 else 60_000
-            }
-            while (isActive) {
-                delay(1_000)
-                if (now() < next) continue
-                val wait = try { round() } catch (e: Exception) { android.util.Log.i("sema-music", "not listened: $e"); 60_000L }
-                if (wait > 1_000) next = now() + wait
-            }
-        }
-    }
-    private val lent = java.util.concurrent.atomic.AtomicBoolean(false)
-
-    // The room's ear listens again once nobody else has the microphone.
-    private fun earBack() { if (!lent.get() && !_recording.value && !_listening.value) roomEars.resume() }
 
     // ── conversation ─────────────────────────────────────────────────────
 
@@ -293,8 +206,7 @@ class AppState(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         voice.stop()
-        senseField.stop()
-        roomEars.stop(); World.lendEar = null; World.look = null; World.own = { emptyList() }
+        Body.taken = { false }; Body.speaks = false
         rooms.close()
     }
 }

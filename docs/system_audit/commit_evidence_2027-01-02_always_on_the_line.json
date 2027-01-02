@@ -1,0 +1,114 @@
+{
+  "date": "2027-01-02",
+  "thread_branch": "claude/always-on-the-line",
+  "commit_scope": "The phone's senses and its line to the bodies near by live with its service, not its screen, and the Mac remembers rooms, so that one picture places the phone.",
+  "files_owned": [
+    "docs/system_audit/commit_evidence_2027-01-02_always_on_the_line.json",
+    "mobile/sema-companion/README.md",
+    "mobile/sema-companion/app/src/main/AndroidManifest.xml",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Body.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/MainActivity.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/SemaApplication.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/SenseField.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresenceService.kt",
+    "mobile/sema-companion/mac/.world-turn",
+    "mobile/sema-companion/mac/install.sh",
+    "mobile/sema-companion/mac/sight.py",
+    "mobile/sema-companion/mac/sight.swift",
+    "mobile/sema-companion/mac/sight/main.swift",
+    "mobile/sema-companion/mac/sight/marks.swift",
+    "mobile/sema-companion/mac/sight/room.swift",
+    "mobile/sema-companion/mac/sight/stand.swift",
+    "mobile/sema-companion/mac/world.py",
+    "mobile/sema-companion/nums/README.md"
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2027-01-02_always_on_the_line.json",
+    "mobile/sema-companion/README.md",
+    "mobile/sema-companion/app/src/main/AndroidManifest.xml",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Body.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/MainActivity.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/SemaApplication.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/SenseField.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/service/PresenceService.kt",
+    "mobile/sema-companion/mac/.world-turn",
+    "mobile/sema-companion/mac/install.sh",
+    "mobile/sema-companion/mac/sight.py",
+    "mobile/sema-companion/mac/sight.swift",
+    "mobile/sema-companion/mac/sight/main.swift",
+    "mobile/sema-companion/mac/sight/marks.swift",
+    "mobile/sema-companion/mac/sight/room.swift",
+    "mobile/sema-companion/mac/sight/stand.swift",
+    "mobile/sema-companion/mac/world.py",
+    "mobile/sema-companion/nums/README.md"
+  ],
+  "change_intent": "runtime_feature",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "always-on-the-line-20270102"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "92 unit tests pass, the bundle gave its 85 expected answers, the APK assembles. In 20 made-up rooms no limit was chosen by, 16 were begun, all 224 pictures after that were placed, 5 to 7 cm off in the middle and 29 at most. Of 90 questions with pictures of other rooms none was taken for a known one. A stand-in phone that walks was placed by the real world.py at each of 12 stops without sound. Not yet run on a real phone or in a real room.",
+    "commands": [
+      "./gradlew :app:testDebugUnitTest :app:assembleDebug",
+      "mobile/sema-companion/mac/install.sh"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "The phone takes the new APK with its next beat."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Body.kt",
+    "mobile/sema-companion/mac/sight/room.swift",
+    "mobile/sema-companion/mac/sight.py",
+    "mobile/sema-companion/nums/README.md"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "The phone answers the bodies near by without Sema being opened, and each picture it takes tells where it stands once a room is known.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Update the app, leave it closed, and run python3 ~/.coherence-presence/world.py on the Mac",
+      "Open Sema once, walk about with the phone, and run python3 ~/.coherence-presence/world.py stay"
+    ]
+  }
+}

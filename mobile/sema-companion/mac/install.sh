@@ -7,7 +7,7 @@ command -v sox >/dev/null; mkdir -p "$to/nums/ice" "$to/nums/form"
 cp "$here/world.py" "$here/span.py" "$here/space.py" "$here/music.py" "$here/words.py" "$here/sight.py" "$here/span-find.swift" "$to/"
 swiftc -O "$here/span-find.swift" -o "$to/span-find"
 swiftc -O "$here/names.swift" -o "$to/names"
-swiftc -O "$here/sight.swift" -o "$to/sight"
+swiftc -O "$here"/sight/*.swift -o "$to/sight"
 swiftc -O "$here/tune.swift" -o "$to/tune"
 # This Mac and the phone must read a recording alike, or neither knows a piece the other learned.
 "$to/tune" proof | cmp - "$here/../nums/tune-proof" || { echo "tune.swift reads otherwise than nums/tune-proof says" >&2; exit 1; }

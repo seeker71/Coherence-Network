@@ -14,7 +14,8 @@ package com.coherence.sema.service
 // never ticks — and background network is cut device-wide. So deep Doze is carried by a
 // separate allow-while-idle alarm + the battery-optimization whitelist (see PresencePulse),
 // armed here on start. Foreground handles awake/charging/network-change; the alarm handles the
-// dark, stationary night. Level-and-presence only ever travels — never words, never raw audio.
+// dark, stationary night. It keeps the body awake too: its line to the bodies near by and its senses (Body).
+// The server is told levels and presence, never words; no sound leaves the phone at all.
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -129,16 +130,18 @@ class PresenceService : Service() {
         )
     }
 
-    // Android grants the camera and the location only while the app is on screen; after an update or a
+    // Android grants the camera, the microphone and the location only while the app is on screen; after an update or a
     // restart it refuses them with a SecurityException. Presence needs neither, so it stands without, and
     // each return to the screen (MainActivity) gives them back.
     private fun stand(): Boolean {
         val eye = if (com.coherence.sema.sense.CameraEye.granted(this)) ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA else 0
         val speed = if (com.coherence.sema.sense.MovementKeeper.allowed(this)) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
+        val ear = if (com.coherence.sema.Body.senseField.mayHear()) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0
         val shown = notification(); val data = ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-        for (types in setOf(data or eye or speed, data or speed, data or eye, data)) {
+        for (types in setOf(data or eye or ear or speed, data or speed, data or eye or ear, data)) {
             try {
                 ServiceCompat.startForeground(this, NOTIF_ID, shown, types)
+                com.coherence.sema.Body.wake(); com.coherence.sema.Body.lent(toService = types and ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE != 0)
                 return true
             } catch (e: Exception) { Log.w("sema-presence", "may not stand with types $types: $e") }
         }
@@ -174,7 +177,7 @@ class PresenceService : Service() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "Sema presence", NotificationManager.IMPORTANCE_MIN)
-                .apply { description = "Keeps the phone present on the coherence mesh (level and presence only)." }
+                .apply { description = "Keeps the phone present on the coherence mesh, sensing for the map your devices share." }
         )
         // Tapping the standing notification FOCUSES the app — brings its existing task to the
         // front like the launcher icon, rather than doing nothing. getLaunchIntentForPackage
@@ -189,7 +192,7 @@ class PresenceService : Service() {
         )
         return Notification.Builder(this, CHANNEL_ID)
             .setContentTitle("Sema is present")
-            .setContentText("On the mesh whenever there's a network — level and presence only, never words. Whether it lies still, walks or rides is noted and stays here.")
+            .setContentText("It looks, listens and feels for the map your devices at home share. No sound leaves the phone.")
             .setSmallIcon(android.R.drawable.presence_online)
             .setContentIntent(contentPi)
             .setOngoing(true)

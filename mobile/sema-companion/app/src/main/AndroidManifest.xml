@@ -46,7 +46,7 @@
         <service
             android:name=".service.PresenceService"
             android:exported="false"
-            android:foregroundServiceType="dataSync|camera|location" />
+            android:foregroundServiceType="dataSync|camera|location|microphone" />
 
         <service
             android:name=".satsang.RecordingService"

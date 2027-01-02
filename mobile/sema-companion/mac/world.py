@@ -4,8 +4,9 @@
 usage: world.py [what=value ...]   what this Mac says of itself, as name="Urs's Mac" power=77%
        world.py stay               stays: greets the bodies near by every few seconds, meets one as soon as it opens its
                                    senses, measures again and again while one walks a room, and fetches the room it made;
-                                   listens once a minute for music and words, again at once while someone talks, and
-                                   takes each sentence the others hear as it is said
+                                   tells where a body stands by each picture it takes of its surroundings;
+                                   listens once a minute for music and words, again at once while someone talks,
+                                   and takes each sentence the others hear as it is said
 
 Finds the bodies on this network, tells each all it knows and takes all they know; measures by sound how far a
 body is whose ear is open (span.py); looks through its own camera, and at the last pictures of a body whose eye is
@@ -169,7 +170,7 @@ def things(seen, words, stood={}):
         thing, sure, (_, eye, at, looks, where) = words.get(name.lower().replace("_", " ")), float(sure), by_path[path]
         box = [float(v) for v in box.split(",")] if box else None
         # The smallest box that holds it says best where it is.
-        if thing and box and path in stood and (place := sight.thing(stood[path][0], box, stood[path][1])) and box[2] * box[3] < places.get(thing, (9,))[0]:
+        if thing and box and path in stood and (place := sight.thing(stood[path], box)) and box[2] * box[3] < places.get(thing, (9,))[0]:
             places[thing] = (box[2] * box[3], sight.said(place), at)
         if thing and sure > best.get(thing, (0,))[0]:
             to = "" if looks is None else " to the " + way(looks + ((box[0] + box[2] / 2 - 0.5) * WIDE if box else 0))
@@ -177,13 +178,21 @@ def things(seen, words, stood={}):
     return [fact(ME, f"thing {t}", value, where, at, SEEN_FOR) for t, (_, value, where, at) in best.items()] + [fact(ME, f"stands {t}", place, "", at) for t, (_, place, at) in places.items()], ""
 
 def placed(own, taken, metres):
-    """The picture of another body that shows what this Mac sees, and how that eye stood: ((picture...), stand), or None and why."""
-    whys = ["it does not say how its lens is" if not any(p[5] for p in taken) else "its pictures are old"]
-    for path, lens, at, looks, where, how in sorted((p for p in taken if p[5] and now() - p[2] < 90), key=lambda p: p[1]):
-        s = sight.stand(own, path, how, metres)
-        if s.get("sure"): return ((path, f"the phone's {lens} eye", at, looks, where, how), s), ""
-        whys.append(s["why"])
-    return None, whys[-1]
+    """Where the eye of another body was as it took its last picture that shows a place known here, seen from this Mac:
+    (picture, place) or (None, why). `own` is a picture of this Mac of now, or None."""
+    why = "it does not say how its lens is" if not any(p[5] for p in taken) else "its pictures are old"
+    for p in sorted((p for p in taken if p[5] and now() - p[2] < 90), key=lambda p: p[1]):
+        s = sight.see(p[0], p[5], own, metres)
+        if "why" not in s: return p, s
+        why = s["why"]
+    return None, why
+
+def stands(organ, p, s):
+    """What that says, as facts of this Mac, and which way this Mac looks by the other's compass, or None."""
+    turned = sight.heading(s, p[3]); facts = [fact(ME, "sight", f"knows {s['known']} points of this room")]
+    if turned is not None: facts.append(fact(ME, "heading", f"{turned:.0f}°"))
+    if s["metres"]: facts.append(fact(ME, f"stands {organ}", sight.said(s["eye"]), "", p[2]))
+    return facts, turned
 
 def of_server():
     try:
@@ -270,9 +279,18 @@ def greet(address, port):
 def say(address, port, line):
     with socket.create_connection((address, port), 3) as s: s.settimeout(3); s.makefile().readline(4000); s.sendall((line + "\n").encode())
 
+def follow_eye(organ, address, port, shots, tell):
+    """Places a body by each new picture it took of itself, and tells it. Nothing is asked of this Mac's own eye, nor of any ear."""
+    new = [p for p in ask_pictures(organ, address, port, b"eye|give\n") if p[2] > shots.get((organ, p[1]), 0)]
+    for p in new: shots[organ, p[1]] = p[2]
+    p, s = placed(None, new, None) if new else (None, None)
+    if not p or not s["metres"]: return
+    facts, _ = stands(organ, p, s); add(facts); tell(organ, "stands", facts[-1][2], f"· to about {max(1, s['doubt'] * 100):.0f} cm")
+    meet(address, port, facts, [])
+
 def stay():
     """Each round costs one greeting of a few milliseconds; the network is asked who is there once a minute."""
-    met, near, asked, listened, lines, tell = {}, [], 0, 0, {}, lambda *said: print(time.strftime("%H:%M:%S"), *said, flush=True)
+    met, near, asked, listened, lines, looked, shots, tell = {}, [], 0, 0, {}, {}, {}, lambda *said: print(time.strftime("%H:%M:%S"), *said, flush=True)
     def live(organ, address, port):
         try: words.follow(address, port, lambda f: (add([f]), tell(organ, "heard:", f[2])))
         except OSError: pass
@@ -286,6 +304,10 @@ def stay():
             line_, since = lines.get(organ, (None, 0))
             if (not line_ or not line_.is_alive()) and time.time() - since > 30:
                 lines[organ] = (threading.Thread(target=live, args=(organ, address, port), daemon=True), time.time()); lines[organ][0].start()
+            if now_.get("eye") == "open" and time.time() - looked.get(organ, 0) > 15:
+                looked[organ] = time.time()
+                try: follow_eye(organ, address, port, shots, tell)
+                except (OSError, ValueError) as e: tell(organ, "showed no pictures:", e)
             if now_.get("walk") == "on":
                 if before.get("walk") != "on": tell(organ, "walks a room")
                 metres, why = far(address, port)
@@ -351,15 +373,14 @@ def once():
                 except OSError: pass
         else: notes.append("the phone's " + ("ear rests, as it does while music plays" if any(f[0] == organ and f[1] == "motion" for f in facts) else "app is not open, so its ear is closed") + "; the distance is not measured")
         others += [f for f in facts if f[0] != ME]
-        if seen and taken:
-            found, why = placed(own, taken, metres)
-            if found:
-                path, _, at, looks, _, _ = found[0]; s = found[1]
-                mine.append(fact(ME, "sight", f"sees what {found[0][1]} sees"))
-                if (turned := sight.heading(s, looks)) is not None: seen[0] = (*seen[0][:3], turned, *seen[0][4:]); mine.append(fact(ME, "heading", f"{turned:.0f}°"))
-                if s["metres"]: mine.append(fact(ME, f"stands {organ}", sight.said(s["eye"]))); stood.update({own: (s["points"], False), path: (s["points"], True)})
-                else: notes.append(f"how {organ} stands is seen, but not how far: no sound was measured")
-            else: mine = [f for f in mine if f[1] != f"stands {organ}"]; notes.append(f"where {organ} stands is not seen: {why}"); mine.append(fact(ME, "sight", f"apart from {organ}: {why}"))
+        if taken:
+            p, s = placed(own if seen else None, taken, metres)
+            if p:
+                facts, turned = stands(organ, p, s); mine += facts
+                if turned is not None and seen: seen[0] = (*seen[0][:3], turned, *seen[0][4:])
+                if s["metres"]: stood.update({own: s["mine"], p[0]: s["points"]})
+                else: notes.append(f"how {organ} stands is seen, but not how far: no sound was measured in this room yet")
+            else: mine = [f for f in mine if f[1] != f"stands {organ}"] + [fact(ME, "sight", f"{organ} is not placed: {s}")]; notes.append(f"where {organ} stands is not seen: {s}")
         seen += [(path, f"the phone's {lens} eye", *rest) for path, lens, *rest in taken]
         for said in [f[2] for f in facts if f[0] == organ and f[1] == "room"]:
             try: newer_room(organ, address, port, said, {f[0]: f[2] for f in facts + mine if f[1] == "name"})

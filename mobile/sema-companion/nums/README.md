@@ -57,17 +57,28 @@ other names it goes by in the recognizers of the phone and the Mac, small letter
 
 ## Where things stand
 
-Two eyes that see the same things can tell where they stand, and how the eyes stand to each other. The Mac asks the phone for new pictures
-(`eye|now`) with the focal length of its lens and the way up, takes its own, and `mac/sight.swift` looks for what both show. The eyes tell every
-direction but no length; the length is the distance just measured by sound. Facts `stands NAME` say it from the Mac's eye, "2.2 m ahead, 0.4 m left,
-0.3 m up", for the phone and for each thing that was named, and the room `world` draws them from above. The phone's compass gives the Mac its heading.
-Where it is not sure, it says why and places nothing. macOS does not tell how wide the Mac's lens is: that is found from views with depth in them,
-and after three it is known (`mac/sight.py`); until then a flat wall alone is mostly not enough.
+Two eyes that see the same things can tell where they stand, and with that a room begins: some two thousand points that stood out in both pictures,
+how each looks and where it is (`mac/sight/room.swift`). From then on one picture is enough to tell where its eye was. Each picture that is placed
+makes the points it shows more exact and adds new ones. So no sound is needed again, nor a picture of the Mac's own; music may play, and a Mac that was
+moved finds itself. The eyes tell every direction but no length: the length is the distance measured by sound, the middle of all measured in that room.
+Rooms are files beside `mac/sight.py` on the Mac, which hold points and looks, not pictures.
 
-Measured on 2027-01-02 on made-up rooms, drawn with noise and the compression of a photo, 1920 and 1440 pixels wide: in 46 rooms no limit was chosen by, it was sure in 45 with things standing in front
-of the wall, and the direction to the other eye was then at most 2.1 degrees off; with nothing but a flat wall it was sure in 5, at most 17 off. With a known
-lens, told 2 % wrong, 45 (5.3) and 19 (8.8).
-Of 105 pairs of pictures that show nothing in common, none was taken for the same.
+Facts `stands NAME` say it from the Mac's eye, "2.2 m ahead, 0.4 m left, 0.3 m up", for the phone and for each thing that was named, and the room `world`
+draws them from above. The phone's compass gives the Mac its heading. Each round of `mac/world.py` does this, and `world.py stay` does it with every new
+picture the phone took of itself. Where it is not sure, it says why and places nothing. macOS does not tell how wide the Mac's lens is: that is found
+from views with depth in them, and after three it is known.
+
+Measured on 2027-01-02 on made-up rooms, drawn with noise and the compression of a photo, the lens told 1 % wrong and the way up 0.7 degrees, in 20 rooms no
+limit was chosen by:
+
+| | rooms begun | pictures placed after | off, middle | nine of ten within | most |
+|---|---|---|---|---|---|
+| nobody moves | 13 of 14 | 182 of 182 | 5 to 6 cm | 10 cm | 29 cm |
+| someone walks through | 3 of 6 | 42 of 42 | 7 cm | 11 cm | 20 cm |
+
+It says itself how far it may be off, and was within that in 96 to 100 of 100. One picture takes 0.7 seconds. None of 90 questions with pictures of
+other rooms was taken for a known one. With someone walking through it mostly waits for a better pair to begin with; 17 of 30 such pairs were taken, at most
+2.7 degrees off. A room that shows nothing but one flat wall is not begun. How a real room does is not measured yet.
 
 ## Music
 
