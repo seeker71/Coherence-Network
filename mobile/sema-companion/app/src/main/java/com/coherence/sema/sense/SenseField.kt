@@ -121,34 +121,41 @@ class SenseField(private val context: Context) : SensorEventListener {
     private var lastAccel: FloatArray? = null
     private var lastMag: FloatArray? = null
     private var smoothedAccel = 0f
-    private var audioJob: Job? = null
 
-    fun start(scope: CoroutineScope) {
+    // While someone looks, the sensors answer at once; otherwise a few times a second, and told in bundles, which lets the
+    // processor sleep between them.
+    private var near: Boolean? = null
+    fun start(scope: CoroutineScope, near: Boolean = true) {
+        if (this.near == near) { if (near) startLocation(); return }      // the yes for the place may have come since
+        val first = this.near == null; this.near = near
         geoScope = scope
         val sm = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
         sensorManager = sm
+        sm.unregisterListener(this)
         listOf(Sensor.TYPE_ACCELEROMETER, Sensor.TYPE_MAGNETIC_FIELD).forEach { type ->
-            sm.getDefaultSensor(type)?.let { sm.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
+            sm.getDefaultSensor(type)?.let { if (near) sm.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) else sm.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL, 2_000_000) }
         }
         sm.getSensorList(Sensor.TYPE_LIGHT).forEach { sm.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
-        startLocation()
-        // Audio is owned by RoomEars now (one mic → both level and words); SenseField no longer
-        // opens the mic itself, so the two never contend for it.
+        if (first || near) startLocation()
     }
+
+    // Whether the phone is being felt: Android may stop telling an app without a screen.
+    @Volatile private var feltAt = 0L
+    fun feels(): Boolean = System.currentTimeMillis() - feltAt < 10_000
 
     fun mayHear(): Boolean = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
     fun stop() {
+        near = null
         sensorManager?.unregisterListener(this)
         RoomLight.glassRests()
-        audioJob?.cancel()
         _reading.value = _reading.value.copy(micLive = false)
     }
 
     override fun onSensorChanged(e: SensorEvent) {
         when (e.sensor.type) {
             Sensor.TYPE_ACCELEROMETER -> {
-                lastAccel = e.values.clone(); pulled = lastAccel
+                feltAt = System.currentTimeMillis(); lastAccel = e.values.clone(); pulled = lastAccel
                 val mag = sqrt(e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2])
                 val beyondGravity = abs(mag - 9.81f)
                 smoothedAccel = smoothedAccel * 0.8f + beyondGravity * 0.2f
@@ -223,45 +230,5 @@ class SenseField(private val context: Context) : SensorEventListener {
                 lm.getLastKnownLocation(provider)?.let { locationListener.onLocationChanged(it) }
             }
         } catch (e: Exception) { /* location stays unread — an honest gap, not a failure */ }
-    }
-
-    @SuppressLint("MissingPermission")
-    private fun startAudio(scope: CoroutineScope) {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)
-            != PackageManager.PERMISSION_GRANTED
-        ) return
-        audioJob?.cancel()
-        audioJob = scope.launch(Dispatchers.IO) {
-            val rate = 16000
-            val minBuf = AudioRecord.getMinBufferSize(
-                rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT
-            )
-            if (minBuf <= 0) return@launch
-            val recorder = try {
-                AudioRecord(
-                    MediaRecorder.AudioSource.MIC, rate,
-                    AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, minBuf * 2
-                )
-            } catch (e: Exception) { return@launch }
-            if (recorder.state != AudioRecord.STATE_INITIALIZED) { recorder.release(); return@launch }
-            val buf = ShortArray(minBuf)
-            try {
-                recorder.startRecording()
-                _reading.value = _reading.value.copy(micLive = true)
-                while (isActive) {
-                    val n = recorder.read(buf, 0, buf.size)
-                    if (n > 0) {
-                        var sum = 0.0
-                        for (i in 0 until n) sum += buf[i].toDouble() * buf[i].toDouble()
-                        val rms = sqrt(sum / n).roundToInt()
-                        _reading.value = _reading.value.copy(soundRms = rms)
-                    }
-                }
-            } finally {
-                try { recorder.stop() } catch (e: Exception) { }
-                recorder.release()
-                _reading.value = _reading.value.copy(micLive = false, soundRms = 0)
-            }
-        }
     }
 }

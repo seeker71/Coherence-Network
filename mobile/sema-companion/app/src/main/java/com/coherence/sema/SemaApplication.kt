@@ -7,5 +7,6 @@ class SemaApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashNote.keep(this)
+        Body.begin(this)
     }
 }

@@ -19,7 +19,8 @@ class MainActivity : ComponentActivity() {
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             // Whatever was granted, sense with it; whatever wasn't stays an honest "unread".
-            state.startSensing()
+            Body.shown(true)
+            com.coherence.sema.service.PresenceService.start(this)
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,8 +43,6 @@ class MainActivity : ComponentActivity() {
         // service alone cannot. Ask once for the battery-optimization whitelist — the standing
         // Doze network exemption that keeps "Urs's S23 Ultra" listed while it sleeps.
         com.coherence.sema.service.PresencePulse.ensureExemptFromDoze(this)
-        // Wire the local transport stacks up (LAN/mDNS live; more adapters plug in there).
-        com.coherence.sema.mesh.MeshTransports.startAll(this, com.coherence.sema.BuildConfig.VERSION_CODE)
         requestSenses()
     }
 
@@ -72,8 +71,7 @@ class MainActivity : ComponentActivity() {
         super.onPause()
     }
 
-    override fun onDestroy() {
-        state.stopSensing()
-        super.onDestroy()
-    }
+    // The body senses on without a screen, as far as Android lends the service its senses (Body).
+    override fun onStart() { super.onStart(); Body.shown(true) }
+    override fun onStop() { Body.shown(false); super.onStop() }
 }
