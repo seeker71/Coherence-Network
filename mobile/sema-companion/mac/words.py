@@ -46,8 +46,9 @@ def hear(path):
 
 def facts(heard, at, me, before):
     """Sentences as facts of this body, each in the next of its forty places."""
-    own = [f for f in before if f[0] == me and f[1].startswith("said ")]
-    n = int(max(own, key=lambda f: (f[4], int(f[1][5:])))[1][5:]) if own else 0; out = []
+    own = {int(f[1][5:]): f[4] for f in before if f[0] == me and f[1].startswith("said ")}; newest = max(own.values(), default=0)
+    # The last one is the newest whose next place is empty or older: 39 and 0 may be of one second.
+    n = next((k for k, when in own.items() if when == newest and own.get((k + 1) % MOST, -1) < newest), 0); out = []
     for begins, text in heard:
         for piece in pieces(re.sub(r"[|\x00-\x1f\x7f]", " ", text)):
             n = (n + 1) % MOST; out.append((me, f"said {n}", piece, "", int(at + begins), LASTS))
