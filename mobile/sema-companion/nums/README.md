@@ -71,7 +71,8 @@ sixth more or less would not turn the answer by more than 10 degrees. What lies 
 `mac/sight/marks.swift`).
 
 The first real room, 2027-01-02, with someone in the middle of both pictures and the phone held in the hand: of 4 pictures of the Mac with one of the phone, none
-was sure before; afterwards three were, and told the same way within 3 degrees. With the 0.45 m measured by sound 50 seconds later the phone was 0.4 m ahead and 0.1 m right,
+was sure before; afterwards three were, and told the same way within 3 degrees. Five pictures of the Mac taken a quarter of an hour later were not sure
+again: the phone's picture was dim and gave too few points. With points half as strong counted too, 7 of the 9 are sure, within some 7 degrees of each other. With the 0.45 m measured by sound 50 seconds later the phone was 0.4 m ahead and 0.1 m right,
 which nobody has checked with a tape. A first pair with something else large that moves can still be wrong while the Mac's lens is not known: in 80 made-up
 rooms with such a thing 59 were begun, 12 of them more than 10 degrees off.
 
