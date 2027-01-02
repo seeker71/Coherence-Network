@@ -1,6 +1,7 @@
 // sight pair A.jpg B.jpg FOCAL-B UP-X UP-Y UP-Z [FOCAL-A] : how two eyes stand to each other that see the same things, as JSON on one
 // line. FOCAL is the focal length as a part of the picture's longer side, FOCAL-A is found when it is not given. UP is the way up
-// in picture B: to the right, down, ahead; three zeros where nobody knows. The answer holds `sure` or why not in `why`; then, in lengths
+// in picture B: to the right, down, ahead; three zeros where nobody knows. After a word `also` may follow more pictures of B's eye near by, each with its four
+// numbers: where both look at one wall, they decide together (wall.swift). The answer holds `sure` or why not in `why`; then, in lengths
 // of the way from A to B, in the level frame of A (right, up, ahead): `eye`, where B is; `ahead`, where it looks; `tilt`, how far A
 // looks up, in degrees; `points`, each [across A, down A, right, up, ahead, across B, down B], across and down as parts of the picture; `off`, how far
 // its points lie from where they should, in pixels; `angle`, the middle angle between the two looks at a point, in degrees.
@@ -28,12 +29,16 @@ func numbers(_ from: Int) -> (Double, V3) {
     return (n[0], V3(n[1], n[2], n[3]))
 }
 
+// More pictures of B follow after a word `also`, each with its lens and its way up.
+let also: [String] = given.firstIndex(of: "also").map { i -> [String] in let rest = Array(given[(i + 1)...]); given = Array(given[..<i]); return rest } ?? []
+
 switch what {
 case "pair", "begin":
     guard given.count >= 6 else { refuse("sight pair A.jpg B.jpg FOCAL-B UP-X UP-Y UP-Z [FOCAL-A]") }
     let (focal, up) = numbers(2), known = given.count > 6 ? Double(given[6]) : nil, lock = NSLock(); var views: [Int: View] = [:]
     DispatchQueue.concurrentPerform(iterations: 2) { i in let v = i == 0 ? view(given[0], known, nil) : view(given[1], focal, up); lock.lock(); views[i] = v; lock.unlock() }
-    let c = compare(views[0]!, views[1]!)
+    let more = together(stride(from: 0, to: also.count - 4, by: 5).map { $0 }) { i -> View in let n = also[(i + 1)...(i + 4)].compactMap(Double.init); guard n.count == 4 else { refuse("also P.jpg FOCAL UP-X UP-Y UP-Z") }; return view(also[i], n[0], V3(n[1], n[2], n[3])) }
+    let c = compare(views[0]!, views[1]!, more)
     if what == "begin", c.stand != nil { let r = Room.begun(views[0]!, views[1]!, c); r.write(map); answer(c.said.merging(["known": r.marks.count]) { a, _ in a }) }
     answer(c.said)
 case "room":

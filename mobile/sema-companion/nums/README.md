@@ -70,10 +70,15 @@ from views with depth in them, and after three it is known. Where it does not co
 sixth more or less would not turn the answer by more than 10 degrees. What lies on people is left out, since they move: macOS finds them (`still` in
 `mac/sight/marks.swift`).
 
-The first real room, 2027-01-02, with someone in the middle of both pictures and the phone held in the hand: of 4 pictures of the Mac with one of the phone, none
-was sure before; afterwards three were, and told the same way within 3 degrees. Five pictures of the Mac taken a quarter of an hour later were not sure
-again: the phone's picture was dim and gave too few points. With points half as strong counted too, 7 of the 9 are sure, within some 7 degrees of each other. With the 0.45 m measured by sound 50 seconds later the phone was 0.4 m ahead and 0.1 m right,
-which nobody has checked with a tape. A first pair with something else large that moves can still be wrong while the Mac's lens is not known: in 80 made-up
+Where nearly all that both see lies on one wall, many stands fit the same pairs. Then what is known of rooms decides (`mac/sight/wall.swift`): a wall stands
+upright, the phone feels which way is up, and the Mac does not lean to a side. Its lens, its tilt and the wall are the same for each picture of the phone, so
+where one leaves it open `world.py` takes up to four more, and they decide together. Measured on 40 fresh made-up rooms with one wall, four pictures each: 18
+begun, 3 degrees off in the middle and 5.6 at most, where the general way with one picture was sure of 6 and wrong by 10 to 38 degrees in 3 of them. Of 40 fresh rooms with depth 38 were begun, 2.2 at most.
+
+The first real room, 2027-01-02, one wall with someone before it and the phone in the hand, 0.79 m away by sound: five pictures of the phone within 20 seconds,
+each asked with the others, put it 0.7 m ahead, 0.1 to 0.2 m right and 0.3 m up, and the wall 3.1 m ahead. Once begun with one of them, each other picture alone
+said the same to 0.1 m. Nobody has checked it with a tape.
+A first pair with something else large that moves can still be wrong while the Mac's lens is not known: in 80 made-up
 rooms with such a thing 59 were begun, 12 of them more than 10 degrees off.
 
 Measured on 2027-01-02 on made-up rooms, drawn with noise and the compression of a photo, the lens told 1 % wrong and the way up 0.7 degrees, in 20 rooms no

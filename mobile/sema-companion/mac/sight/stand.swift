@@ -86,11 +86,11 @@ struct Two {                                  // pairs in pixels from the middle
 }
 
 // The pairs that one flat thing, or one pair of eyes, explains: the false ones are seldom among them.
-func agreed(_ t: Two, _ lot: inout Lot) -> [Int] {
+func agreed(_ t: Two, _ lot: inout Lot, wall: Bool = false) -> [Int] {
     let n = t.a.count, by = 1 / 400.0; var best: [Int] = []
     let a = t.a.map { $0 * by }, b = t.b.map { $0 * by }, near = 4 * by
     for round in 0..<3_000 {
-        let flat = round % 2 == 0, need = flat ? 4 : 8; var pick = Set<Int>(); while pick.count < need { pick.insert(lot.next(n)) }
+        let flat = wall || round % 2 == 0, need = flat ? 4 : 8; var pick = Set<Int>(); while pick.count < need { pick.insert(lot.next(n)) }
         var rows: [[Double]] = [], to: [Double] = []
         for i in pick {
             let p = a[i], q = b[i]
@@ -120,20 +120,31 @@ func agreed(_ t: Two, _ lot: inout Lot) -> [Int] {
 struct Compared { let said: [String: Any], stand: Stand?, pairs: [(Int, Int)] }
 func no(_ why: String, _ more: [String: Any] = [:]) -> Compared { Compared(said: more.merging(["sure": false, "why": why]) { a, _ in a }, stand: nil, pairs: []) }
 
+// Where nearly all that fits lies on one flat thing, only what is known of walls tells how the eyes stand (wall.swift), and what
+// small steps find alone may be sure and wrong. Where there is depth it is the other way round; a little of it is enough where
+// other halves of the pairs say the same to three degrees.
+func compare(_ a: View, _ b: View, _ more: [View] = []) -> Compared {
+    let free = compared(a, b); guard let all = free.said["agree"] as? Int else { return free }
+    if free.stand != nil, (free.said["loose"] as! Double) < 3 { return free }
+    if b.up != nil {
+        let wall = compared(a, b, wall: true, more), flat = wall.said["agree"] as? Int ?? 0
+        if Double(flat) >= 0.75 * Double(all) { return wall }
+    }
+    return free.stand != nil ? free : usually(a, b) ?? free
+}
 // How wide the lens of A is often does not come out of one pair, and then neither does where B is. So it is taken for a usual
 // one, and `loose` says how far B would be turned about A if the lens were a sixth longer or shorter.
-func compare(_ a: View, _ b: View) -> Compared {
-    let free = compared(a, b); if a.focal != nil || free.stand != nil || free.said["fit"] == nil { return free }
+func usually(_ a: View, _ b: View) -> Compared? {
+    if a.focal != nil { return nil }
     func with(_ f: Double) -> Compared { var v = a; v.focal = f; return compared(v, b) }
-    let c = with(0.72)
-    guard let s = c.stand else { return free }
+    let c = with(0.72); guard let s = c.stand else { return nil }
     func eye(_ s: Stand) -> V3 { -(s.turn.transpose * s.way) }
     var loose = c.said["loose"] as! Double
-    for f in [0.61, 0.84] { guard let o = with(f).stand else { return free }; loose = max(loose, acos(max(-1, min(1, simd_dot(eye(s), eye(o))))) * 180 / .pi) }
-    if loose > 10 { return free }
+    for f in [0.61, 0.84] { guard let o = with(f).stand else { return nil }; loose = max(loose, acos(max(-1, min(1, simd_dot(eye(s), eye(o))))) * 180 / .pi) }
+    if loose > 10 { return nil }
     return Compared(said: c.said.merging(["loose": loose, "usual": true]) { _, n in n }, stand: s, pairs: c.pairs)
 }
-func compared(_ a: View, _ b: View) -> Compared {
+func compared(_ a: View, _ b: View, wall: Bool = false, _ more: [View] = []) -> Compared {
     let lock = NSLock()
     var had = Set<String>(); let same = pairs(a.seen, b.seen).filter { let p = a.seen.at[$0.0], q = b.seen.at[$0.1]; return had.insert("\(Int(p.x / 2)) \(Int(p.y / 2)) \(Int(q.x / 2)) \(Int(q.y / 2))").inserted }
     let counts: [String: Any] = ["marks": [a.seen.at.count, b.seen.at.count], "alike": same.count]
@@ -141,30 +152,40 @@ func compared(_ a: View, _ b: View) -> Compared {
 
     let long = a.long, known = a.focal
     let two = Two(a: same.map { a.middled($0.0) }, b: same.map { b.middled($0.1) }, fb: b.focal! * b.long, usual: (known ?? 0.78) * long, up: b.up)
-    var lot = Lot(s: 7); let kept = agreed(two, &lot)
+    var lot = Lot(s: 7); let kept = agreed(two, &lot, wall: wall)
     if kept.count < 24 { return no("they see nothing in common", counts.merging(["agree": kept.count]) { a, _ in a }) }
 
-    // From many first guesses, since small steps end in the nearest hollow: how far B is turned to the side and up, and where it stands.
-    let some = stride(from: 0, to: kept.count, by: max(1, kept.count / 60)).map { kept[$0] }, free = known == nil
-    var guesses: [Stand] = []
-    for side in [-75.0, -50, -25, 0, 25, 50, 75] { for tip in [-25.0, 0, 25] { for way in [V3(1, 0, 0), V3(0, 1, 0), V3(0, 0, 1), V3(1, 0, 1), V3(1, 0, -1), V3(1, 1, 0), V3(1, -1, 0), V3(0, 1, 1), V3(0, 1, -1)] {
-        guesses.append(Stand(turn: turning(V3(tip * .pi / 180, 0, 0)) * turning(V3(0, side * .pi / 180, 0)), way: simd_normalize(way), f: two.usual))
-    } } }
-    var ends = [(Stand, Double)](repeating: (guesses[0], .infinity), count: guesses.count)
-    DispatchQueue.concurrentPerform(iterations: guesses.count) { i in let e = two.refined(guesses[i], some, 25, soft: 2, free: free); lock.lock(); ends[i] = e; lock.unlock() }
-    ends.sort { $0.1 < $1.1 }
-    // The best few are finished on all pairs; of those that fit as well, the one with the things before both eyes.
-    var done: [(Stand, Double, Int)] = []
-    var distinct: [Stand] = []
-    for e in ends where distinct.count < 30 && !distinct.contains(where: { o in
-        min(simd_distance(o.way, e.0.way), simd_distance(o.way, -e.0.way)) < 0.08 && simd_quatd(o.turn * e.0.turn.transpose).angle < 0.05 && abs(log(o.f / e.0.f)) < 0.05 }) { distinct.append(e.0) }
-    for e in distinct { let r = two.refined(two.facing(e, kept).0, kept, 40, soft: 1.5, free: free), f = two.facing(r.0, kept); done.append((f.0, r.1, f.1)) }
-    let front = done.map(\.2).max()!; done = done.filter { Double($0.2) >= 0.9 * Double(front) }.sorted { $0.1 < $1.1 }
-    // Weighed against how finely the best one fits, and not finer than a lens is true, a third of a pixel.
-    let fine = max(0.35, 1.5 * kept.map { abs(two.off(done[0].0, $0)) }.sorted()[kept.count / 2])
-    func odds(_ s: Stand) -> Double { kept.reduce(pow(two.lean(s), 2) + (free ? pow(log(s.f / two.usual) / 0.25, 2) : 0)) { $0 + min(9, pow(two.off(s, $1) / fine, 2)) } }
-    done = done.map { ($0.0, odds($0.0), $0.2) }.sorted { $0.1 < $1.1 }
-    let best = done[0].0
+    let free = known == nil; var best: Stand, done: [(Stand, Double, Int)] = [], front: Int, loose = 0.0
+    if wall {
+        // Each other picture of B that shows enough of the same wall has a say.
+        let looks = [(two, kept)] + more.compactMap { m in
+            let s = pairs(a.seen, m.seen), t = Two(a: s.map { a.middled($0.0) }, b: s.map { m.middled($0.1) }, fb: m.focal! * m.long, usual: two.usual, up: m.up); if s.count < 24 || m.up == nil { return nil }
+            let on = agreed(t, &lot, wall: true); return on.count < 24 ? nil : (t, on)
+        }
+        guard b.up != nil, let w = byWall(long, known, looks.map { t, on in Look(a: on.map { t.a[$0] }, b: on.map { t.b[$0] }, fb: t.fb, up: t.up!) }) else { return no("more than one place would fit", counts.merging(["agree": kept.count]) { a, _ in a }) }
+        best = w.stand; loose = w.loose; front = kept.reduce(0) { $0 + (two.meet(best, $1) == nil ? 0 : 1) }
+    } else {
+        // From many first guesses, since small steps end in the nearest hollow: how far B is turned to the side and up, and where it stands.
+        let some = stride(from: 0, to: kept.count, by: max(1, kept.count / 60)).map { kept[$0] }
+        var guesses: [Stand] = []
+        for side in [-75.0, -50, -25, 0, 25, 50, 75] { for tip in [-25.0, 0, 25] { for way in [V3(1, 0, 0), V3(0, 1, 0), V3(0, 0, 1), V3(1, 0, 1), V3(1, 0, -1), V3(1, 1, 0), V3(1, -1, 0), V3(0, 1, 1), V3(0, 1, -1)] {
+            guesses.append(Stand(turn: turning(V3(tip * .pi / 180, 0, 0)) * turning(V3(0, side * .pi / 180, 0)), way: simd_normalize(way), f: two.usual))
+        } } }
+        var ends = [(Stand, Double)](repeating: (guesses[0], .infinity), count: guesses.count)
+        DispatchQueue.concurrentPerform(iterations: guesses.count) { i in let e = two.refined(guesses[i], some, 25, soft: 2, free: free); lock.lock(); ends[i] = e; lock.unlock() }
+        ends.sort { $0.1 < $1.1 }
+        // The best few are finished on all pairs; of those that fit as well, the one with the things before both eyes.
+        var distinct: [Stand] = []
+        for e in ends where distinct.count < 30 && !distinct.contains(where: { o in
+            min(simd_distance(o.way, e.0.way), simd_distance(o.way, -e.0.way)) < 0.08 && simd_quatd(o.turn * e.0.turn.transpose).angle < 0.05 && abs(log(o.f / e.0.f)) < 0.05 }) { distinct.append(e.0) }
+        for e in distinct { let r = two.refined(two.facing(e, kept).0, kept, 40, soft: 1.5, free: free), f = two.facing(r.0, kept); done.append((f.0, r.1, f.1)) }
+        front = done.map(\.2).max()!; done = done.filter { Double($0.2) >= 0.9 * Double(front) }.sorted { $0.1 < $1.1 }
+        // Weighed against how finely the best one fits, and not finer than a lens is true, a third of a pixel.
+        let fine = max(0.35, 1.5 * kept.map { abs(two.off(done[0].0, $0)) }.sorted()[kept.count / 2])
+        func odds(_ s: Stand) -> Double { kept.reduce(pow(two.lean(s), 2) + (free ? pow(log(s.f / two.usual) / 0.25, 2) : 0)) { $0 + min(9, pow(two.off(s, $1) / fine, 2)) } }
+        done = done.map { ($0.0, odds($0.0), $0.2) }.sorted { $0.1 < $1.1 }
+        best = done[0].0
+    }
     func apart(_ a: V3, _ b: V3) -> Double { acos(max(-1, min(1, simd_dot(a, b)))) * 180 / .pi }
     func eyeOf(_ s: Stand) -> V3 { -(s.turn.transpose * s.way) }
 
@@ -172,8 +193,7 @@ func compared(_ a: View, _ b: View) -> Compared {
     if on.count < 24 || Double(front) < 0.8 * Double(kept.count) { return no("what they see does not fit together", counts.merging(["agree": kept.count, "fit": on.count]) { a, _ in a }) }
     let met = on.map { ($0, two.meet(best, $0)!) }, angles = met.map(\.1.1).sorted(), angle = angles[angles.count / 2]
     // How firm it is: the same looked for with other halves of the pairs, and the other answers that fit nearly as well.
-    var loose = 0.0
-    for k in 0..<8 { var l = Lot(s: UInt64(k) + 11); let half = on.filter { _ in l.next(2) == 0 }; if half.count >= 8 { let h = two.facing(two.refined(best, half, 15, soft: 1.5, free: free).0, half).0; loose = max(loose, apart(eyeOf(h), eyeOf(best))) } }
+    for k in 0..<(wall ? 0 : 8) { var l = Lot(s: UInt64(k) + 11); let half = on.filter { _ in l.next(2) == 0 }; if half.count >= 8 { let h = two.facing(two.refined(best, half, 15, soft: 1.5, free: free).0, half).0; loose = max(loose, apart(eyeOf(h), eyeOf(best))) } }
     for d in done.dropFirst() where d.1 - done[0].1 < 60 * max(1, done[0].1 / Double(kept.count)) { loose = max(loose, apart(eyeOf(d.0), eyeOf(best))) }
 
     // The level frame of A: up as B feels it, or the picture's own up; ahead where A looks over the ground.
@@ -190,6 +210,6 @@ func compared(_ a: View, _ b: View) -> Compared {
     // Where the people were left out already, what remains are false pairs, and one in ten does no harm to the others.
     if Double(on.count) < (a.seen.people || b.seen.people ? 0.9 : 0.97) * Double(kept.count) { return no("something moved between the two looks", said) }
     if angle < 1.5 { return no("they stand too close together for what they see", said) }
-    if loose > 10 { return no("more than one place would fit", said) }
-    return Compared(said: said.merging(["sure": true]) { a, _ in a }, stand: best, pairs: on.map { same[$0] })
+    if loose > (wall ? 6 : 10) { return no("more than one place would fit", said) }
+    return Compared(said: said.merging(["sure": true, "wall": wall]) { a, _ in a }, stand: best, pairs: on.map { same[$0] })
 }

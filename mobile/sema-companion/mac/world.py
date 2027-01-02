@@ -17,7 +17,7 @@ which stand for ten minutes and go into dialog-log.md, on this Mac alone; takes 
 stand is decided by the same NUMS program the phone asks (nums/world.words). Prints the map; keeps it in
 world.tsv beside this file, and in world-log.tsv each fact that says something new.
 """
-import datetime, fcntl, json, os, re, socket, struct, subprocess, sys, threading, time, urllib.request
+import datetime, fcntl, json, os, re, shutil, socket, struct, subprocess, sys, tempfile, threading, time, urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import music, sight, space, words
@@ -177,15 +177,34 @@ def things(seen, words, stood={}):
             best[thing] = (sure, f"{sure:.0%} by {eye}{to}", where, at)
     return [fact(ME, f"thing {t}", value, where, at, SEEN_FOR) for t, (_, value, where, at) in best.items()] + [fact(ME, f"stands {t}", place, "", at) for t, (_, place, at) in places.items()], ""
 
-def placed(own, taken, metres):
+def placed(own, taken, metres, again=None):
     """Where the eye of another body was as it took its last picture that shows a place known here, seen from this Mac:
-    (picture, place) or (None, why). `own` is a picture of this Mac of now, or None."""
+    (picture, place) or (None, why). `own` is a picture of this Mac of now, or None. `again` takes new pictures: where one leaves
+    open where it was, up to four more decide together with it."""
     why = "it does not say how its lens is" if not any(p[5] for p in taken) else "its pictures are old"
     for p in sorted((p for p in taken if p[5] and now() - p[2] < 90), key=lambda p: p[1]):
         s = sight.see(p[0], p[5], own, metres)
+        if s.get("why") == sight.OPEN and own and again: s = settled(own, taken, p, metres, again)
         if "why" not in s: return p, s
         why = s["why"]
     return None, why
+
+def settled(own, taken, p, metres, again):
+    """The same with more pictures of that eye. New ones come to the same files, so those of before are put back after."""
+    with tempfile.TemporaryDirectory() as d:
+        aside = {q[0]: shutil.copy(q[0], d) for q in taken}; also, s, last = [], {"why": sight.OPEN}, p[2]
+        try:
+            for n in range(4):
+                try: new = next((q for q in again() if q[1] == p[1] and q[5] and q[2] > last), None)      # the same once more would say nothing new
+                except OSError: break
+                if not new: continue
+                last = new[2]
+                also.append((shutil.copy(new[0], os.path.join(d, f"more-{n}.jpg")), new[5]))
+                s = sight.see(aside[p[0]], p[5], own, metres, also)
+                if s.get("why") != sight.OPEN: break
+        finally:
+            for to, was in aside.items(): shutil.copy(was, to)
+    return s
 
 def stands(organ, p, s):
     """What that says, as facts of this Mac, and which way this Mac looks by the other's compass, or None."""
@@ -376,7 +395,7 @@ def once():
         else: notes.append("the phone's ear is closed: it plays music, or Sema was not opened since its last update or restart; the distance is not measured")
         others += [f for f in facts if f[0] != ME]
         if taken:
-            p, s = placed(own if seen else None, taken, metres)
+            p, s = placed(own if seen else None, taken, metres, lambda: list(ask_pictures(organ, address, port, b"eye|now\n")))
             if p:
                 placings, turned = stands(organ, p, s); mine += placings
                 if turned is not None and seen: seen[0] = (*seen[0][:3], turned, *seen[0][4:])
