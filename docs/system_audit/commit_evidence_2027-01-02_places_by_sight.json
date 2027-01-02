@@ -1,0 +1,113 @@
+{
+  "date": "2027-01-02",
+  "thread_branch": "claude/places-by-sight",
+  "commit_scope": "The shared world map tells where the phone and the things around stand, found from what two eyes both see and the distance by sound.",
+  "files_owned": [
+    "docs/system_audit/commit_evidence_2027-01-02_places_by_sight.json",
+    "mobile/sema-companion/README.md",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Rooms.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/Meeting.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/World.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/CameraEye.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/SenseField.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/RoomView.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/ThingsTest.kt",
+    "mobile/sema-companion/mac/install.sh",
+    "mobile/sema-companion/mac/names.swift",
+    "mobile/sema-companion/mac/sight.py",
+    "mobile/sema-companion/mac/sight.swift",
+    "mobile/sema-companion/mac/world.py",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/draws",
+    "mobile/sema-companion/nums/readings",
+    "mobile/sema-companion/nums/rooms/world.words"
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2027-01-02_places_by_sight.json",
+    "mobile/sema-companion/README.md",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/AppState.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/Rooms.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/Meeting.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/mesh/World.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/CameraEye.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/SenseField.kt",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/ui/RoomView.kt",
+    "mobile/sema-companion/app/src/test/java/com/coherence/sema/core/ThingsTest.kt",
+    "mobile/sema-companion/mac/install.sh",
+    "mobile/sema-companion/mac/names.swift",
+    "mobile/sema-companion/mac/sight.py",
+    "mobile/sema-companion/mac/sight.swift",
+    "mobile/sema-companion/mac/world.py",
+    "mobile/sema-companion/nums/README.md",
+    "mobile/sema-companion/nums/draws",
+    "mobile/sema-companion/nums/readings",
+    "mobile/sema-companion/nums/rooms/world.words"
+  ],
+  "change_intent": "runtime_feature",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "places-by-sight-20270102"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "The unit tests pass, the bundle gave its 85 expected answers, the APK assembles. On made-up rooms with known places it was sure in 42 of 46 with depth, at most 3.3 degrees off; of 105 pairs of pictures with nothing in common none was taken for the same. A whole round of the Mac with a stand-in phone placed the phone to a tenth of a metre and gave the right heading.",
+    "commands": [
+      "./gradlew :app:testDebugUnitTest :app:assembleDebug",
+      "mobile/sema-companion/mac/install.sh"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "The phone takes the new APK with its next beat."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/mac/sight.swift",
+    "mobile/sema-companion/mac/sight.py",
+    "mobile/sema-companion/app/src/main/java/com/coherence/sema/sense/CameraEye.kt",
+    "mobile/sema-companion/nums/rooms/world.words"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "The map draws from above where the phone and the named things stand, seen from the Mac, or says why it cannot tell.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Open Sema, hold the phone so that its back sees the wall the Mac looks at, and run python3 ~/.coherence-presence/world.py"
+    ]
+  }
+}
