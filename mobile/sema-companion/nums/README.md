@@ -63,6 +63,10 @@ makes the points it shows more exact and adds new ones. So no sound is needed ag
 moved finds itself. The eyes tell every direction but no length: the length is the distance measured by sound, the middle of all measured in that room.
 Rooms are files beside `mac/sight.py` on the Mac, which hold points and looks, not pictures.
 
+For the distance each plays a tone of 50 ms, 15 to 19 kHz, and hears both (`mac/span.py`, `mesh/SoundSpan.kt`). The phone hands the Mac the 1.8 s it heard
+(`sound|ear`), and the Mac looks through both recordings: where one hears the other clearly, that tells where a faint tone must lie in the other. So how well it is found
+needs no new app. The Mac plays its tone at a volume of 75 and then puts back what was set, where nothing else plays and only its own speakers hear it.
+
 Facts `stands NAME` say it from the Mac's eye, "2.2 m ahead, 0.4 m left, 0.3 m up", for the phone and for each thing that was named, and the room `world`
 draws them from above. The phone's compass gives the Mac its heading. Each round of `mac/world.py` does this, and `world.py stay` does it with every new
 picture the phone took of itself. Where it is not sure, it says why and places nothing. macOS does not tell how wide the Mac's lens is: that is found

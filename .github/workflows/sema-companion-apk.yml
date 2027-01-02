@@ -16,6 +16,8 @@ on:
       # NUMS programs reach the phone without a new app (sema-pocket.yml), and each new app asks for a tap.
       - "!mobile/sema-companion/**/*.md"
       - "!mobile/sema-companion/nums/**"
+      # What only the Mac runs is no part of the app, and each new app closes its eye and ear until it is opened.
+      - "!mobile/sema-companion/mac/**"
       - "mobile/sema-companion/nums/phone.h"
       - "form"
       - "form/**"

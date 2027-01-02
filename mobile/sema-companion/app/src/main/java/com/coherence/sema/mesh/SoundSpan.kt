@@ -3,7 +3,8 @@ package com.coherence.sema.mesh
 // SoundSpan: how far two bodies are apart, by sound. Both listen; each plays one short, very high tone and
 // notes in its own recording how many samples lie between its own tone and the other's. No clock is shared:
 // what the two counts differ by is the way of sound there and back (Peng et al., BeepBeep, SenSys 2007).
-// The recording is looked through here and let go; only the count leaves the phone.
+// The recording is looked through here and let go. A body that asks "sound|ear" gets the 1.8 s themselves and does the finding,
+// so how well that is done needs no new app.
 
 import android.annotation.SuppressLint
 import android.media.AudioAttributes
@@ -11,6 +12,8 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.AudioTrack
 import android.media.MediaRecorder
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
@@ -57,14 +60,24 @@ object SoundSpan {
         return Found(at, fits[best] / rest)
     }
 
-    // Listens, says when it does, plays the phone's tone, and answers by how many samples its own came after the other's.
-    @SuppressLint("MissingPermission")
+    // By how many samples its own tone came after the other's, or why that is not known.
     fun count(listening: () -> Unit): String {
+        val (heard, why) = listen(listening); if (heard == null) return why
+        val (own, other) = both(heard, rising = true)
+        return if (own == null) "own tone unheard" else if (other == null) "other tone unheard" else "${own.at - other.at}"
+    }
+
+    // As other bodies read it: 16 bit, the low octet first.
+    fun bytes(heard: ShortArray): ByteArray = ByteBuffer.allocate(heard.size * 2).order(ByteOrder.LITTLE_ENDIAN).also { it.asShortBuffer().put(heard) }.array()
+
+    // Listens, says when it does, plays the phone's tone, and gives the 1.8 s it heard, or why it heard nothing.
+    @SuppressLint("MissingPermission")
+    fun listen(listening: () -> Unit): Pair<ShortArray?, String> {
         val heard = ShortArray(RATE * 9 / 5)
         val source = MediaRecorder.AudioSource.VOICE_RECOGNITION   // the one without gain control and echo removal
         val least = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val ear = AudioRecord(source, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(least, RATE))
-        if (ear.state != AudioRecord.STATE_INITIALIZED) { ear.release(); return "no ear" }
+        if (ear.state != AudioRecord.STATE_INITIALIZED) { ear.release(); return null to "no ear" }
         val tone = tone(rising = true); val loud = ShortArray(tone.size) { (tone[it] * 26_000).toInt().toShort() }
         val mouth = AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
@@ -76,15 +89,13 @@ object SoundSpan {
             var had = 0; var told = false; var played = false
             while (had < heard.size) {
                 val n = ear.read(heard, had, min(960, heard.size - had))
-                if (n <= 0) return "no ear"
+                if (n <= 0) return null to "no ear"
                 had += n
                 if (!told) { told = true; listening() }
                 if (!played && had >= RATE * 9 / 10) { played = true; mouth.play() }
             }
         } finally { runCatching { ear.stop() }; ear.release(); mouth.release() }
-        if (heard.all { it.toInt() == 0 }) return "the ear is closed"
-        val (own, other) = both(heard, rising = true)
-        return if (own == null) "own tone unheard" else if (other == null) "other tone unheard" else "${own.at - other.at}"
+        return if (heard.all { it.toInt() == 0 }) null to "the ear is closed" else heard to ""
     }
 
     // The own tone is far louder than the other and would pass for it, so it is taken out, with 100 ms of its echo.

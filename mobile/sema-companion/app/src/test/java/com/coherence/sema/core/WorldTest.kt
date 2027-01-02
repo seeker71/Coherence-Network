@@ -74,6 +74,7 @@ class WorldTest {
             assertEquals(setOf("name", "motion", "doors"), told.filter { it.by != "mac" }.map { it.what }.toSet())
             say("fact|mac|apart phone|1.24 m|the study|$now|60"); say("fact|lamp|light|on||$now|60"); say("world|end")
             assertEquals("world|taken", from.readLine())
+            say("sound|ear"); assertEquals("sound|the ear is not free", from.readLine())
             say("sound|span"); assertEquals("sound|the ear is not free", from.readLine())
         }
         meeting.join(5_000)
@@ -94,6 +95,7 @@ class WorldTest {
             val (phoneOwn, phoneOther) = SoundSpan.both(phone, rising = true); val (macOwn, macOther) = SoundSpan.both(mac, rising = false)
             assertEquals(2.0 * way, (macOther!!.at - macOwn!!.at - (phoneOwn!!.at - phoneOther!!.at)).toDouble(), 3.0)
         }
+        assertEquals(listOf<Byte>(1, 0, -2, -1, 0, 1), SoundSpan.bytes(shortArrayOf(1, -2, 256)).toList())
         assertNull(SoundSpan.find(room(3), true))
         assertNull(SoundSpan.find(ShortArray(SoundSpan.RATE), true))
     }

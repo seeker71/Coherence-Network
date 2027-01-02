@@ -70,6 +70,7 @@ object Body {
     // A screen of the app is open, or no longer; the service has the microphone, or not.
     fun shown(on: Boolean) { shown = on; wake(); senseField.start(scope, near = on); ear() }
     fun lent(toService: Boolean) { lentToService = toService; ear() }
+    fun senses() = lentToService
     private fun ear() = scope.launch {
         val now = (shown || lentToService) && senseField.mayHear()
         if (now == hears) return@launch

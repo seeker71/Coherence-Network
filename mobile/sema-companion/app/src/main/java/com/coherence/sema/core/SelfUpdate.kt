@@ -17,11 +17,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
+import com.coherence.sema.Body
 import com.coherence.sema.BuildConfig
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Calendar
 
 object SelfUpdate {
     private const val RELEASE_API =
@@ -37,6 +39,9 @@ object SelfUpdate {
     }
 
     fun waiting(said: String?, version: Int, here: Int): String? = said?.takeIf { version > here }
+
+    // A new app closes the eye and the ear until someone opens it. So where they are open it waits for the night, three days at most.
+    fun timely(senses: Boolean, hour: Int, waited: Long): Boolean = !senses || hour in 1..4 || waited > 3 * 86_400_000L
 
     // Whole when it has the size the release names. A download that stopped halfway is not.
     fun whole(file: File, size: Long): Boolean = file.exists() && file.length() > 0 && (size <= 0 || file.length() == size)
@@ -72,6 +77,7 @@ object SelfUpdate {
             apk.delete()
             if (!part.renameTo(apk)) return
         }
+        if (!timely(Body.senses(), Calendar.getInstance().get(Calendar.HOUR_OF_DAY), System.currentTimeMillis() - apk.lastModified())) return
         installSilently(context, apk, remoteCode)
     }
 
