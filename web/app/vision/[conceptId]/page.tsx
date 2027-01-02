@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getApiBase } from "@/lib/api";
-import type { Concept, Edge, RelatedItems, LCConcept } from "@/lib/types/vision";
+import type { Concept, Edge, RelatedItems, LCConcept, Wording } from "@/lib/types/vision";
 import { LocaleSwitcher } from "@/components/LocaleSwitcher";
 import {
   DEFAULT_LOCALE,
@@ -14,6 +14,7 @@ import {
 import { createTranslator } from "@/lib/i18n";
 import { createLocaleFetch } from "@/lib/locale-fetch";
 
+import { DraftNote } from "./_components/DraftNote";
 import { LevelBadge } from "./_components/LevelBadge";
 import { StoryContent } from "./_components/StoryContent";
 import { ConnectedConcepts } from "./_components/ConnectedConcepts";
@@ -86,6 +87,17 @@ async function fetchRelated(id: string): Promise<RelatedItems> {
   } catch { return empty; }
 }
 
+async function fetchWording(id: string, lang: LocaleCode): Promise<Wording | null> {
+  if (lang === DEFAULT_LOCALE) return null;
+  const base = getApiBase();
+  try {
+    const res = await fetch(`${base}/api/translations/concept/${id}?lang=${lang}`, { next: { revalidate: 30 } });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data?.items?.find((w: Wording) => w.status === "canonical") ?? null;
+  } catch { return null; }
+}
+
 /* ── Metadata ──────────────────────────────────────────────────────── */
 
 export async function generateMetadata({
@@ -144,11 +156,12 @@ export default async function VisionConceptPage({
   const lang: LocaleCode = isSupportedLocale(rawLang) ? rawLang : DEFAULT_LOCALE;
   const t = createTranslator(lang);
 
-  const [concept, edges, related, allLC] = await Promise.all([
+  const [concept, edges, related, allLC, wording] = await Promise.all([
     fetchConcept(conceptId, lang),
     fetchEdges(conceptId),
     fetchRelated(conceptId),
     fetchAllLC(lang),
+    fetchWording(conceptId, lang),
   ]);
 
   if (!concept) notFound();
@@ -269,6 +282,9 @@ export default async function VisionConceptPage({
           >
             {concept.description}
           </p>
+          {!translationPending && (
+            <DraftNote wording={wording} t={t} onImage={!!visual} invite={hasStory} />
+          )}
           <ReaderPresence conceptId={conceptId} />
           <ReadPing conceptId={conceptId} />
         </div>
