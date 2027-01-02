@@ -100,7 +100,10 @@ so, which tokens a language may write, its languages, and where the letters of e
 
 `core/Hearing.kt` picks the pack for the phone's language, fetches it when someone taps in the room `self`, and keeps it only when its digest is the one the seed
 names. `voice/OwnEar.kt` cuts the sound where someone pauses. It plays no tone and asks for no audio focus; while music plays the ear rests, as before.
-No sound and no words are kept in a file, and none leave the phone. Without a pack the ear says how loud it is and makes no words. It never asks Android's
+No sound is kept or sent. The words stand on the map the bodies near by share (`sense/Talk.kt`), each sentence as the fact `said N` for ten minutes, forty of each
+body; the phone keeps its own in no file, and the server is told none. `words|live` on the line between two bodies brings each sentence as it is heard. The Mac makes words with the
+seed's own `hearing/run.ck` (`mac/words.py`) and writes what was said into its `dialog-log.md`. Measured on 2027-01-02 with the English pack on the Mac: 21 recordings of engines, sea, rain,
+fire and noise and 10 of music gave no word at all; talk under music as loud gave most of its words, some of them wrong. Without a pack the ear says how loud it is and makes no words. It never asks Android's
 recogniser: that one plays a tone as a notification each time it ends and begins.
 
 ## Foretelling

@@ -3,7 +3,8 @@ package com.coherence.sema.mesh
 // World: one map of what the bodies of this mesh sense, and every body holds a copy. A fact says what was
 // sensed, where, when, by whom, and for how long it counts. When two bodies meet, each gives the other all it
 // holds, so what one heard reaches a third it never met. Which facts still stand is one rule for all of them,
-// a NUMS program (nums/world.words). The things a body recognized are facts like any other, "thing chair".
+// a NUMS program (nums/world.words). The things a body recognized are facts like any other, "thing chair",
+// and so are the sentences it heard, "said 7".
 
 import com.coherence.sema.core.Nums
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,7 +28,8 @@ object World {
     private val _heard = MutableStateFlow<List<Fact>>(emptyList())        // what the others said
     val heard: StateFlow<List<Fact>> = _heard
 
-    fun clean(word: String): String = word.replace(Regex("[|\\p{Cntrl}]"), " ").trim().take(160)
+    fun letters(text: String): String = text.replace(Regex("[|\\p{Cntrl}]"), " ").trim()
+    fun clean(word: String): String = letters(word).take(160)
     fun seconds(): Long = System.currentTimeMillis() / 1000
 
     fun fact(line: String): Fact? {
@@ -39,9 +41,10 @@ object World {
     }
 
     // The first line of a meeting, "sema-mesh|organ|version|name=value|…", holds what its speaker senses now,
-    // but for the things it saw and the music it heard: those keep when that was, and are told as facts.
+    // but for the things it saw, the music and the words it heard: those keep when that was, and are told as facts.
+    fun greets(what: String) = what != "music" && !what.startsWith("thing ") && !what.startsWith("said ")
     fun greeting(organ: String, version: Int): String =
-        (listOf("sema-mesh", organ, "$version") + own().filter { !it.what.startsWith("thing ") && it.what != "music" }.map { "${clean(it.what)}=${clean(it.value)}" }).joinToString("|")
+        (listOf("sema-mesh", organ, "$version") + own().filter { greets(it.what) }.map { "${clean(it.what)}=${clean(it.value)}" }).joinToString("|")
     fun greeted(line: String, now: Long = seconds()): List<Fact>? {
         val said = line.split("|")
         if (said.size < 3 || said[0] != "sema-mesh" || said[1].isBlank()) return null

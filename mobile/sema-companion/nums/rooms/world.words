@@ -26,6 +26,17 @@
         (tuple "bar apart" (tuple "title" "The room in 3D") (tuple "small body" "open ⤢"))
         (tuple "when" "room-size" (tuple "text ink" "{room-size}"))
         (tuple "unless" "room-size" (tuple "text" "Not walked yet."))))
+    (tuple "section" "what was just said")
+    (if (heard-live = 1) (tuple "when" "partial" (tuple "text" "Someone is talking …")) (tuple))
+    (if (count-talk = 0) (tuple) (tuple
+        "panel"
+        (tuple
+          "each"
+          "talk"
+          (tuple "say body" "{text}")
+          (tuple "text dim" "{name} · {at}"))))
+    (tuple "when" "heard-note" (tuple "text dim" "This phone: {heard-note}"))
+    (tuple "text" "Each body with an ear puts the sentences it hears here as they are said. After ten minutes they fall off.")
     (tuple "section" "music in the air")
     (if (count-music = 0) (tuple
         "text"
