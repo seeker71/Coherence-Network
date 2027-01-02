@@ -220,8 +220,9 @@ def hear():
     said, level, why = music.listen(nums, ear)
     return ([fact(ME, "sound", loudness(level), "", at)] if level else [fact(ME, "ear", "closed", "", at)]) + ([fact(ME, "music", said, "", at, PLAYED_FOR)] if said else []) + words.facts(talk, at, ME, kept()), why
 
-def far(address, port):
-    try: said = json.loads(subprocess.run([sys.executable, os.path.join(HERE, "span.py"), address, str(port)], capture_output=True, text=True, timeout=25).stdout)
+def far(address, port, rounds=7):
+    """Metres to a body by sound, or why not. One that walks is asked once: between two rounds it has gone on."""
+    try: said = json.loads(subprocess.run([sys.executable, os.path.join(HERE, "span.py"), address, str(port), str(rounds)], capture_output=True, text=True, timeout=10 + 8 * rounds).stdout)
     except (subprocess.TimeoutExpired, ValueError): return None, "no answer"
     return (None, said["why"]) if "why" in said else (said.get("metres"), "")
 
@@ -310,7 +311,7 @@ def stay():
                 except (OSError, ValueError) as e: tell(organ, "showed no pictures:", e)
             if now_.get("walk") == "on":
                 if before.get("walk") != "on": tell(organ, "walks a room")
-                metres, why = far(address, port)
+                metres, why = far(address, port, 1)
                 tell("apart", metres if metres is not None else why)
                 if metres is not None:
                     try: say(address, port, f"sound|apart|{ME}|{metres:.2f}")
