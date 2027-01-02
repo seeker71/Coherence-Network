@@ -274,6 +274,8 @@
     "draftBy": "Brouillon, traduit par {maker}.",
     "draftByMachine": "Brouillon, traduit par une machine.",
     "draftInvite": "Connaissez-vous un mot plus juste ?",
+    "connectedHeading": "Fréquences connectées",
+    "connectedLede": "Les personnes, les lieux, les œuvres et les concepts que le réseau montre reliés à celui-ci.",
     "voicesShareHeading": "Partagez votre voix",
     "voicesAuthorPlaceholder": "Ton nom ou ta communauté (ex. Ana d'Ubud)",
     "voicesBodyPlaceholder": "Comment vivez-vous ceci ? Qu'avez-vous vu ? Deux phrases suffisent.",

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { displayName, EDGE_LABELS } from "@/lib/vision-utils";
+import type { Translator } from "@/lib/i18n";
 import type { Edge } from "@/lib/types/vision";
 
 /* ── Multi-dimensional routing + grouping ─────────────────────────────── */
@@ -165,11 +166,13 @@ export function ConnectedConcepts({
   incoming,
   nameMap,
   mode,
+  t,
 }: {
   outgoing: Edge[];
   incoming: Edge[];
   nameMap: Record<string, string>;
   mode: "full" | "compact";
+  t: Translator;
 }) {
   // Fold outgoing + incoming into a single "touches" list keyed by target.
   // A visitor doesn't need to reason about edge direction to understand
@@ -236,9 +239,9 @@ export function ConnectedConcepts({
   return (
     <section className="rounded-2xl border border-stone-800/40 bg-stone-900/30 p-6 space-y-5">
       <div>
-        <h2 className="text-lg font-light text-stone-300">Connected Frequencies</h2>
+        <h2 className="text-lg font-light text-stone-300">{t("vision.connectedHeading")}</h2>
         <p className="text-xs text-stone-500 mt-1">
-          The people, places, works, and concepts the graph shows connected to this one.
+          {t("vision.connectedLede")}
         </p>
       </div>
 
