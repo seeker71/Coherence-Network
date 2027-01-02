@@ -62,6 +62,9 @@ class RoomEars(private val context: Context) {
         words = ::appendLine)
     private val looks = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "own-ear-ready").apply { isDaemon = true } }
 
+    // The last seconds of the room, where the phone hears by itself: to read along takes the ear from nobody.
+    fun last(seconds: Int): ShortArray? = if (running && !paused) own.last(seconds) else null
+
     fun musicPlays(): Boolean = audio?.isMusicActive == true
 
     fun start() {

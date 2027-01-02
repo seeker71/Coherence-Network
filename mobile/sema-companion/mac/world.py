@@ -3,23 +3,25 @@
 
 usage: world.py [what=value ...]   what this Mac says of itself, as name="Urs's Mac" power=77%
        world.py stay               stays: greets the bodies near by every few seconds, meets one as soon as it opens its
-                                   senses, measures again and again while one walks a room, and fetches the room it made
+                                   senses, measures again and again while one walks a room, and fetches the room it made;
+                                   and listens once a minute for music
 
 Finds the bodies on this network, tells each all it knows and takes all they know; measures by sound how far a
 body is whose ear is open (span.py); looks through its own camera, and at the last pictures of a body whose eye is
-open, and names the things on them (eye.swift, names.swift, nums/things.words); takes in what the others last said on the mesh of the server. Which facts
+open, and names the things on them (eye.swift, names.swift, nums/things.words); listens which music plays, and learns
+from each body the pieces it knows by their sound (music.py, nums/music.words); takes in what the others last said on the mesh of the server. Which facts
 stand is decided by the same NUMS program the phone asks (nums/world.words). Prints the map; keeps it in
 world.tsv beside this file, and in world-log.tsv each fact that says something new.
 """
 import datetime, fcntl, json, os, re, socket, struct, subprocess, sys, threading, time, urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import space
+import music, space
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ME, SERVICE = "sema-presence-macos", "_sema-mesh._tcp"
 ORGANS = "https://api.coherencycoin.com/api/hati/mesh/organs"
-MOST, TOLD_FOR, SEEN_FOR = 300, 20 * 60, 60 * 60
+MOST, TOLD_FOR, SEEN_FOR, PLAYED_FOR = 300, 20 * 60, 60 * 60, 5 * 60
 WIDE = 65                      # degrees a phone's lens sees from side to side
 now = lambda: int(time.time())
 
@@ -90,7 +92,7 @@ def meet(address, port, mine, known):
         if len(greeting) < 3 or greeting[0] != "sema-mesh": return None, [], 0
         organ, facts = greeting[1], [fact(greeting[1], *p.split("=", 1)) for p in greeting[3:] if "=" in p]
         try:
-            f.write("|".join(["sema-mesh", ME, "1", *(f"{x[1]}={x[2]}" for x in mine if not x[1].startswith("thing "))]) + "\nworld|give\n"); f.flush()
+            f.write("|".join(["sema-mesh", ME, "1", *(f"{x[1]}={x[2]}" for x in mine if not x[1].startswith("thing ") and x[1] != "music")]) + "\nworld|give\n"); f.flush()
             while (said := f.readline(4000)) and said.strip() != "world|end": facts += [x] if (x := read(said)) else []
             if said:
                 f.write("".join(line(x) + "\n" for x in mine + known) + "world|end\n"); f.flush(); f.readline(4000)
@@ -169,13 +171,14 @@ def of_server():
                 if value and what in ("doors", "light", "motion", "sound"): yield fact(by, what, value, home, at, 40 * 60)
     except (OSError, ValueError, KeyError, TypeError): return
 
-def loudness():
-    """How loud this room is, as a word; the second of sound it is read from is not kept."""
-    try: said = subprocess.run(["sox", "-q", "-d", "-n", "trim", "0", "1", "stat"], capture_output=True, text=True, timeout=6).stderr
-    except (OSError, subprocess.TimeoutExpired): return None
-    m = re.search(r"RMS\s+amplitude:\s+([\d.]+)", said); level = float(m.group(1)) if m else 0.0
-    if level == 0: return None                     # a closed ear hears exactly nothing
-    return "quiet" if level < 0.006 else "murmuring" if level < 0.03 else "lively" if level < 0.1 else "loud"
+def loudness(level):
+    """How loud a room is, as a word; None for a closed ear, which hears exactly nothing."""
+    return None if not level else "quiet" if level < 0.006 else "murmuring" if level < 0.03 else "lively" if level < 0.1 else "loud"
+
+def hear():
+    """What this Mac's ear says of its room, as facts: how loud it is, and the music in it."""
+    at = now(); said, level, why = music.listen(nums)
+    return ([fact(ME, "sound", loudness(level), "", at)] if level else [fact(ME, "ear", "closed", "", at)]) + ([fact(ME, "music", said, "", at, PLAYED_FOR)] if said else []), why
 
 def far(address, port):
     try: said = json.loads(subprocess.run([sys.executable, os.path.join(HERE, "span.py"), address, str(port)], capture_output=True, text=True, timeout=25).stdout)
@@ -191,17 +194,33 @@ def shown(facts, notes):
         where = next((f[3] for f in sorted(own, key=lambda f: -f[4]) if f[3]), "")
         out.append(f"- **{who(by)}**{' · ' + where if where else ''} · heard {time.strftime('%H:%M', time.localtime(last[4]))}")
         seen = sorted((what[6:], value) for _, what, value, *_ in own if what.startswith("thing "))
+        for _, what, value, *_ in own:
+            if what == "music": out.append(f"  - hears music: {value}")
         if seen: out.append("  - sees " + ", ".join(f"{thing} ({value})" for thing, value in seen))
         for _, what, value, *_ in own:
             if what.startswith("apart "): out.append(f"  - {value} from {who(what[6:])}, by sound")
             elif what.startswith("line "): out.append(f"  - answers from {who(what[5:])} in {value}")
             elif what == "room": out.append(f"  - walked a room of {value.rsplit(' · ', 1)[0]}: room-{by}.html")
-            elif what != "name" and not what.startswith("thing "): out.append(f"  - {what}: {value}")
+            elif what not in ("name", "music") and not what.startswith("thing "): out.append(f"  - {what}: {value}")
     return "\n".join(out + [f"- _{n}_" for n in notes])
 
 def kept():
     try: return [f for l in open(os.path.join(HERE, "world.tsv")) if (f := read(l))]
     except OSError: return []
+
+def keep(world, before):
+    path, was = os.path.join(HERE, "world.tsv"), {(f[0], f[1]): f[2] for f in before}
+    with open(path + ".new", "w") as f: f.writelines(line(x) + "\n" for x in world)
+    os.replace(path + ".new", path)
+    with open(os.path.join(HERE, "world-log.tsv"), "a") as f: f.writelines(line(x) + "\n" for x in world if was.get((x[0], x[1])) != x[2])
+
+def turn(): one = open(os.path.join(HERE, ".world-turn"), "w"); fcntl.flock(one, fcntl.LOCK_EX); return one       # one at a time
+
+def add(facts):
+    """Puts a few facts on the map between two rounds."""
+    with turn():
+        before = kept(); world = standing(before + facts, now())
+        if world is not None: keep(world, before)
 
 def greet(address, port):
     with socket.create_connection((address, port), 3) as s:
@@ -213,7 +232,7 @@ def say(address, port, line):
 
 def stay():
     """Each round costs one greeting of a few milliseconds; the network is asked who is there once a minute."""
-    met, near, asked, tell = {}, [], 0, lambda *said: print(time.strftime("%H:%M:%S"), *said, flush=True)
+    met, near, asked, listened, tell = {}, [], 0, 0, lambda *said: print(time.strftime("%H:%M:%S"), *said, flush=True)
     while True:
         if time.time() - asked > (60 if near else 15): near, asked = list(bodies()), time.time()
         for address, port in list(near):
@@ -238,17 +257,25 @@ def stay():
                     came = newer_room(organ, address, port, now_["room"], {f[0]: f[2] for f in kept() if f[1] == "name"})
                     if came: tell("the room", now_["room"], came)
                 except (OSError, ValueError, IndexError) as e: tell("the room did not come:", e); met[organ].pop("room")
+        if time.time() - listened > 60 and not any(n.get("walk") == "on" for n in met.values()):
+            heard, _ = hear(); listened = time.time(); add(heard)
+            for f in heard:
+                if f[1] != "music": continue
+                tell("music:", f[2])
+                for address, port in near:
+                    try: meet(address, port, heard, [])
+                    except OSError: pass
         time.sleep(4 if near else 10)
 
 def main():
     if sys.argv[1:] == ["stay"]: return stay()
-    one = open(os.path.join(HERE, ".world-turn"), "w"); fcntl.flock(one, fcntl.LOCK_EX)       # one round at a time
-    path, log = os.path.join(HERE, "world.tsv"), os.path.join(HERE, "world-log.tsv")
+    with turn(): return once()
+
+def once():
     before = kept()
     mine = [fact(ME, *p.split("=", 1), "", None, 86400 if p.startswith("name=") else TOLD_FOR) for p in sys.argv[1:] if "=" in p]
-    if level := loudness(): mine.append(fact(ME, "sound", level))
-    else: mine.append(fact(ME, "ear", "closed"))
-    others, notes = [f for f in before if f[0] != ME] + [f for f in of_server() if f[0] != ME], []
+    heard, why = hear(); mine += heard
+    others, notes = [f for f in before if f[0] != ME] + [f for f in of_server() if f[0] != ME], [f"this Mac's ear is closed: {why}"] if why else []
     others = standing(others, now()) or others
     words = {name: row[0] for row in texts(nums("things.ck") or "node (#16)") for name in row}
     mine += [f for f in before if f[0] == ME and f[1].startswith("thing ")]      # what was seen stands for its hour
@@ -262,6 +289,10 @@ def main():
         except OSError as e: notes.append(f"{address} did not answer: {e}"); continue
         if not organ: continue
         mine.append(fact(ME, f"line {organ}", f"{took} ms"))
+        try: came, went = music.share(address, port)
+        except (OSError, ValueError) as e: notes.append(f"the pieces of music did not go over to {organ}: {e}")
+        else:
+            if came or went: notes.append(f"{came} pieces of music learned from {organ}, {went} given to it")
         if any(f[0] == organ and f[1] == "sound" for f in facts):
             metres, why = far(address, port)
             if metres is None: notes.append(f"the distance to {organ} was not measured: {why}")
@@ -285,10 +316,6 @@ def main():
         except OSError: pass
     world = standing(mine + others, now())
     if world is None: print("- _NUMS does not answer here, so the map stays as it was_\n" + shown(before, notes)); return 1
-    with open(path + ".new", "w") as f: f.writelines(line(x) + "\n" for x in world)
-    os.replace(path + ".new", path)
-    was = {(f[0], f[1]): f[2] for f in before}
-    with open(log, "a") as f: f.writelines(line(x) + "\n" for x in world if was.get((x[0], x[1])) != x[2])
-    print(shown(world, notes)); return 0
+    keep(world, before); print(shown(world, notes)); return 0
 
 if __name__ == "__main__": sys.exit(main())

@@ -39,9 +39,9 @@ object World {
     }
 
     // The first line of a meeting, "sema-mesh|organ|version|name=value|…", holds what its speaker senses now,
-    // but for the things it saw: those keep when they were seen, and are told as facts.
+    // but for the things it saw and the music it heard: those keep when that was, and are told as facts.
     fun greeting(organ: String, version: Int): String =
-        (listOf("sema-mesh", organ, "$version") + own().filter { !it.what.startsWith("thing ") }.map { "${clean(it.what)}=${clean(it.value)}" }).joinToString("|")
+        (listOf("sema-mesh", organ, "$version") + own().filter { !it.what.startsWith("thing ") && it.what != "music" }.map { "${clean(it.what)}=${clean(it.value)}" }).joinToString("|")
     fun greeted(line: String, now: Long = seconds()): List<Fact>? {
         val said = line.split("|")
         if (said.size < 3 || said[0] != "sema-mesh" || said[1].isBlank()) return null

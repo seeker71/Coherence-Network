@@ -32,7 +32,7 @@ Text, order, colours, conditions and what a tap does are changed here, without a
 
 Tones for all: `body` `witness` `edge` `ink` `dim` `faint` `italic`, `brief` for three lines at most. A kind the app does not know is drawn as text.
 What can be done: `set` field value, `need` words (else the rest is left), `open` room, `close`, `ask`, `listen`, `quiet`, `record`, `stop-record`,
-`compile` (asks the GPU again), `fetch-hearing` (brings the language pack), `remember` text source, `invite` name consent, `introduce` member friend, `visit` address, `share` words, `again` list, `assign` domain id person, `release` domain person, `play` address.
+`compile` (asks the GPU again), `players` (opens where Android asks whether the players may tell what they play), `name-tune` id words, `fetch-hearing` (brings the language pack), `remember` text source, `invite` name consent, `introduce` member friend, `visit` address, `share` words, `again` list, `assign` domain id person, `release` domain person, `play` address.
 The texts and lists are in `Rooms.kt`, one name each.
 
 `readings` names the numbers a program can use, in the order they are given: whole numbers of four bytes, all ones where nothing is read.
@@ -53,6 +53,24 @@ one thing the newest, unless its time is over or it lies more than two minutes a
 
 `things.words` is the vocabulary of what the eyes recognize: each row is one thing, first the word every body of the mesh uses, then the
 other names it goes by in the recognizers of the phone and the Mac, small letters, blanks between words. A name that is in no row is left out.
+
+## Music
+
+`music.words` judges what an ear heard for twelve seconds. It is given twelve numbers: nine measures (`sense/Tune.kt` and `mac/tune.swift` say
+which), how sure a recognizer is that it is music, in thousandths (all ones where there is none, as on the phone), how many marks fell in step
+with the piece that fits best, and with the next best of another name. It answers `(tuple music beats known)`: 1 for music; its beats a minute, or 0
+where they are not clear; 1 where it is surely that piece. A piece is known by sixteen marks in step, and twice as many as the next.
+
+The marks are pairs of pitches that stand out and the time between them. `tune-proof` holds the measures and marks of one made recording; the
+phone's tests and `mac/install.sh` are held against it, so that a piece one body learned is known to the other.
+
+Measured on 2027-01-02 with 322 pieces mixed from Apple's loops, 242 of them learned whole, in takes of twelve seconds: 186 of 200 known again through echo,
+noise or a voice as loud as the music (clean 50 of 50, room 49, noise 45, voice 42), none of them called by a wrong name, and none of 152 others (pieces never
+learned, speech, noise) taken for a known one. With ten marks it would be 188, and one wrong name. A phone hears less than that: soft music across a room
+drowned in what its microphone hums, and was not known. Whether
+it is music at all, by the phone's rule on recordings it had not seen: 290 of 320 takes of music, 168 of 173 of speech, rain, engines, insects and
+fans. So music nobody knows counts only when it is heard twice in a row. The beats are right for three of four pieces, which is why they are told with
+"about"; the key was right for one in three and is not told.
 
 ## Self
 

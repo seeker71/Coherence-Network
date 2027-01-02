@@ -26,6 +26,36 @@
         (tuple "bar apart" (tuple "title" "The room in 3D") (tuple "small body" "open ⤢"))
         (tuple "when" "room-size" (tuple "text ink" "{room-size}"))
         (tuple "unless" "room-size" (tuple "text" "Not walked yet."))))
+    (tuple "section" "music in the air")
+    (if (count-music = 0) (tuple
+        "text"
+        "No music is heard just now. With this app open the phone listens for it now and then; what it hears is looked through here and not kept.")
+      (tuple
+        "panel"
+        (tuple
+          "each"
+          "music"
+          (tuple "bar apart" (tuple "text body" "{name}") (tuple "text dim" "{at}"))
+          (tuple "text ink" "{said}")
+          (tuple
+            "when"
+            "tune"
+            (tuple
+              "bar"
+              (tuple "input" "tune.{tune}" "what is it called?")
+              (tuple
+                "button body"
+                "Name it"
+                (tuple "do" "name-tune" "{tune}" "{tune.{tune}}")
+                (tuple "do" "set" "tune.{tune}" "")))))))
+    (if (players = 1) (tuple)
+      (tuple
+        "panel"
+        (tuple
+          "text"
+          "The players on this phone can tell what they play, and the phone learns each piece by its sound while it plays. Android asks for your yes under the name of notifications; none of them is read.")
+        (tuple "button quiet" "Let the players tell" (tuple "do" "players"))))
+    (tuple "text dim" "This phone knows % pieces by their sound, % of them by name." tunes tunes-named)
     (tuple "section" "things seen in the last hour")
     (if (count-things = 0) (tuple
         "text"

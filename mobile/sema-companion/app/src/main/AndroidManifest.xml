@@ -53,6 +53,17 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
+        <!-- Asks the players of this phone what they play, once its person allows it. Reads no notification. -->
+        <service
+            android:name=".sense.Players"
+            android:label="Sema · what music plays"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <!-- Where the deep-Doze allow-while-idle beat lands (PresencePulse re-arms each fire). -->
         <receiver
             android:name=".service.PresenceAlarmReceiver"

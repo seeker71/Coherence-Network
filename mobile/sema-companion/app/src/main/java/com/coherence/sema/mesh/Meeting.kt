@@ -6,13 +6,16 @@ package com.coherence.sema.mesh
 // with a better recognizer can look too: "eye|lens|when|direction|place|bytes", the picture, and at last "eye|end".
 // "sound|apart|body|metres" tells what was just measured, which places the body in the room during a walk (SpaceScan).
 // "space|give" asks for the model of the room: "space|bytes" and the model.
+// "tunes|list" asks which pieces of music a body knows: "tune|id|marks|named", and at last "tunes|end". "tune|give|id"
+// asks for one, which comes as its lines (sense/Tunes.kt); a body gives one to the other in the same lines.
 
 import com.coherence.sema.sense.CameraEye
 import com.coherence.sema.sense.SpaceScan
+import com.coherence.sema.sense.Tunes
 import java.net.Socket
 
 object Meeting {
-    private const val MOST_LINES = 400
+    private const val MOST_LINES = 20_000
 
     fun hold(peer: Socket, organ: String, version: Int) {
         val out = peer.getOutputStream(); val from = peer.getInputStream().bufferedReader()
@@ -24,7 +27,7 @@ object Meeting {
         }
         peer.soTimeout = 3_000
         say(World.greeting(organ, version))
-        val told = ArrayList<Fact>()
+        val told = ArrayList<Fact>(); val tune = ArrayList<String>()
         repeat(MOST_LINES) {
             val line = hear() ?: return
             when {
@@ -51,6 +54,11 @@ object Meeting {
                     val space = SpaceScan.space.value?.bytes() ?: ByteArray(0)
                     say("space|${space.size}"); out.write(space); out.flush()
                 }
+                line == "tunes|list" -> { Tunes.known.value.forEach { say("tune|${it.id}|${it.marks.size}|${if (it.named) 1 else 0}") }; say("tunes|end") }
+                line.startsWith("tune|give|") -> Tunes.known.value.firstOrNull { it.id == line.substring(10) }?.lines()?.forEach(::say) ?: say("tune|end")
+                line == "tune|end" -> { say(if (Tunes.read(tune)?.let(Tunes::take) == true) "tune|taken" else "tune|known"); tune.clear() }
+                line.startsWith("tune|") -> { tune.clear(); tune.add(line) }
+                line.startsWith("marks|") -> if (tune.size < 500) tune.add(line)
                 line.startsWith("fact|") -> World.fact(line)?.let { told.add(it) }
                 else -> World.take(organ, World.greeted(line) ?: return)
             }
