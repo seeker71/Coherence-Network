@@ -192,12 +192,13 @@ def placed(own, taken, metres, again=None):
 def settled(own, taken, p, metres, again):
     """The same with more pictures of that eye. New ones come to the same files, so those of before are put back after."""
     with tempfile.TemporaryDirectory() as d:
-        aside = {q[0]: shutil.copy(q[0], d) for q in taken}; also, s = [], {"why": sight.OPEN}
+        aside = {q[0]: shutil.copy(q[0], d) for q in taken}; also, s, last = [], {"why": sight.OPEN}, p[2]
         try:
             for n in range(4):
-                try: new = next((q for q in again() if q[1] == p[1] and q[5] and q[2] > p[2]), None)
+                try: new = next((q for q in again() if q[1] == p[1] and q[5] and q[2] > last), None)      # the same once more would say nothing new
                 except OSError: break
                 if not new: continue
+                last = new[2]
                 also.append((shutil.copy(new[0], os.path.join(d, f"more-{n}.jpg")), new[5]))
                 s = sight.see(aside[p[0]], p[5], own, metres, also)
                 if s.get("why") != sight.OPEN: break

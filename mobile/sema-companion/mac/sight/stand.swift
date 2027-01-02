@@ -124,10 +124,12 @@ func no(_ why: String, _ more: [String: Any] = [:]) -> Compared { Compared(said:
 // small steps find alone may be sure and wrong. Where there is depth it is the other way round; a little of it is enough where
 // other halves of the pairs say the same to three degrees.
 func compare(_ a: View, _ b: View, _ more: [View] = []) -> Compared {
-    let free = compared(a, b); guard let all = free.said["agree"] as? Int, b.up != nil else { return free }
+    let free = compared(a, b); guard let all = free.said["agree"] as? Int else { return free }
     if free.stand != nil, (free.said["loose"] as! Double) < 3 { return free }
-    let wall = compared(a, b, wall: true, more), flat = wall.said["agree"] as? Int ?? 0
-    if Double(flat) >= 0.75 * Double(all) { return wall }
+    if b.up != nil {
+        let wall = compared(a, b, wall: true, more), flat = wall.said["agree"] as? Int ?? 0
+        if Double(flat) >= 0.75 * Double(all) { return wall }
+    }
     return free.stand != nil ? free : usually(a, b) ?? free
 }
 // How wide the lens of A is often does not come out of one pair, and then neither does where B is. So it is taken for a usual
