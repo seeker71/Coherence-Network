@@ -21,7 +21,7 @@ var given = Array(CommandLine.arguments.dropFirst()); let what = given.isEmpty ?
 let map = what == "pair" || given.isEmpty ? "" : given.removeFirst()
 func view(_ path: String, _ focal: Double?, _ up: V3?) -> View {
     guard let g = Grey(path: path) else { refuse("a picture was not read") }
-    return View(seen: marks(g), w: g.w, h: g.h, focal: focal, up: up.flatMap { simd_length($0) > 0.5 ? simd_normalize($0) : nil })
+    return View(seen: still(marks(g), g), w: g.w, h: g.h, focal: focal, up: up.flatMap { simd_length($0) > 0.5 ? simd_normalize($0) : nil })
 }
 func numbers(_ from: Int) -> (Double, V3) {
     let n = given.dropFirst(from).prefix(4).compactMap(Double.init); guard n.count == 4 else { refuse("sight pair|begin|room, see its first lines") }

@@ -3,6 +3,7 @@ import Accelerate
 import Foundation
 import ImageIO
 import simd
+import Vision
 
 typealias V2 = SIMD2<Double>; typealias V3 = SIMD3<Double>; typealias M3 = simd_double3x3
 let LONG = 1280
@@ -10,13 +11,13 @@ let LONG = 1280
 // ── a picture, and what stands out in it ─────────────────────────────
 
 struct Grey {
-    var w: Int, h: Int, p: [Float]
+    var w: Int, h: Int, p: [Float], picture: CGImage?
     init(_ w: Int, _ h: Int) { self.w = w; self.h = h; p = [Float](repeating: 0, count: w * h) }
     init?(path: String) {
         // Turned as its own note says, so that up is up.
         let how: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: LONG]
         guard let from = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil), let picture = CGImageSourceCreateThumbnailAtIndex(from, 0, how as CFDictionary) else { return nil }
-        self.init(picture.width, picture.height)
+        self.init(picture.width, picture.height); self.picture = picture
         var bytes = [UInt8](repeating: 0, count: w * h)
         guard let on = CGContext(data: &bytes, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return nil }
         on.draw(picture, in: CGRect(x: 0, y: 0, width: w, height: h)); vDSP_vfltu8(bytes, 1, &p, 1, vDSP_Length(w * h))
@@ -37,9 +38,26 @@ struct Grey {
     func half() -> Grey { var o = Grey(w / 2, h / 2); for y in 0..<o.h { for x in 0..<o.w { o.p[y * o.w + x] = p[y * 2 * w + x * 2] } }; return o }
 }
 
+// People move between two looks, and a room is what stays: nothing that lies on a person, or a little beside, is taken for
+// a part of it. Where this Mac can not tell, everything counts.
+let oneAtATime = NSLock()        // two such questions at once make Vision fall over now and then (macOS 26)
+func still(_ seen: Seen, _ g: Grey) -> Seen {
+    guard let picture = g.picture else { return seen }
+    let ask = VNGeneratePersonSegmentationRequest(); ask.qualityLevel = .balanced; ask.outputPixelFormat = kCVPixelFormatType_OneComponent8
+    let asked = oneAtATime.withLock { (try? VNImageRequestHandler(cgImage: picture).perform([ask])) != nil }
+    guard asked, let mask = ask.results?.first?.pixelBuffer else { return seen }
+    CVPixelBufferLockBaseAddress(mask, .readOnly); defer { CVPixelBufferUnlockBaseAddress(mask, .readOnly) }
+    guard let at = CVPixelBufferGetBaseAddress(mask)?.assumingMemoryBound(to: UInt8.self) else { return seen }
+    let w = CVPixelBufferGetWidth(mask), h = CVPixelBufferGetHeight(mask), row = CVPixelBufferGetBytesPerRow(mask), beside = 12.0
+    func person(_ x: Double, _ y: Double) -> Bool { at[max(0, min(h - 1, Int(y / Double(g.h) * Double(h)))) * row + max(0, min(w - 1, Int(x / Double(g.w) * Double(w))))] > 64 }
+    let keep = seen.at.indices.filter { i in let p = seen.at[i]; return ![-beside, 0, beside].contains { x in [-beside, 0, beside].contains { person(p.x + x, p.y + $0) } } }
+    if keep.count == seen.at.count { return seen }
+    return Seen(at: keep.map { seen.at[$0] }, looks: keep.flatMap { seen.looks[($0 * 128)..<($0 * 128 + 128)] }, people: true)
+}
+
 // Corners and blobs that are found again in another picture of them, larger, smaller or turned a little (Lowe's SIFT):
 // summits between blurs, each described by the slopes around it in 128 numbers.
-struct Seen { var at: [V2] = []; var looks: [Float] = [] }
+struct Seen { var at: [V2] = []; var looks: [Float] = []; var people = false }     // `people`: what lay on them was left out
 
 func marks(_ picture: Grey) -> Seen {
     var out = Seen(); var base = picture.blurred(1.52); let steps = 3, k = pow(2, 1 / Float(steps))
