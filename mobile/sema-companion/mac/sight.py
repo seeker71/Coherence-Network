@@ -45,9 +45,12 @@ def only(known, n):
     for other, room in known["rooms"].items():
         if other != n: room.pop("mine", None)
 
-def see(theirs, lens, mine=None, metres=None):
+OPEN = "more than one place would fit"          # what another picture of the same may settle
+
+def see(theirs, lens, mine=None, metres=None, also=()):
     """Places the eye of another body, and this Mac's where it gives a picture of now. Says {"room", "eye", "ahead", "points", "metres", "mine": ...}
-    as seen from this Mac, or {"why"}. Lengths are in metres where "metres" is the unit of the room, and mean nothing where it is None."""
+    as seen from this Mac, or {"why"}. Lengths are in metres where "metres" is the unit of the room, and mean nothing where it is None.
+    `also` are more pictures (path, lens) the other body took near by, which help to begin a room where one leaves it open."""
     known = kept(); own = lens_of(known); where, other = find(known, theirs, lens); here = None
     if mine and own and known["rooms"]:
         n, me = find(known, mine, [own, 0, 0, 0])
@@ -55,7 +58,7 @@ def see(theirs, lens, mine=None, metres=None):
     if where is None and mine and here is None:
         # Neither shows what is known: another room, or the first.
         n = next(str(i) for i in range(1, 99) if str(i) not in known["rooms"])
-        begun = ask("begin", path(n), mine, theirs, *lens, *([own] if len(known["lens"]) >= 3 else []))
+        begun = ask("begin", path(n), mine, theirs, *lens, *([own] if len(known["lens"]) >= 3 else []), *(["also"] if also else []), *(v for p, l in also for v in (p, *l)))
         if not begun["sure"]: return {"why": begun["why"]}
         if len(known["lens"]) < 9 and begun["loose"] < 3 and begun["angle"] > 8: known["lens"].append(round(begun["focal"], 4))
         elif not known["lens"]: known["lens"].append(round(begun["focal"], 4))

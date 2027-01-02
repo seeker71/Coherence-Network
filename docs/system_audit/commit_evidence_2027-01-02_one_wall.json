@@ -1,0 +1,89 @@
+{
+  "date": "2027-01-02",
+  "thread_branch": "claude/one-wall",
+  "commit_scope": "The Mac places a phone where both see little but one wall: by what is known of walls, and by several pictures that decide together.",
+  "files_owned": [
+    "docs/system_audit/commit_evidence_2027-01-02_one_wall.json",
+    "mobile/sema-companion/mac/sight.py",
+    "mobile/sema-companion/mac/sight/main.swift",
+    "mobile/sema-companion/mac/sight/stand.swift",
+    "mobile/sema-companion/mac/sight/wall.swift",
+    "mobile/sema-companion/mac/world.py",
+    "mobile/sema-companion/nums/README.md"
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2027-01-02_one_wall.json",
+    "mobile/sema-companion/mac/sight.py",
+    "mobile/sema-companion/mac/sight/main.swift",
+    "mobile/sema-companion/mac/sight/stand.swift",
+    "mobile/sema-companion/mac/sight/wall.swift",
+    "mobile/sema-companion/mac/world.py",
+    "mobile/sema-companion/nums/README.md"
+  ],
+  "change_intent": "runtime_fix",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "one-wall-20270102"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "Real room: 5 pictures of the phone within 20 s, none sure before; now each, with the others, gives 0.7 m ahead, 0.1-0.2 m right, 0.3 m up (0.79 m by sound, no tape). placed() with that series: 7 of 8 pairs placed, one left open. Fresh made-up rooms: one wall 18 of 40 begun, 5.6 degrees off at most (before 3, all wrong by 10 or more); with depth 38 of 40, 2.2 at most. 6 walks: 84 of 90 pictures placed, 4.9 cm off in the middle, 15.5 at most.",
+    "commands": [
+      "sight pair MAC.jpg PHONE.jpg FOCAL RIGHT DOWN AHEAD also PHONE2.jpg FOCAL RIGHT DOWN AHEAD"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "Installed on the Mac the phone is measured from."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/mac/sight.py",
+    "mobile/sema-companion/mac/sight/main.swift",
+    "mobile/sema-companion/mac/sight/stand.swift",
+    "mobile/sema-companion/mac/sight/wall.swift",
+    "mobile/sema-companion/mac/world.py"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "A phone held before a wall the Mac sees is placed.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Hold the phone so that it sees what the Mac sees and run python3 ~/.coherence-presence/world.py"
+    ]
+  }
+}
