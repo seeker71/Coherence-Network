@@ -141,7 +141,7 @@ class PresenceService : Service() {
         for (types in setOf(data or eye or ear or speed, data or speed, data or eye or ear, data)) {
             try {
                 ServiceCompat.startForeground(this, NOTIF_ID, notification(closed = (eye or ear) != 0 && (types and (eye or ear)) == 0), types)
-                com.coherence.sema.Body.wake(); com.coherence.sema.Body.lent(toService = types and ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE != 0)
+                com.coherence.sema.Body.wake(); com.coherence.sema.Body.lent(toService = types and ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE != 0, eye = types and ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA != 0)
                 return true
             } catch (e: Exception) { Log.w("sema-presence", "may not stand with types $types: $e") }
         }
@@ -192,7 +192,7 @@ class PresenceService : Service() {
         )
         return Notification.Builder(this, CHANNEL_ID)
             .setContentTitle(if (closed) "Sema is present, its eye and ear are closed" else "Sema is present")
-            .setContentText(if (closed) "Tap here once, and it sees and hears again." else "It looks, listens and feels for the map your devices at home share. Sound goes only to them.")
+            .setContentText(if (closed) "Tap here once, and it sees and hears again." else "It looks, listens and feels for the map your devices at home share. Devices on the same network can ask for its pictures and for two seconds of sound.")
             .setSmallIcon(android.R.drawable.presence_online)
             .setContentIntent(contentPi)
             .setOngoing(true)

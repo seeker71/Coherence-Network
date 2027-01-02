@@ -48,7 +48,7 @@ object Body {
     @Volatile var spoke = 0L                                    // when it last did
     @Volatile var taken: () -> Boolean = { false }              // the recorder or the chat has the microphone
     @Volatile private var hears = false                         // the microphone is lent to us
-    private var shown = false; private var lentToService = false
+    private var shown = false; private var lentToService = false; private var eyeLent = false
 
     fun begin(app: Application) {
         this.app = app
@@ -69,8 +69,8 @@ object Body {
 
     // A screen of the app is open, or no longer; the service has the microphone, or not.
     fun shown(on: Boolean) { shown = on; wake(); senseField.start(scope, near = on); ear() }
-    fun lent(toService: Boolean) { lentToService = toService; ear() }
-    fun senses() = lentToService
+    fun lent(toService: Boolean, eye: Boolean) { lentToService = toService; eyeLent = eye; ear() }
+    fun senses() = lentToService || eyeLent
     private fun ear() = scope.launch {
         val now = (shown || lentToService) && senseField.mayHear()
         if (now == hears) return@launch
