@@ -1,0 +1,70 @@
+{
+  "agent": {
+    "name": "Claude Code",
+    "version": "Opus 5.6"
+  },
+  "date": "2027-01-02",
+  "thread_branch": "claude/whole-descriptions",
+  "change_intent": "process_only",
+  "commit_scope": "A concept's description ends where a sentence ends. The parser kept only the first wrapped line of the opening quote, so descriptions stopped mid-sentence.",
+  "idea_ids": [
+    "knowledge-and-resonance"
+  ],
+  "spec_ids": [
+    "kb-substrate-sync-discipline"
+  ],
+  "task_ids": [
+    "task-2027-01-02-whole-descriptions"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "diagnosis",
+        "implementation",
+        "validation",
+        "receipt-authoring"
+      ]
+    }
+  ],
+  "change_files": [
+    "api/tests/test_kb_description.py",
+    "docs/system_audit/commit_evidence_2027-01-02_whole_descriptions.json",
+    "scripts/kb_common.py"
+  ],
+  "files_owned": [
+    "api/tests/test_kb_description.py",
+    "scripts/kb_common.py"
+  ],
+  "evidence_refs": [
+    "CAUSE: `^>\\s*(.+)$` matches one line, and the concept pages are wrapped at about 70 characters. The same pattern stood in `extract_description` and again in `parse_concept_file`; both now read through `extract_description`.",
+    "RULE: the first line as before, then on to the end of the sentence it is in. An ellipsis before a small letter, a dash and an open bracket do not end one. A page that opens with plain prose is read the same way; seven do.",
+    "ALL 197 PAGES, OLD AGAINST NEW: 73 the same, 124 longer and beginning with the old text, 0 otherwise different. Median 124 characters, longest 463.",
+    "LIVE, READ 2027-01-02 from https://api.coherencycoin.com/api/concepts: 97 descriptions stop mid-sentence and 3 are empty.",
+    "SCOPE: this change does not alter the live texts. scripts/sync_kb_to_db.py, which wrote them, was removed in 0ccff4716, and nothing else calls parse_concept_file. 95 of the 100 are shown from a language view, which no present route writes."
+  ],
+  "local_validation": {
+    "status": "pass",
+    "commands": [
+      "cd api && pytest -q tests/test_kb_description.py -> 15 passed",
+      "the same with the one-line rule put back -> 11 failed, 4 passed",
+      "python3 scripts/validate_commit_evidence.py --file docs/system_audit/commit_evidence_2027-01-02_whole_descriptions.json"
+    ],
+    "notes": "Tooling under scripts/ and its test."
+  },
+  "ci_validation": {
+    "status": "pending",
+    "commands": [],
+    "notes": "Not pushed yet."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "environment": "prod",
+    "notes": "The live texts still need a writer."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "reason": "The parser is mended and tested; CI and the live texts are open."
+  }
+}

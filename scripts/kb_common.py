@@ -125,10 +125,53 @@ def extract_title(text: str) -> str:
     return m.group(1).strip() if m else ""
 
 
+# The end of a sentence: its mark, whatever closes around it, then a gap or the end.
+# A dash or a small letter after an ellipsis carries the same sentence on.
+SENTENCE_END_RE = re.compile(
+    r"(?:[.!?]|\u2026(?!\s+[a-z]))[\"'\u201d\u2019)\]*_`]*(?=\s|$)(?!\s+[\u2014\u2013-])"
+)
+
+
+def opening_paragraph(text: str) -> list[str]:
+    """The lines of the first paragraph under the title, without quote marks.
+
+    The paragraph may be a `> ` blockquote or plain prose. A body that opens
+    with a heading, a list, a table, a picture or code has no opening paragraph.
+    """
+    lines = extract_story_content(text).split("\n")
+    if not re.match(r"\s*(?:>|[^\s#|!`<\-])", lines[0]):
+        return []
+    quoted = lines[0].lstrip().startswith(">")
+    paragraph: list[str] = []
+    for line in lines:
+        if quoted and not line.lstrip().startswith(">"):
+            break
+        words = re.sub(r"^\s*>\s?", "", line).strip() if quoted else line.strip()
+        if words:
+            paragraph.append(words)
+        elif paragraph:
+            break
+    return paragraph
+
+
 def extract_description(text: str) -> str:
-    """The document's leading `> ` blockquote, read from the body."""
-    m = re.search(r"^>\s*(.+)$", strip_frontmatter(text), re.MULTILINE)
-    return m.group(1).strip() if m else ""
+    """The opening of the document, always ending where a sentence ends.
+
+    The files are wrapped at about 70 characters, so the first line alone stops
+    in the middle of a sentence. This takes that line and reads on to the end of
+    the sentence it is in. A paragraph without such an end is given whole.
+    """
+    paragraph = opening_paragraph(text)
+    if not paragraph:
+        return ""
+    whole = " ".join(paragraph)
+    first = len(paragraph[0])
+    for end in SENTENCE_END_RE.finditer(whole):
+        said = whole[:end.end()]
+        if end.end() >= first and said.count("(") <= said.count(")"):
+            # An emphasis that goes on into the next sentence is closed here.
+            return said + "*" if said.replace("**", "").count("*") % 2 else said
+    return whole
 
 
 def extract_story_content(text: str) -> str:
@@ -244,7 +287,6 @@ def parse_concept_file(filepath: Path) -> dict[str, Any]:
     props: dict[str, Any] = {}
     body = strip_frontmatter(text)
     title_match = re.search(r"^# (.+)$", body, re.MULTILINE)
-    quote_match = re.search(r"^>\s*(.+)$", body, re.MULTILINE)
     hz_raw = fm.get("hz", "").strip()
     hz: int | None = int(hz_raw) if hz_raw.isdigit() else None
 
@@ -286,7 +328,7 @@ def parse_concept_file(filepath: Path) -> dict[str, Any]:
     return {
         "id": fm.get("id", filepath.stem),
         "name": title_match.group(1).strip() if title_match else filepath.stem.replace("-", " ").title(),
-        "description": quote_match.group(1).strip() if quote_match else "",
+        "description": extract_description(text),
         "hz": hz,
         "status": fm.get("status", "seed"),
         "properties": props,
