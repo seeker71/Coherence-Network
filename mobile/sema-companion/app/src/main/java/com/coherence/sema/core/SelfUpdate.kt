@@ -45,6 +45,12 @@ object SelfUpdate {
     // Android may hold an update without a word, as while Play Protect asks. What it holds is not handed over again for six hours.
     fun held(version: Int, handed: Int, known: Boolean, since: Long): Boolean = known && version == handed && since in 0..6 * 3_600_000L
 
+    private fun withAndroid(context: Context, version: Int): Boolean {
+        val kept = context.getSharedPreferences("update", Context.MODE_PRIVATE)
+        val known = context.packageManager.packageInstaller.getSessionInfo(kept.getInt("session", 0)) != null
+        return held(version, kept.getInt("handed", 0), known, System.currentTimeMillis() - kept.getLong("handed-at", 0))
+    }
+
     fun waiting(said: String?, version: Int, here: Int): String? = said?.takeIf { version > here }
 
     // A new app closes the eye and the ear until someone opens it. So where they are open it waits for the night, three days at most.
@@ -84,6 +90,7 @@ object SelfUpdate {
             apk.delete()
             if (!part.renameTo(apk)) return
         }
+        if (withAndroid(context, remoteCode)) return   // and what was said of it stays said
         if (!timely(Body.senses(), Calendar.getInstance().get(Calendar.HOUR_OF_DAY), System.currentTimeMillis() - apk.lastModified())) return say(context, remoteCode, "update $remoteCode waits for the night, as eye or ear is open")
         try { installSilently(context, apk, remoteCode) }
         catch (e: Exception) {
@@ -95,8 +102,6 @@ object SelfUpdate {
     private fun installSilently(context: Context, apk: File, versionCode: Int) {
         val installer = context.packageManager.packageInstaller
         val kept = context.getSharedPreferences("update", Context.MODE_PRIVATE)
-        val before = kept.getInt("session", 0)
-        if (held(versionCode, kept.getInt("handed", 0), installer.getSessionInfo(before) != null, System.currentTimeMillis() - kept.getLong("handed-at", 0))) return
         // What was handed over before and never answered is taken back, and so is a half written one.
         for (old in installer.mySessions) try { installer.abandonSession(old.sessionId) } catch (e: Exception) { }
         val params = PackageInstaller.SessionParams(
