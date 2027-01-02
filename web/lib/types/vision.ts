@@ -27,6 +27,9 @@ export type Concept = {
   language_meta?: LanguageMeta;
 };
 
+/** Who worded an entity in one language, as /api/translations tells it. */
+export type Wording = { status: string; author_type: string; translator_model: string | null };
+
 export type Edge = { id: string; from: string; to: string; type: string };
 
 export type RelatedItems = {

@@ -1,0 +1,96 @@
+{
+  "agent": {
+    "name": "Claude Code",
+    "version": "Opus 5.6"
+  },
+  "date": "2027-01-02",
+  "thread_branch": "claude/say-drafts",
+  "change_intent": "runtime_feature",
+  "commit_scope": "A concept page shown in a machine's wording says that it is a draft, who made it, and where a better word can be left.",
+  "idea_ids": [
+    "knowledge-and-resonance"
+  ],
+  "spec_ids": [
+    "multilingual-web"
+  ],
+  "task_ids": [
+    "task-2027-01-02-say-drafts"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "diagnosis",
+        "implementation",
+        "validation",
+        "receipt-authoring"
+      ]
+    }
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2027-01-02_say_drafts.json",
+    "web/app/vision/[conceptId]/_components/DraftNote.tsx",
+    "web/app/vision/[conceptId]/page.tsx",
+    "web/lib/types/vision.ts",
+    "web/messages/de.json",
+    "web/messages/en.json",
+    "web/messages/es.json",
+    "web/messages/fr.json",
+    "web/messages/id.json",
+    "web/messages/pt-br.json",
+    "web/tests/draft-note.test.tsx"
+  ],
+  "files_owned": [
+    "web/app/vision/[conceptId]/_components/DraftNote.tsx",
+    "web/app/vision/[conceptId]/page.tsx",
+    "web/lib/types/vision.ts",
+    "web/messages/de.json",
+    "web/messages/en.json",
+    "web/messages/es.json",
+    "web/messages/fr.json",
+    "web/messages/id.json",
+    "web/messages/pt-br.json",
+    "web/tests/draft-note.test.tsx"
+  ],
+  "evidence_refs": [
+    "LIVE, READ 2027-01-02: of 360 concepts, every German, Indonesian, Spanish, French and Brazilian Portuguese wording is a translation_machine, and no page said so.",
+    "SOURCE: /api/translations/concept/{id}?lang= already tells author_type and translator_model; the page reads it, and the API is unchanged.",
+    "LOCAL PAGES over a copy of the public concepts: lc-pulse de 'Entwurf, übersetzt von Claude.', fr and id likewise, es 'traducido por una máquina' where no maker is recorded; no line in English; lc-one-engine, which has no story and so no voices, tells the line without a link.",
+    "SCOPE: the line follows the recorded author_type. A wording that a person writes shows none."
+  ],
+  "local_validation": {
+    "status": "pass",
+    "commands": [
+      "cd web && npx vitest run tests/draft-note.test.tsx tests/tending.test.tsx -> 10 passed",
+      "cd web && npx tsc --noEmit -> no errors",
+      "python3 scripts/validate_commit_evidence.py --file docs/system_audit/commit_evidence_2027-01-02_say_drafts.json"
+    ],
+    "notes": "Read in a phone's width and in six languages."
+  },
+  "ci_validation": {
+    "status": "pending",
+    "commands": [],
+    "notes": "Not pushed yet."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "environment": "prod",
+    "notes": "Not deployed."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "reason": "Built and read locally; push, CI and deploy are open."
+  },
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "Under the description of a concept worded by a machine stands that it is a draft, who made it, and a link to the voices.",
+    "public_endpoints": [
+      "https://coherencycoin.com/vision/lc-pulse?lang=de",
+      "https://coherencycoin.com/vision/lc-pulse?lang=es"
+    ],
+    "test_flows": [
+      "Open a concept in each language after the deployment, follow the link to the voices, and see no line in English"
+    ]
+  }
+}
