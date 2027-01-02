@@ -1,0 +1,78 @@
+{
+  "date": "2027-01-02",
+  "thread_branch": "claude/more-shared-points",
+  "commit_scope": "The Mac finds more points in a dim picture, so that a phone in a real room is placed by most pairs of pictures instead of a third of them.",
+  "files_owned": [
+    "docs/system_audit/commit_evidence_2027-01-02_more_shared_points.json",
+    "mobile/sema-companion/mac/sight/marks.swift",
+    "mobile/sema-companion/nums/README.md"
+  ],
+  "change_files": [
+    "docs/system_audit/commit_evidence_2027-01-02_more_shared_points.json",
+    "mobile/sema-companion/mac/sight/marks.swift",
+    "mobile/sema-companion/nums/README.md"
+  ],
+  "change_intent": "runtime_fix",
+  "idea_ids": [
+    "agent-cli"
+  ],
+  "spec_ids": [
+    "agent-orchestration-api"
+  ],
+  "task_ids": [
+    "more-shared-points-20270102"
+  ],
+  "contributors": [
+    {
+      "contributor_id": "urs",
+      "contributor_type": "human",
+      "roles": [
+        "instruction"
+      ]
+    },
+    {
+      "contributor_id": "claude",
+      "contributor_type": "machine",
+      "roles": [
+        "implement"
+      ]
+    }
+  ],
+  "agent": {
+    "name": "Claude",
+    "version": "Claude Code"
+  },
+  "local_validation": {
+    "status": "pass",
+    "summary": "9 pictures of the Mac with one dim picture of the real phone: 3 pairs sure before, 7 now. 80 fresh made-up rooms: 67 begun before, 66 now, with the same errors. 10 walks: 126 of 135 pictures placed both times, 5.1 cm off in the middle before and 4.8 now, 13.4 at most both times. 0 of 120 pictures of other places were taken for a known room. 0.45 s a picture instead of 0.38.",
+    "commands": [
+      "sight pair MAC.jpg PHONE.jpg FOCAL RIGHT DOWN AHEAD"
+    ]
+  },
+  "ci_validation": {
+    "status": "pending",
+    "summary": "The APK workflow runs on the merged commit."
+  },
+  "deploy_validation": {
+    "status": "pending",
+    "summary": "Installed on the Mac the phone is measured from."
+  },
+  "phase_gate": {
+    "can_move_next_phase": false,
+    "blocked_reason": "CI and deployment readings arrive with the pull request."
+  },
+  "evidence_refs": [
+    "mobile/sema-companion/mac/sight/marks.swift",
+    "mobile/sema-companion/nums/README.md"
+  ],
+  "e2e_validation": {
+    "status": "pending",
+    "expected_behavior_delta": "A room begins with most pairs of pictures, also in the evening.",
+    "public_endpoints": [
+      "https://api.coherencycoin.com/api/hati/mesh/organs"
+    ],
+    "test_flows": [
+      "Hold the phone so that it sees what the Mac sees and run python3 ~/.coherence-presence/world.py"
+    ]
+  }
+}

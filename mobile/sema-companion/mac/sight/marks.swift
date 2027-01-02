@@ -74,7 +74,7 @@ func marks(_ picture: Grey) -> Seen {
             let edge = 8
             for y in edge..<max(edge, h - edge) { for x in edge..<max(edge, w - edge) {
                 let i = y * w + x, v = d[i]
-                if abs(v) < 0.008 { continue }
+                if abs(v) < 0.004 { continue }          // a dim picture of a phone has little above twice that
                 var top = true
                 near: for dy in [-w, 0, w] { for dx in -1...1 { let j = i + dy + dx
                     if v > 0 ? (d[j] > v || under[j] >= v || over[j] >= v) : (d[j] < v || under[j] <= v || over[j] <= v) { top = false; break near } } }
