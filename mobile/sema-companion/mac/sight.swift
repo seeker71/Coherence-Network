@@ -98,7 +98,7 @@ func marks(_ picture: Grey) -> Seen {
                     } }
                     func level() { var all: Float = 0; vDSP_svesq(look, 1, &all, 128); var by = 1 / max(1e-9, all.squareRoot()); vDSP_vsmul(look, 1, &by, &look, 1, 128) }
                     level(); for q in 0..<128 { look[q] = min(look[q], 0.2) }; level()
-                    for q in 0..<128 { look[q] = look[q].squareRoot() }                         // compared as shares, not as lengths
+                    let all = max(1e-9, look.reduce(0, +)); for q in 0..<128 { look[q] = (look[q] / all).squareRoot() }      // compared as shares of one whole
                     out.at.append(V2(Double(fx) * scale, Double(fy) * scale)); out.looks += look
                 }
             } }
@@ -120,7 +120,7 @@ func pairs(_ a: Seen, _ b: Seen) -> [(V2, V2)] {
         var best = -1; var one: Float = -1, two: Float = -1
         for j in 0..<m { let v = like[i * m + j]; if v > one { one = v; best = j } }
         for j in 0..<m where simd_distance(b.at[j], b.at[best]) > 4 { two = max(two, like[i * m + j]) }
-        if bestOf[best] == i || simd_distance(a.at[bestOf[best]], a.at[i]) < 2, 2 - 2 * one < 0.7 * (2 - 2 * two) { out.append((a.at[i], b.at[best])) }
+        if bestOf[best] == i || simd_distance(a.at[bestOf[best]], a.at[i]) < 2, 2 - 2 * one < 0.6 * (2 - 2 * two) { out.append((a.at[i], b.at[best])) }
     }
     var had = Set<String>(); return out.filter { had.insert("\(Int($0.0.x / 2)) \(Int($0.0.y / 2)) \(Int($0.1.x / 2)) \(Int($0.1.y / 2))").inserted }
 }
@@ -291,5 +291,5 @@ let found: [String: Any] = ["agree": kept.count, "fit": on.count, "off": offs[of
     "eye": level(eyeOf(best)), "ahead": level(best.turn.transpose * V3(0, 0, 1)), "tilt": asin(max(-1, min(1, up.z))) * 180 / .pi, "points": points]
 let said = counts.merging(found) { a, _ in a }
 if angle < 1.5 { no("they stand too close together for what they see", said) }
-if loose > 15 { no("more than one place would fit", said) }
+if loose > 10 { no("more than one place would fit", said) }
 answer(said.merging(["sure": true]) { a, _ in a })

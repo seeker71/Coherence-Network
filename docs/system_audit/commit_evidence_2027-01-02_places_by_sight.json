@@ -76,7 +76,7 @@
   },
   "local_validation": {
     "status": "pass",
-    "summary": "The unit tests pass, the bundle gave its 85 expected answers, the APK assembles. On made-up rooms with known places it was sure in 42 of 46 with depth, at most 3.3 degrees off; of 105 pairs of pictures with nothing in common none was taken for the same. A whole round of the Mac with a stand-in phone placed the phone to a tenth of a metre and gave the right heading.",
+    "summary": "The unit tests pass, the bundle gave its 85 expected answers, the APK assembles. On made-up rooms with known places it was sure in 45 of 46 with depth, at most 2.1 degrees off; of 105 pairs of pictures with nothing in common none was taken for the same. A whole round of the Mac with a stand-in phone placed the phone to a tenth of a metre and gave the right heading.",
     "commands": [
       "./gradlew :app:testDebugUnitTest :app:assembleDebug",
       "mobile/sema-companion/mac/install.sh"

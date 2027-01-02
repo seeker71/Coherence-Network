@@ -323,7 +323,7 @@ def once():
     others, notes = [f for f in before if f[0] != ME] + [f for f in of_server() if f[0] != ME], [f"this Mac's ear is closed: {why}"] if why else []
     others = standing(others, now()) or others
     called = {name: row[0] for row in texts(nums("things.ck") or "node (#16)") for name in row}
-    mine += [f for f in before if f[0] == ME and f[1].startswith(("thing ", "said "))]      # what was seen and said stands for its time
+    mine += [f for f in before if f[0] == ME and f[1].startswith(("thing ", "said ", "stands "))]      # what was seen and said stands for its time
     seen, own = [], os.path.join(HERE, "seen-mac.jpg")
     if why := picture(own): notes.append(f"this Mac's eye is closed: {why}")
     else: seen.append((own, "the Mac's eye", now(), None, "", None)); mine.append(fact(ME, "eye", "open"))
@@ -359,7 +359,7 @@ def once():
                 if (turned := sight.heading(s, looks)) is not None: seen[0] = (*seen[0][:3], turned, *seen[0][4:]); mine.append(fact(ME, "heading", f"{turned:.0f}°"))
                 if s["metres"]: mine.append(fact(ME, f"stands {organ}", sight.said(s["eye"]))); stood.update({own: (s["points"], False), path: (s["points"], True)})
                 else: notes.append(f"how {organ} stands is seen, but not how far: no sound was measured")
-            else: notes.append(f"where {organ} stands is not seen: {why}"); mine.append(fact(ME, "sight", f"apart from {organ}: {why}"))
+            else: mine = [f for f in mine if f[1] != f"stands {organ}"]; notes.append(f"where {organ} stands is not seen: {why}"); mine.append(fact(ME, "sight", f"apart from {organ}: {why}"))
         seen += [(path, f"the phone's {lens} eye", *rest) for path, lens, *rest in taken]
         for said in [f[2] for f in facts if f[0] == organ and f[1] == "room"]:
             try: newer_room(organ, address, port, said, {f[0]: f[2] for f in facts + mine if f[1] == "name"})
@@ -367,7 +367,7 @@ def once():
     named, why = things([p[:5] for p in seen], called, stood)
     if why: notes.append(f"nothing was named: {why}")
     mine += named
-    for address, port in near if named else []:
+    for address, port in near if named or stood else []:
         try: meet(address, port, mine, [])
         except OSError: pass
     world = standing(mine + others, now())

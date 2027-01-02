@@ -64,9 +64,9 @@ direction but no length; the length is the distance just measured by sound. Fact
 Where it is not sure, it says why and places nothing. macOS does not tell how wide the Mac's lens is: that is found from views with depth in them,
 and after three it is known (`mac/sight.py`); until then a flat wall alone is mostly not enough.
 
-Measured on 2027-01-02 on made-up rooms, drawn with noise and the compression of a photo, 1920 and 1440 pixels wide: it was sure in 42 of 46 rooms with things standing in front of
-the wall, and the direction to the other eye was then at most 3.3 degrees off; with nothing but a flat wall it was sure in 8 of 46, at most 15 off. With a
-known lens, told 2 % wrong, 43 of 46 (7.5) and 21 of 46 (12). It was never sure of a place that was further off than that.
+Measured on 2027-01-02 on made-up rooms, drawn with noise and the compression of a photo, 1920 and 1440 pixels wide: in 46 rooms no limit was chosen by, it was sure in 45 with things standing in front
+of the wall, and the direction to the other eye was then at most 2.1 degrees off; with nothing but a flat wall it was sure in 5, at most 17 off. With a known
+lens, told 2 % wrong, 45 (5.3) and 19 (8.8).
 Of 105 pairs of pictures that show nothing in common, none was taken for the same.
 
 ## Music
