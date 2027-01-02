@@ -60,8 +60,9 @@ object Tunes {
         val stay = all.sortedWith(compareByDescending<Piece> { it.named }.thenByDescending { it.at }).take(MOST)
         val at = kept
         if (at != null) {
-            runCatching { File(at, "${piece.id}.new").let { it.writeText(piece.lines().joinToString("\n")); it.renameTo(File(at, "${piece.id}.tune")) } }
-            (_known.value - stay.toSet()).filter { it.id != piece.id }.forEach { File(at, "${it.id}.tune").delete() }
+            if (piece in stay) runCatching { File(at, "${piece.id}.new").let { it.writeText(piece.lines().joinToString("\n")); it.renameTo(File(at, "${piece.id}.tune")) } }
+            val ids = stay.mapTo(HashSet()) { it.id }
+            _known.value.filter { it.id !in ids }.forEach { File(at, "${it.id}.tune").delete() }
         }
         _known.value = stay
     }
@@ -116,7 +117,7 @@ object Tunes {
     // A piece another body learned. A name stands over none, and of two with one name the one that knows more stays.
     @Synchronized fun take(piece: Piece): Boolean {
         val old = _known.value.firstOrNull { it.id == piece.id } ?: if (piece.named) titled(piece.title, piece.artist) else null
-        if (old == null) { put(piece); return true }
+        if (old == null) { put(piece); return piece in _known.value }
         val name = if (piece.named) piece else old; val more = if (piece.marks.size > old.marks.size) piece else old
         if (name === old && more === old) return false
         if (name.title == old.title && name.artist == old.artist && more === old) return false

@@ -175,6 +175,11 @@ class MusicTest {
         fun piece(k: Int, title: String) = Piece("t-$k-test", title, "", k.toLong(), Marks(intArrayOf(k), intArrayOf(0)))
         Tunes.take(piece(0, "The oldest")); for (k in 1..Tunes.MOST + 5) Tunes.take(piece(k, ""))
         assertEquals(Tunes.MOST, Tunes.known.value.size); assertTrue(Tunes.known.value.any { it.title == "The oldest" }); assertTrue(Tunes.known.value.none { it.id == "t-3-test" })
+        // All of them named: what nobody named finds no room, in memory or in the folder.
+        for (k in 1..Tunes.MOST) Tunes.take(piece(1_000 + k, "Named $k"))
+        for (k in 1..5) assertFalse(Tunes.take(piece(5_000 + k, "")))
+        val at = Tunes::class.java.getDeclaredField("kept").apply { isAccessible = true }.get(Tunes) as File
+        assertEquals(Tunes.known.value.map { "${it.id}.tune" }.toSet(), at.list()!!.toSet()); assertEquals(Tunes.MOST, at.list()!!.size)
     }
 
     @Test fun aPlayerIsWhereItWasAndWentOnSince() {
