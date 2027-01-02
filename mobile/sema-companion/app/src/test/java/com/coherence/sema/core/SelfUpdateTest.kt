@@ -28,6 +28,10 @@ class SelfUpdateTest {
     }
 
     @Test fun aRefusalEndsWhenItsVersionIsHere() {
+        assertTrue(SelfUpdate.held(6190, 6190, true, 60_000))
+        assertFalse("a newer one goes ahead", SelfUpdate.held(6191, 6190, true, 60_000))
+        assertFalse("Android forgot it", SelfUpdate.held(6190, 6190, false, 60_000))
+        assertFalse("long enough", SelfUpdate.held(6190, 6190, true, 7 * 3_600_000L))
         assertEquals("update waits for a tap", SelfUpdate.waiting("update waits for a tap", 6093, 6088))
         assertNull(SelfUpdate.waiting("update waits for a tap", 6093, 6093))
         assertNull(SelfUpdate.waiting(null, 6093, 6088))

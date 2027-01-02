@@ -38,6 +38,19 @@ object SelfUpdate {
         return waiting(kept.getString("refused", null), kept.getInt("version", 0), BuildConfig.VERSION_CODE)
     }
 
+    // What keeps the newer version away, said with every beat until it is here.
+    private fun say(context: Context, version: Int, said: String?) = context.getSharedPreferences("update", Context.MODE_PRIVATE)
+        .edit().putString("refused", said).putInt("version", version).apply()
+
+    // Android may hold an update without a word, as while Play Protect asks. What it holds is not handed over again for six hours.
+    fun held(version: Int, handed: Int, known: Boolean, since: Long): Boolean = known && version == handed && since in 0..6 * 3_600_000L
+
+    private fun withAndroid(context: Context, version: Int): Boolean {
+        val kept = context.getSharedPreferences("update", Context.MODE_PRIVATE)
+        val known = context.packageManager.packageInstaller.getSessionInfo(kept.getInt("session", 0)) != null
+        return held(version, kept.getInt("handed", 0), known, System.currentTimeMillis() - kept.getLong("handed-at", 0))
+    }
+
     fun waiting(said: String?, version: Int, here: Int): String? = said?.takeIf { version > here }
 
     // A new app closes the eye and the ear until someone opens it. So where they are open it waits for the night, three days at most.
@@ -73,16 +86,24 @@ object SelfUpdate {
         dir.listFiles()?.filter { it != apk }?.forEach { it.delete() }
         if (!whole(apk, size)) {
             val part = File(dir, "${apk.name}.part")
-            if (!download(asset.optString("browser_download_url"), part) || !whole(part, size)) return
+            if (!download(asset.optString("browser_download_url"), part) || !whole(part, size)) return say(context, remoteCode, "update $remoteCode: the download broke off")
             apk.delete()
             if (!part.renameTo(apk)) return
         }
-        if (!timely(Body.senses(), Calendar.getInstance().get(Calendar.HOUR_OF_DAY), System.currentTimeMillis() - apk.lastModified())) return
-        installSilently(context, apk, remoteCode)
+        if (withAndroid(context, remoteCode)) return   // and what was said of it stays said
+        if (!timely(Body.senses(), Calendar.getInstance().get(Calendar.HOUR_OF_DAY), System.currentTimeMillis() - apk.lastModified())) return say(context, remoteCode, "update $remoteCode waits for the night, as eye or ear is open")
+        try { installSilently(context, apk, remoteCode) }
+        catch (e: Exception) {
+            context.getSharedPreferences("update", Context.MODE_PRIVATE).edit().remove("handed").apply()   // so that the next beat tries again
+            say(context, remoteCode, "update $remoteCode could not be handed over: $e".take(160))
+        }
     }
 
     private fun installSilently(context: Context, apk: File, versionCode: Int) {
         val installer = context.packageManager.packageInstaller
+        val kept = context.getSharedPreferences("update", Context.MODE_PRIVATE)
+        // What was handed over before and never answered is taken back, and so is a half written one.
+        for (old in installer.mySessions) try { installer.abandonSession(old.sessionId) } catch (e: Exception) { }
         val params = PackageInstaller.SessionParams(
             PackageInstaller.SessionParams.MODE_FULL_INSTALL
         ).apply {
@@ -103,6 +124,9 @@ object SelfUpdate {
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or
                 (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
             val pending = PendingIntent.getBroadcast(context, sessionId, statusIntent, flags)
+            // Said before, as the answer may come at once and a successful one ends this process.
+            kept.edit().putInt("session", sessionId).putInt("handed", versionCode).putLong("handed-at", System.currentTimeMillis()).apply()
+            say(context, versionCode, "update $versionCode is with Android, no answer yet")
             session.commit(pending.intentSender)
         }
     }
@@ -133,6 +157,8 @@ object SelfUpdate {
     // How the install went.
     class InstallReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            // One that was taken back also answers, and would speak over the one that took its place.
+            if (intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, 0) != context.getSharedPreferences("update", Context.MODE_PRIVATE).getInt("session", 0)) return
             val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -1)
             if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 val confirm = if (Build.VERSION.SDK_INT >= 33) {
@@ -167,8 +193,7 @@ object SelfUpdate {
                 PackageInstaller.STATUS_PENDING_USER_ACTION -> "update waits for a tap"
                 else -> "update refused: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "status $status"}".take(160)
             }
-            context.getSharedPreferences("update", Context.MODE_PRIVATE).edit()
-                .putString("refused", said).putInt("version", intent.getIntExtra("versionCode", 0)).apply()
+            say(context, intent.getIntExtra("versionCode", 0), said)
         }
     }
 }

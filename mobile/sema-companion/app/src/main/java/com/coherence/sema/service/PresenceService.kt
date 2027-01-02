@@ -65,7 +65,7 @@ class PresenceService : Service() {
                 lanes = listOf("wifi", "cellular"),
                 stewardLabel = "urs",
             )
-            MeshClient.heartbeat(organ, listening = true, activeChannels = listOfNotNull("presence", DoorWatch.said(ctx), com.coherence.sema.sense.RoomLight.said()))
+            MeshClient.heartbeat(organ, listening = true, activeChannels = listOfNotNull("presence", DoorWatch.said(ctx), com.coherence.sema.sense.RoomLight.said(), com.coherence.sema.core.SelfUpdate.refused(ctx)))
             lastBeatAt = System.currentTimeMillis()
             android.util.Log.i("sema-presence", "present ($reason) organ=$organ")
         } catch (e: Exception) {
