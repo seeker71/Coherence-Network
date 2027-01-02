@@ -335,6 +335,7 @@ def stay():
         time.sleep(4 if near else 10)
 
 def main():
+    if sys.argv[1:] in (["-h"], ["--help"]): return print(__doc__)
     if sys.argv[1:] == ["stay"]: return stay()
     with turn(): return once()
 
