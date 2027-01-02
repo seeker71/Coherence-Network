@@ -1,0 +1,67 @@
+(seq
+  (step (read (file "form/nodes.ck")))
+  (step (read (file "host/all.ck")))
+  (step (read (file "share/load.ck")))
+  (part.load (read (file "nums/launch.ck")))
+  (part.load (read (file "host/metal-batch.ck")))
+  (step (read (file "translation/unicode-classes.ck")))
+  (nums.load-search (read (file "translation/unicode.ck")) (nums.method-body nums.search-function))
+  (nums.load-search (read (file "hearing/pack.ck")) (nums.method-body nums.search-function))
+  (nums.load-search (read (file "hearing/plan.ck")) (nums.method-body nums.search-function))
+  (let
+    pack-path (pack bytes (tuple (file "/dev/stdin")))
+    opened (hearing.open pack-path)
+    may (hearing.allowed pack-path)
+    kernels (tuple "mel" "conv" "patch" "linear" "turn" "norm" "language" "places" "attend" "gate" "weigh" "depth" "bypass" "columns" "down" "search")
+    kernel-of {name k |
+      (if (k = (count kernels)) (fault (tuple "no kernel for the phone" name))
+        (name = (pack bytes (tuple "hear_" (child kernels k list)))) k
+        (call (self) name (k + 1)))}
+    inline {one | ((blueprint one) = launch.inline)}
+    word-of {bytes-in at-byte |
+      ((((byte bytes-in (at-byte + 3)) * 256 + (byte bytes-in (at-byte + 2))) * 256 + (byte bytes-in (at-byte + 1))) * 256 + (byte bytes-in at-byte))}
+    words-in {payload | (all (call word-of payload (4 * (range 0 ((count payload) / 4)))))}
+    seen-from {views k |
+      (if (k = (count views)) no
+        (let
+          one (child views k list)
+          later-on (call (self) views (k + 1))
+          (if (call inline one) later-on
+            (tuple (nums.member-access launch.view 0 one) (nums.member-access launch.view 1 one) later-on))))}
+    numbers-from {views k |
+      (if (k = (count views)) (tuple)
+        (let
+          one (child views k list)
+          (if (call inline one) (call words-in (nums.member-access launch.inline 0 one)) (call (self) views (k + 1)))))}
+    flat-count {chain n | (if chain (call (self) (child chain 2 list) (n + 1)) n)}
+    flat-at {chain k | (if (k < 2) (child chain k list) (call (self) (child chain 2 list) (k - 2)))}
+    row {stage |
+      (let
+        views (nums.member-access metal.stage 1 stage)
+        chain (call seen-from views 0)
+        many (2 * (call flat-count chain 0))
+        constants (nums.member-access metal.stage 2 stage)
+        grid (nums.member-access metal.stage 3 stage)
+        (tuple
+          (call kernel-of (nums.member-access metal.stage 0 stage) 0)
+          (nums.member-access launch.grid 1 grid)
+          (if ((nums.member-access launch.grid 0 grid) = launch.groups) 1 0)
+          (all (call flat-at chain (range 0 many)))
+          (if ((count constants) = 0) (call numbers-from views 0) constants)))}
+    buffers (hearing.buffers pack-path may)
+    stages (hearing.stages pack-path)
+    sizes (all
+        (let k (range 0 (count buffers))
+          (let one (child buffers k list) (if (k = 0) (nums.member-access metal.file-region 2 one) (nums.member-access metal.scratch 0 one)))))
+    vocabulary ((count may) / (count (hearing.languages pack-path)))
+    pieces (let
+        places (hearing.find pack-path "pieces")
+        (pack bytes (all (load places (range 0 (4 * vocabulary)) 1))))
+    (bin.write
+      (tuple
+        kernels
+        sizes
+        (all (call row (child stages (range 0 (count stages)) list)))
+        may
+        (hearing.languages pack-path)
+        pieces))))

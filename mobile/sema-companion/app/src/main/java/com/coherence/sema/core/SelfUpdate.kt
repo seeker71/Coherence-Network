@@ -108,7 +108,7 @@ object SelfUpdate {
         conn.inputStream.bufferedReader().use { it.readText() }
     } catch (e: Exception) { null }
 
-    internal fun download(url: String, dest: File): Boolean = try {
+    internal fun download(url: String, dest: File, came: (Long, Long) -> Unit = { _, _ -> }): Boolean = try {
         var conn = URL(url).openConnection() as HttpURLConnection
         conn.instanceFollowRedirects = true
         conn.connectTimeout = 15_000; conn.readTimeout = 60_000
@@ -117,7 +117,10 @@ object SelfUpdate {
             conn = URL(next).openConnection() as HttpURLConnection
             conn.connectTimeout = 15_000; conn.readTimeout = 60_000
         }
-        conn.inputStream.use { input -> dest.outputStream().use { input.copyTo(it) } }
+        val all = conn.contentLengthLong; var have = 0L; val some = ByteArray(65_536)
+        conn.inputStream.use { input -> dest.outputStream().use { out ->
+            while (true) { val n = input.read(some); if (n < 0) break; out.write(some, 0, n); have += n; came(have, all) }
+        } }
         dest.length() > 0
     } catch (e: Exception) { dest.delete(); false }
 

@@ -1,0 +1,224 @@
+(seq
+  (step (read (file "host/all.ck")))
+  (let
+    opened (host.open
+             ((fb.area (count (fb.areas))) + (fb.offset (fb.kind "doors") "symbol"))
+             (host.bits (peek ((fb.area-of "rooms") + (fb.offset (fb.kind "area") "off")) 8) 0)
+             (fb.size "room"))
+    scratch (take bytes 16384)
+    place (host.room-address scratch)
+    began (clock)
+    fill {from into left |
+      (if (left < 1) 0
+        (let
+          got (host "read" from into left)
+          (if (got < 1) left (call (self) from (into + got) (left - got)))))}
+    given (call fill 0 (place + 12288) 512)
+    text-at {k | (pack text (all (load scratch (k + 1 + (range 0 (load scratch k 1))) 1)))}
+    folder (call text-at 12288)
+    spoken (call text-at (12289 + (load scratch 12288 1)))
+    plan (step (read (file (pack text (tuple folder "/plan.ck")))))
+    names (child plan 0 list)
+    sizes (child plan 1 list)
+    stages (child plan 2 list)
+    may (child plan 3 list)
+    languages (child plan 4 list)
+    pieces (child plan 5 list)
+    which-one {k |
+      (if (k = (count languages)) (fault (tuple "not a language of this pack" spoken))
+        ((child languages k list) = spoken) k
+        (call (self) (k + 1)))}
+    language (call which-one 0)
+    driver (host "dlopen" "libvulkan.so" 2)
+    look {name | (host "dlsym" driver name)}
+    check {name n | (if (n = 0) yes (fault (tuple name n)))}
+    lay {from some i |
+      (if ((i * 3) = (count some)) yes
+        (seq
+          (store scratch (from + (child some (i * 3) list)) (child some (i * 3 + 1) list) (child some (i * 3 + 2) list))
+          (call (self) from some (i + 1))))}
+    kind {some i |
+      (if (i = 32) (fault "no memory both can see")
+        (if ((some % 2) = 1) (((load scratch (2052 + (i * 8)) 4) / 2) % 4 = 3) no) i
+        (call (self) (some / 2) (i + 1)))}
+    fetch {name into most |
+      (let
+        from (host "open" name 0)
+        (if (from < 0) (fault (tuple "not here" name))
+          (seq (call fill from into most) (host "close" from) yes)))}
+    open-device {low |
+      (let
+        made (host (call look "vkCreateDevice") (load scratch 8 8) (place + 448) 0 (place + 24))
+        (if (made = 0) yes
+          (if low
+            (seq (store scratch 392 8 0) (store scratch 496 4 0) (call (self) no))
+            (fault (tuple "vkCreateDevice" made)))))}
+    ready (seq
+        (call lay 256 (tuple 0 4 0  44 4 4206592) 0)
+        (call lay 320 (tuple 0 4 1  24 8 (place + 256)) 0)
+        (call check "vkCreateInstance" (host (call look "vkCreateInstance") (place + 320) 0 (place + 0)))
+        (store scratch 16 4 1)
+        (host (call look "vkEnumeratePhysicalDevices") (load scratch 0 8) (place + 16) (place + 8))
+        (host (call look "vkGetPhysicalDeviceMemoryProperties") (load scratch 8 8) (place + 2048))
+        (call lay 8192 (tuple 0 4 51  8 8 (place + 8448)  24 4 1  44 4 1  48 4 1  140 4 1  168 4 1) 0)
+        (call lay 8448 (tuple 0 4 49  8 8 (place + 8520)  16 4 1) 0)
+        (call lay 8520 (tuple 0 4 1000314007  16 4 1) 0)
+        (store scratch (8576 + 164) 4 1)
+        (call lay 152 (tuple 0 4 1065353216) 0)
+        (call lay 8800 (tuple 0 4 1000174000  16 4 128) 0)
+        (call lay 8840 (tuple 0 8 7448762779149749078  8 8 8246195836810325868  16 8 133540892274537  24 8 (place + 8840)) 0)
+        (call lay 384 (tuple 0 4 2  8 8 (place + 8800)  24 4 1  32 8 (place + 152)) 0)
+        (call lay 448 (tuple 0 4 3  8 8 (place + 8192)  20 4 1  24 8 (place + 384)  48 4 1  56 8 (place + 8864)  64 8 (place + 8576)) 0)
+        (call open-device yes))
+    queue-ready (seq
+        (host (call look "vkGetDeviceQueue") (load scratch 24 8) 0 0 (place + 32))
+        yes)
+    device (load scratch 24 8)
+    create-buffer (call look "vkCreateBuffer")
+    needs (call look "vkGetBufferMemoryRequirements")
+    allocate (call look "vkAllocateMemory")
+    bind-it (call look "vkBindBufferMemory")
+    map-memory (call look "vkMapMemory")
+    address-of (call look "vkGetBufferDeviceAddress")
+    buffer {k |
+      (if (k = (count sizes)) yes
+        (let
+          here (4096 + k * 32)
+          (seq
+            (call lay 9000 (tuple 0 4 12  24 8 (child sizes k list)  32 4 131104) 0)
+            (call check "vkCreateBuffer" (host create-buffer device (place + 9000) 0 (place + here)))
+            (host needs device (load scratch here 8) (place + 9100))
+            (call lay 9200 (tuple 0 4 1000060000  16 4 2) 0)
+            (call lay 9240 (tuple 0 4 5  8 8 (place + 9200)  16 8 (load scratch 9100 8)  24 4 (call kind (load scratch 9116 4) 0)) 0)
+            (call check "vkAllocateMemory" (host allocate device (place + 9240) 0 (place + here + 8)))
+            (call check "vkBindBufferMemory" (host bind-it device (load scratch here 8) (load scratch (here + 8) 8) 0))
+            (if (if (k < 3) yes (k = 16))
+              (call check "vkMapMemory" (host map-memory device (load scratch (here + 8) 8) 0 -1 0 (place + here + 16)))
+              yes)
+            (call lay 9300 (tuple 0 4 1000244001  16 8 (load scratch here 8)) 0)
+            (store scratch (here + 24) 8 (host address-of device (place + 9300)))
+            (call (self) (k + 1)))))}
+    held-now (call buffer 0)
+    allocated (clock)
+    copy-into {big all-of k |
+      (if (k = (count all-of)) yes
+        (seq (store big k 1 (byte all-of k)) (call (self) big all-of (k + 1))))}
+    word-room {n | (let small (take bytes 8) (seq (store small 0 4 n) small))}
+    room-of {all-of | (let big (take bytes (count all-of)) (seq (call copy-into big all-of 0) big))}
+    loaded (seq
+        (call fetch (pack text (tuple folder "/pack.tzf")) (load scratch (4096 + 16) 8) (child sizes 0 list))
+        (call fill 0 (load scratch (4096 + 48) 8) (child sizes 1 list))
+        (host "memcpy" ((load scratch (4096 + 48) 8) + 4) (host.room-address (call word-room language)) 4)
+        (host "memcpy" (load scratch (4096 + 528) 8) (host.room-address (call room-of may)) (count may))
+        yes)
+    there (host "malloc" 65536)
+    layout (seq
+        (call lay 9400 (tuple 0 4 32  8 4 220) 0)
+        (call lay 9424 (tuple 0 4 30  32 4 1  40 8 (place + 9400)) 0)
+        (call check "vkCreatePipelineLayout" (host (call look "vkCreatePipelineLayout") device (place + 9424) 0 (place + 48)))
+        (call lay 160 (tuple 0 8 1852399981) 0)
+        yes)
+    fetch-size {name |
+      (let
+        from (host "open" name 0)
+        size (host "lseek" from 0 2)
+        (seq (host "close" from) size))}
+    pipe {k |
+      (if (k = (count names)) yes
+        (let
+          here (6144 + k * 16)
+          name (pack text (tuple "hear/" (child names k list) ".spv"))
+          size (call fetch-size name)
+          (seq
+            (call fetch name there size)
+            (call lay 9500 (tuple 0 4 16  24 8 size  32 8 there) 0)
+            (call check "vkCreateShaderModule" (host (call look "vkCreateShaderModule") device (place + 9500) 0 (place + here)))
+            (call lay 9600 (tuple 0 4 29  24 4 18  44 4 32  48 8 (load scratch here 8)  56 8 (place + 160)  72 8 (load scratch 48 8)) 0)
+            (call check "vkCreateComputePipelines" (host (call look "vkCreateComputePipelines") device 0 1 (place + 9600) 0 (place + here + 8)))
+            (call (self) (k + 1)))))}
+    piped (call pipe 0)
+    compiled (clock)
+    bind-pipe (call look "vkCmdBindPipeline")
+    push (call look "vkCmdPushConstants")
+    dispatch (call look "vkCmdDispatch")
+    fence (call look "vkCmdPipelineBarrier2")
+    begun (seq
+        (call lay 9700 (tuple 0 4 39  16 4 2) 0)
+        (call check "vkCreateCommandPool" (host (call look "vkCreateCommandPool") device (place + 9700) 0 (place + 88)))
+        (call lay 9740 (tuple 0 4 40  16 8 (load scratch 88 8)  28 4 1) 0)
+        (call check "vkAllocateCommandBuffers" (host (call look "vkAllocateCommandBuffers") device (place + 9740) (place + 96)))
+        (call lay 9780 (tuple 0 4 42) 0)
+        (call check "vkBeginCommandBuffer" (host (call look "vkBeginCommandBuffer") (load scratch 96 8) (place + 9780)))
+        (call lay 11000 (tuple 0 4 1000314000  16 8 2048  24 8 64  32 8 2048  40 8 96) 0)
+        (call lay 11056 (tuple 0 4 1000314003  20 4 1  24 8 (place + 11000)) 0)
+        yes)
+    orders (load scratch 96 8)
+    views {some i |
+      (if ((i * 2) = (count some)) yes
+        (seq
+          (store scratch (10000 + i * 8) 8 ((load scratch (4096 + 24 + (child some (i * 2) list) * 32) 8) + (child some (i * 2 + 1) list)))
+          (call (self) some (i + 1))))}
+    numbers {some i |
+      (if (i = (count some)) yes
+        (seq (store scratch (10100 + i * 4) 4 (child some i list)) (call (self) some (i + 1))))}
+    send {i until |
+      (if (i = until) yes
+        (let
+          one (child stages i list)
+          size (child one 1 list)
+          (seq
+            (call views (child one 3 list) 0)
+            (store scratch 10096 4 size)
+            (call numbers (child one 4 list) 0)
+            (host bind-pipe orders 1 (load scratch (6144 + (child one 0 list) * 16 + 8) 8))
+            (host push orders (load scratch 48 8) 32 0 220 (place + 10000))
+            (host dispatch orders (if ((child one 2 list) = 1) size ((size + 255) / 256)) 1 1)
+            (host fence orders (place + 11056))
+            (call (self) (i + 1) until))))}
+    begin-it (call look "vkBeginCommandBuffer")
+    end-it (call look "vkEndCommandBuffer")
+    submit (call look "vkQueueSubmit")
+    rest-it (call look "vkQueueWaitIdle")
+    go-on {from |
+      (if (from = (count stages)) yes
+        (let
+          until (if ((from + 24) < (count stages)) (from + 24) (count stages))
+          (seq
+            (if (from = 0) yes (host begin-it orders (place + 9780)))
+            (call send from until)
+            (call check "vkEndCommandBuffer" (host end-it orders))
+            (call check "vkQueueSubmit" (host submit (load scratch 32 8) 1 (place + 9900) 0))
+            (call check "vkQueueWaitIdle" (host rest-it (load scratch 32 8)))
+            (call (self) until))))}
+    ran (seq
+        (call lay 9900 (tuple 0 4 4  40 4 1  48 8 (place + 96)) 0)
+        (call go-on 0))
+    ended (clock)
+    back (take bytes 24592)
+    copied (host "memcpy" (host.room-address back) (load scratch (4096 + 64 + 16) 8) 24592)
+    much (load back 0 4)
+    pack-at (load scratch (4096 + 16) 8)
+    said (take bytes 262144)
+    said-at (host.room-address said)
+    piece-at {token | ((((byte pieces (token * 4 + 3)) * 256 + (byte pieces (token * 4 + 2))) * 256 + (byte pieces (token * 4 + 1))) * 256 + (byte pieces (token * 4)))}
+    write-out {k done-to |
+      (if (k = much) done-to
+        (let
+          token (load back (16 + k * 12) 4)
+          (if (token = 12) (call (self) (k + 1) done-to)
+            (let
+              piece-from (pack-at + (call piece-at token))
+              copied-size (host "memcpy" (said-at + done-to) piece-from 2)
+              long (load said done-to 2)
+              copied-piece (host "memcpy" (said-at + done-to) (piece-from + 2) long)
+              opens (if (long < 3) no ((((load said done-to 1) * 65536) + ((load said (done-to + 1) 1) * 256) + (load said (done-to + 2) 1)) = 14849665))
+              (if opens
+                (let
+                  blank (store said done-to 1 32)
+                  moved (host "memcpy" (said-at + done-to + 1) (piece-from + 5) (long - 3))
+                  (call (self) (k + 1) (done-to + long - 2)))
+                (call (self) (k + 1) (done-to + long)))))))}
+    letters (call write-out 0 0)
+    heard-text (if (letters = 0) "" (pack text (all (load said (range 0 letters) 1))))
+    ms {a b | ((b - a) / 1000000)}
+    (tuple "heard" heard-text much (load back 4 4) (call ms began allocated) (call ms allocated compiled) (call ms compiled ended))))

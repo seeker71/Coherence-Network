@@ -12,6 +12,7 @@ import android.net.Uri
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.viewModelScope
+import com.coherence.sema.core.Hearing
 import com.coherence.sema.core.Nums
 import com.coherence.sema.core.Part
 import com.coherence.sema.core.Pocket
@@ -293,6 +294,7 @@ class Rooms(private val app: Application, private val state: AppState) {
             "share" -> if (word(1).isNotEmpty())
                 send(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, word(1)), null))
             "again" -> nextLook.remove(word(1))
+            "fetch-hearing" -> state.viewModelScope.launch(Dispatchers.IO) { Hearing.fetch(app); Self.look(app) }
             "compile" -> state.viewModelScope.launch(Dispatchers.IO) { Self.compile(app, again = true); Self.look(app) }
             "play" -> com.coherence.sema.ui.playUrl(word(1))
         }

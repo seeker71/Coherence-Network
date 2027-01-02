@@ -32,7 +32,7 @@ Text, order, colours, conditions and what a tap does are changed here, without a
 
 Tones for all: `body` `witness` `edge` `ink` `dim` `faint` `italic`, `brief` for three lines at most. A kind the app does not know is drawn as text.
 What can be done: `set` field value, `need` words (else the rest is left), `open` room, `close`, `ask`, `listen`, `quiet`, `record`, `stop-record`,
-`compile` (asks the GPU again), `remember` text source, `invite` name consent, `introduce` member friend, `visit` address, `share` words, `again` list, `assign` domain id person, `release` domain person, `play` address.
+`compile` (asks the GPU again), `fetch-hearing` (brings the language pack), `remember` text source, `invite` name consent, `introduce` member friend, `visit` address, `share` words, `again` list, `assign` domain id person, `release` domain person, `play` address.
 The texts and lists are in `Rooms.kt`, one name each.
 
 `readings` names the numbers a program can use, in the order they are given: whole numbers of four bytes, all ones where nothing is read.
@@ -65,6 +65,24 @@ compiled here, how its programs did, the mesh, and how the app ended before. `co
 failed. The numbers in it are those of SPIR-V 1.3 and Vulkan 1.1: `entry` is one instruction and its words, `lay` puts
 (place, width, value) of a structure into memory. `build.sh` cannot ask it, since it has no such GPU: the phone does, once for
 each set of programs. What a GPU reaches at once (`window`) is a limit to keep: beyond it an Adreno 740 answers wrongly and says nothing.
+
+## Hearing
+
+`hear.words` makes speech into words on the phone's own GPU, with the small open model TinyASR (Apache-2.0). `hear-pack.words` reads a language pack
+with the seed's own programs (`hearing/pack.ck`, `hearing/plan.ck`) and answers its plan as records: the kernels, the sizes of the buffers, 489 stages or
+so, which tokens a language may write, its languages, and where the letters of each token lie in the pack. It takes half a second, once for a pack.
+`hear.words` is given the folder of `pack.tzf` and `plan.ck`, a language and up to 20 s of sound (`Hearing.asked`), and answers
+`(tuple "heard" text tokens steps ready-ms kernels-ms ran-ms)`. On an SM-S918U1 6.7 s of speech take about 1.3 s in all, 20 s take 2.2 s.
+
+- `hear/hear.comp` holds the sixteen kernels, the same as the seed's for Metal (`hearing/metal.ck`). `hear/kernels.sh` makes the `.spv` beside it and is run by
+  hand when it changes; `build.sh` refuses kernels that were made of another one. Every buffer is an address, so none is bound and the window of 128 MB does not matter.
+- The work goes to the GPU in pieces of 24 stages at low priority. In one piece a full window lost the device (`-4`), and the screen has to come first.
+- An Adreno 740 answers 1 for `gl_NumSubgroups` where eight run: `hear_search` counts them itself.
+- `build.sh` cannot ask these programs, since it has neither the GPU nor a pack. `ground/hearing.ck` in the seed holds how a pack is read.
+
+`core/Hearing.kt` picks the pack for the phone's language, fetches it when someone taps in the room `self`, and keeps it only when its digest is the one the seed
+names. `voice/OwnEar.kt` cuts the sound where someone pauses. It plays no tone and asks for no audio focus; while music plays the ear rests, as before.
+No sound and no words are kept in a file, and none leave the phone. Without a pack Android's recogniser hears.
 
 ## Foretelling
 

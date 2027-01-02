@@ -91,6 +91,26 @@
             (tuple "text dim" "Counted on the newest quarter, which had no part in choosing the rule.")))
         (tuple "when" "move-looks" (tuple "text" "Beside how it moves now it looks at {move-looks}."))
         (tuple "when" "move-why" (tuple "text edge" "Not learned: {move-why}")))
+      (tuple "section" "what it hears with")
+      (tuple
+        "panel"
+        (tuple "title" "Speech into words")
+        (if (hears = unread)
+          (if (heard-ready = 1) (tuple "row" "for now" "Android's recogniser") (tuple "row dim" "for now" "none here"))
+          (tuple "stack"
+            (tuple "row body" "a model of its own" "on this GPU")
+            (tuple "row" "knows" "{hear-speaks}")
+            (tuple "row dim" "heard since it began" "%" hears)
+            (if (hear-took = unread) (tuple)
+              (tuple "row dim" "the last time" "%.% s of sound in %.% s"
+                (hear-long / 10) (hear-long % 10) (hear-took / 1000) ((hear-took % 1000) / 100)))))
+        (if (hear-loading = unread)
+          (tuple "when" "hear-offer"
+            (tuple "stack"
+              (tuple "text dim" "With a small open model it can hear by itself: no network, no tone, and no sound leaves the phone. TinyASR for {hear-offer}, about 35 MB, once.")
+              (tuple "button quiet" "Fetch it" (tuple "do" "fetch-hearing"))))
+          (tuple "row witness" "arriving" "% %" hear-loading))
+        (tuple "when" "hear-why" (tuple "text edge" "{hear-why}")))
       (tuple "section" "how its programs do")
       (tuple
         "panel"
@@ -100,8 +120,7 @@
           (tuple "stack"
             (tuple "row dim" "{program}" "{answered} of {asked} · {took} ms")
             (tuple "when" "missed" (tuple "text edge" "{why}"))))
-        (tuple "row dim" "hearing" (if (heard-ready = 1) "Android's recogniser" "none here"))
-        (tuple "row dim" "a model of its own" "none here yet"))
+        )
       (tuple "section" "network & mesh")
       (tuple
         "panel"

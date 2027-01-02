@@ -1,0 +1,361 @@
+#version 460
+// Speech to tokens on a phone's GPU: the kernels of hearing/metal.ck, over the same pack and the same plan.
+// Every buffer comes as an address, so nothing is bound and a stage is its addresses and its numbers.
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_buffer_reference_uvec2 : require
+#extension GL_EXT_scalar_block_layout : require
+#extension GL_EXT_shader_explicit_arithmetic_types : require
+#extension GL_EXT_shader_8bit_storage : require
+#extension GL_EXT_shader_16bit_storage : require
+#extension GL_KHR_shader_subgroup_basic : require
+#extension GL_KHR_shader_subgroup_arithmetic : require
+#extension GL_EXT_control_flow_attributes : enable
+#define REF(name, type, align) layout(buffer_reference, scalar, buffer_reference_align = align) buffer name { type v[]; };
+REF(U8, uint8_t, 1) REF(I8, int8_t, 1) REF(C4, i8vec4, 4) REF(U16, uint16_t, 2) REF(I16, int16_t, 2) REF(H, float16_t, 2) REF(U, uint, 4) REF(F, float, 4)
+layout(push_constant, scalar) uniform P { uvec2 at[12]; uint size; uint n[30]; } p;
+#define HEAD U(p.at[0])
+uvec2 to(uvec2 a, uint n) { uint c; uint l = uaddCarry(a.x, n, c); return uvec2(l, a.y + c); }
+uint rows(uint mode) {
+  uint f = (HEAD.v[0] + 80) / 160, d = mode & 255, kind = mode >> 8;
+  if (f < 16) return 0;
+  uint t = ((f - 7) / 2 + d - 1) / d;
+  return kind == 1 ? 2 * t - 1 : kind == 2 ? 19 * t : kind == 3 ? f : kind == 4 ? f - 2 : kind == 5 ? (f - 5) / 2 + 1 : t;
+}
+float softplus(float x) { return max(x, 0) + log(1 + exp(-abs(x))); }
+float swoosh_l(float x) { return softplus(x - 4) - 0.08 * x - 0.035; }
+float swoosh_r(float x) { return softplus(x - 1) - 0.08 * x - 0.3132617; }
+float bend(float x) { return tanh(clamp(x, -20., 20.)); }
+float sigm(float x) { return 1 / (1 + exp(-x)); }
+float code4(U8 w, uint n) { uint b = uint(w.v[n / 2]); return float(int((n & 1) != 0 ? b >> 4 : b & 15) - 8); }
+float weight4(uvec2 w, uvec2 s, uint row, uint line, uint n) { return code4(U8(w), line * row + n) * float(H(s).v[line * (row / 64) + n / 64]); }
+float weight8(uvec2 w, uvec2 s, uint row, uint line, uint n) { return float(I8(w).v[line * row + n]) * F(s).v[line]; }
+#define PI 3.14159265358979
+#ifdef ROWS
+layout(local_size_x = 32) in;
+#define r gl_WorkGroupID.x
+#define j gl_LocalInvocationIndex
+#define EACH(k, to) for (uint k = j; k < (to); k += 32)
+#else
+#ifdef hear_search
+layout(local_size_x = 512) in;
+#define j gl_LocalInvocationIndex
+#define EACH(k, to) for (uint k = j; k < (to); k += 512)
+#else
+layout(local_size_x = 256) in;
+#define i gl_GlobalInvocationID.x
+#endif
+#endif
+
+#ifdef hear_mel
+shared float w[400], c[512], power[256], mel[256];
+void main() {
+  if (r >= rows(769)) return;
+  F y = F(p.at[1]); I16 pcm = I16(to(p.at[0], 16));
+  int n = int(HEAD.v[0]), from = int(r) * 160 - 120;
+  float sum = 0;
+  EACH(k, 400) {
+    int s = from + int(k);
+    while (s < 0 || s >= n) s = s < 0 ? -s - 1 : 2 * n - 1 - s;
+    w[k] = float(pcm.v[s]) / 32768; sum += w[k];
+  }
+  float mean = subgroupAdd(sum) / 400;
+  EACH(k, 512) c[k] = cos(PI * float(k) / 256);
+  EACH(k, 256) mel[k] = 1127 * log(1 + float(k) * 31.25 / 700);
+  barrier();
+  EACH(k, 256) {
+    float re = 0, im = 0;
+    for (uint a = 0; a < 400; a++) {
+      float v = (w[a] - mean - 0.97 * (w[a > 0 ? a - 1 : 0] - mean)) * (a == 0 || a == 399 ? 0 : pow(0.5 - 0.5 * cos(2 * PI * float(a) / 399), 0.85));
+      uint q = (k * a) & 511;
+      re += v * c[q]; im += v * c[(q + 128) & 511];
+    }
+    power[k] = re * re + im * im;
+  }
+  barrier();
+  float lo = 1127 * log(1 + 20. / 700), step_ = (1127 * log(1 + 7600. / 700) - lo) / 81;
+  EACH(b, 80) {
+    float l = lo + b * step_, m = l + step_, h = m + step_, e = 0;
+    for (uint k = 0; k < 256; k++) if (mel[k] > l && mel[k] < h) e += power[k] * (mel[k] <= m ? (mel[k] - l) / step_ : (h - mel[k]) / step_);
+    y.v[r * 80 + b] = log(max(e, 1.1920929e-7));
+  }
+}
+#endif
+
+#ifdef hear_conv
+// Sixteen rows of y to a thread, so each weight is read once for them.
+void main() {
+  if (i >= p.size) return;
+  uint mode = p.n[0], wide = p.n[1], from = p.n[2], too = p.n[3], tall = p.n[4], stride = p.n[5], across = p.n[6], pad = p.n[7];
+  uint t = i / (tall * too) * 16, f = (i / too) % tall, c = i % too, count = rows(mode);
+  if (t >= count) return;
+  I8 w = I8(p.at[1]); F x = F(p.at[4]);
+  uint top = min(16, count - t), step_ = stride * wide * from;
+  float a[16];
+  [[unroll]] for (uint h = 0; h < 16; h++) a[h] = 0;
+  for (uint v = 0; v < 3; v++) {
+    int k = int(f * across + v) - int(pad);
+    if (k < 0 || k >= int(wide)) continue;
+    for (uint u = 0; u < 3; u++) for (uint n = 0; n < from; n++) {
+      float q = float(w.v[c * from * 9 + n * 9 + u * 3 + v]);
+      uint o = ((t * stride + u) * wide + uint(k)) * from + n;
+      [[unroll]] for (uint h = 0; h < 16; h++, o += step_) a[h] += q * x.v[o];
+    }
+  }
+  float s = F(p.at[2]).v[c], b = F(p.at[3]).v[c];
+  for (uint h = 0; h < top; h++) F(p.at[5]).v[(t + h) * tall * too + f * too + c] = swoosh_r(a[h] * s + b);
+}
+#endif
+
+#ifdef hear_patch
+void main() {
+  if (i >= p.size) return;
+  int t = int(i / 2432), f = int((i / 128) % 19), c = int(i % 128), n = int(rows(1));
+  if (t >= n) return;
+  I8 w = I8(p.at[1]); F x = F(p.at[4]); float a = 0;
+  for (int u = max(0, 3 - t); u < min(7, n + 3 - t); u++) for (int v = max(0, 3 - f); v < min(7, 22 - f); v++)
+    a += float(w.v[c * 49 + u * 7 + v]) * x.v[((t + u - 3) * 19 + f + v - 3) * 128 + c];
+  F(p.at[5]).v[i] = a * F(p.at[2]).v[c] + F(p.at[3]).v[c];
+}
+#endif
+#ifdef hear_turn
+void main() { if (i < p.size && i / 2432 < rows(1)) F(p.at[2]).v[i / 2432 * 2432 + i % 128 * 19 + i / 128 % 19] = F(p.at[1]).v[i]; }
+#endif
+
+#ifdef hear_linear
+// Sixteen rows of x to a thread, so each code is read once for them.
+void main() {
+  if (i >= p.size) return;
+  uint k = p.n[0], n = p.n[1], row = p.n[2], bits = p.n[3], mode = p.n[4], act = p.n[5];
+  uint line = i % n, t = i / n * 16, count = rows(mode), group = bits == 4 ? 64 : row;
+  if (t >= count) return;
+  F x = F(p.at[4]), z = F(p.at[5]), y = F(p.at[6]);
+  U16 w4 = U16(p.at[1]); C4 w8 = C4(p.at[1]);
+  uint top = min(16, count - t);
+  float a[16];
+  [[unroll]] for (uint h = 0; h < 16; h++) a[h] = 0;
+  for (uint g = 0; g < k; g += group) {
+    float q_[16];
+    [[unroll]] for (uint h = 0; h < 16; h++) q_[h] = 0;
+    for (uint c = g; c < min(k, g + group); c += 4) {
+      vec4 q;
+      if (bits == 8) q = vec4(w8.v[(line * row + c) / 4]);
+      else { uint b = uint(w4.v[(line * row + c) / 4]); q = vec4(ivec4(b & 15, (b >> 4) & 15, (b >> 8) & 15, b >> 12) - 8); }
+      uint o = t * k + c;
+      [[unroll]] for (uint h = 0; h < 16; h++, o += k) q_[h] += dot(q, vec4(x.v[o], x.v[o + 1], x.v[o + 2], x.v[o + 3]));
+    }
+    float u = bits == 4 ? float(H(p.at[2]).v[line * (row / 64) + g / 64]) : F(p.at[2]).v[line];
+    [[unroll]] for (uint h = 0; h < 16; h++) a[h] += u * q_[h];
+  }
+  float b = (act & 32) == 0 ? F(p.at[3]).v[line] : 0;
+  for (uint h = 0; h < top; h++) {
+    float v = a[h] + b;
+    if ((act & 1) != 0) v = swoosh_l(v);
+    if ((act & 16) != 0) v += z.v[(t + h) * n + line];
+    y.v[(t + h) * n + line] = v;
+  }
+}
+#endif
+
+#ifdef hear_norm
+void main() {
+  uint d = p.n[0]; if (r >= rows(p.n[1])) return;
+  F b = F(p.at[1]), x = F(p.at[3]); uint o = r * d; float a = 0;
+  EACH(k, d) { float e = x.v[o + k] - b.v[k]; a += e * e; }
+  float f = exp(F(p.at[2]).v[0]) * inversesqrt(subgroupAdd(a) / d);
+  EACH(k, d) x.v[o + k] *= f;
+}
+#endif
+#ifdef hear_language
+void main() { uint d = p.n[0]; if (i < p.size && i / d < rows(1)) F(p.at[3]).v[i] += weight4(p.at[1], p.at[2], p.n[1], HEAD.v[1], i % d); }
+#endif
+#ifdef hear_bypass
+void main() {
+  uint d = p.n[0], t = i / d, c = i % d; F o = F(p.at[1]);
+  if (i < p.size && t < rows(p.n[1])) F(p.at[4]).v[i] = o.v[i] + (F(p.at[2]).v[t / p.n[2] * d + c] - o.v[i]) * F(p.at[3]).v[c];
+}
+#endif
+#ifdef hear_down
+void main() {
+  uint d = p.n[0], each = p.n[1], t = i / d, c = i % d, last = rows(p.n[2]) - 1;
+  if (i >= p.size || t >= rows(p.n[3])) return;
+  F x = F(p.at[1]), b = F(p.at[2]); float m = b.v[0], z = 0, a = 0;
+  for (uint k = 1; k < each; k++) m = max(m, b.v[k]);
+  for (uint k = 0; k < each; k++) { float e = exp(b.v[k] - m); z += e; a += e * x.v[min(t * each + k, last) * d + c]; }
+  F(p.at[3]).v[i] = a / z;
+}
+#endif
+#ifdef hear_columns
+void main() {
+  uint wide = p.n[0], d = p.n[1], t = i / d, c = i % d;
+  if (i < p.size && t < rows(1) && c >= p.n[2] && c < p.n[3]) F(p.at[2]).v[i] = c < wide ? F(p.at[1]).v[t * wide + c] : 0;
+}
+#endif
+#ifdef hear_places
+void main() {
+  uint d = p.n[0], n = i / d, c = i % d, count = rows(256 + p.n[1]);
+  if (i >= p.size || n >= count) return;
+  float v = float(int(n) - int(count / 2)), e = sqrt(float(d));
+  float a = atan(e * sign(v) * (log(abs(v) + e) - log(e)) / (float(d) / (2 * PI))), q = a * float(c / 2 + 1);
+  F(p.at[1]).v[i] = c == d - 1 ? 1 : (c & 1) != 0 ? sin(q) : cos(q);
+}
+#endif
+
+#ifdef hear_attend
+void main() {
+  uint heads = p.n[0], qd = p.n[1], pd = p.n[2], t = rows(p.n[3]), h = r % heads, q = r / heads, w = heads * (2 * qd + pd);
+  if (q >= t) return;
+  F y = F(p.at[1]), e = F(p.at[2]), o = F(p.at[3]);
+  uint to_ = (h * t + q) * t, a = q * w + h * qd, g = q * w + heads * 2 * qd + h * pd;
+  float m = -1. / 0., z = 0;
+  EACH(k, t) {
+    uint b = k * w + (heads + h) * qd, l = (t - 1 - q + k) * heads * pd + h * pd; float v = 0;
+    for (uint c = 0; c < qd; c++) v += y.v[a + c] * y.v[b + c];
+    for (uint c = 0; c < pd; c++) v += y.v[g + c] * e.v[l + c];
+    o.v[to_ + k] = v; m = max(m, v);
+  }
+  m = subgroupMax(m);
+  EACH(k, t) { float v = exp(o.v[to_ + k] - m); o.v[to_ + k] = v; z += v; }
+  z = subgroupAdd(z);
+  EACH(k, t) o.v[to_ + k] /= z;
+}
+#endif
+#ifdef hear_weigh
+void main() {
+  uint d = p.n[0], each = p.n[1], wide = p.n[3], t = rows(p.n[2]), q = i / (d / 4), c = i % (d / 4) * 4;
+  if (i >= p.size || q >= t) return;
+  F w = F(p.at[1]), v = F(p.at[2]), z = F(p.at[3]), y = F(p.at[4]); uint o = (c / each * t + q) * t; vec4 a = vec4(0);
+  for (uint k = 0; k < t; k++) { uint s = k * d + c; a += w.v[o + k] * vec4(v.v[s], v.v[s + 1], v.v[s + 2], v.v[s + 3]); }
+  if (wide != 0) { uint s = q * wide + p.n[4] + c; a *= vec4(z.v[s], z.v[s + 1], z.v[s + 2], z.v[s + 3]); }
+  uint s = q * d + c; y.v[s] = a.x; y.v[s + 1] = a.y; y.v[s + 2] = a.z; y.v[s + 3] = a.w;
+}
+#endif
+#ifdef hear_gate
+void main() {
+  uint d = p.n[0], wide = p.n[1], t = i / d, c = i % d;
+  if (i >= p.size || t >= rows(p.n[2])) return;
+  float a = F(p.at[1]).v[t * wide + c], b = F(p.at[1]).v[t * wide + d + c];
+  F(p.at[2]).v[i] = wide == 2 * d ? a * sigm(b) : b * bend(a);
+}
+#endif
+#ifdef hear_depth
+// Sixteen rows to a thread here too: a weight is read once, then met by the rows it reaches.
+void main() {
+  if (i >= p.size) return;
+  int d = int(p.n[0]), w = int(p.n[1]), t = int(i) / d * 16, c = int(i) % d, n = int(rows(p.n[2])), half_w = w / 2;
+  if (t >= n) return;
+  F g = F(p.at[1]);
+  float a[16], b[16];
+  [[unroll]] for (int h = 0; h < 16; h++) { a[h] = 0; b[h] = 0; }
+  for (int u = 0; u < w; u++) {
+    float q = u <= half_w ? weight4(p.at[2], p.at[3], 64, c, u) : 0, e = weight4(p.at[5], p.at[6], 64, c, u);
+    int s = t + u - half_w;
+    [[unroll]] for (int h = 0; h < 16; h++) if (s + h >= 0 && s + h < n) { float v = g.v[(s + h) * d + c]; a[h] += q * v; b[h] += e * v; }
+  }
+  uint row = (d * w + 63) / 64 * 64; float l = F(p.at[4]).v[c], m = F(p.at[7]).v[c];
+  for (int h = 0; h < min(16, n - t); h++) {
+    int s = t + h; float e = 1;
+    if (s < w) e += weight4(p.at[8], p.at[9], row, 0, c * w + s);
+    if (n < w || s >= n - w) e += weight4(p.at[8], p.at[9], row, 1, c * w + w - n + s);
+    F(p.at[10]).v[s * d + c] = swoosh_r(a[h] + l + (b[h] + m) * e);
+  }
+}
+#endif
+
+#ifdef hear_search
+// Greedy search. A pack with durations says how far each token moves; one without stays on a frame until blank. A pack
+// may also have no LSTM. The words after `room` say where each tensor of the decoder lies in the pack.
+#define vocab p.n[0]
+#define dim p.n[1]
+#define hidden p.n[2]
+#define joint p.n[3]
+#define durations p.n[4]
+#define limit p.n[5]
+#define room p.n[7]
+#define AT(n_) to(p.at[1], p.n[n_])
+#define EMB AT(8), AT(9)
+#define CONV AT(10), AT(11)
+#define BIAS(n_, k) F(AT(n_)).v[k]
+shared float emb[512], h[512], y[512], dec[512], hid[512], c[512], g[2048], part[64];
+shared uint which[64], got[4];
+#define LINE(name, x) float name(uint w, uint s, uint line, uint k) { C4 q = C4(to(p.at[1], w + line * k)); float a = 0; \
+  for (uint n = 0; n < k / 4; n++) a += dot(vec4(q.v[n]), vec4(x[4 * n], x[4 * n + 1], x[4 * n + 2], x[4 * n + 3])); return a * F(to(p.at[1], s)).v[line]; }
+LINE(line_emb, emb) LINE(line_h, h) LINE(line_y, y) LINE(line_hid, hid)
+void main() {
+  uint total = rows(2), i = 0, run = 0, count = 0, before = 0, last = 0;
+  F enc = F(p.at[2]); U8 allow = U8(to(p.at[3], HEAD.v[1] * vocab)); U o = U(p.at[4]);
+  // The driver of an Adreno 740 answers 1 for gl_NumSubgroups where eight ran, so they are counted here.
+  EACH(k, 64) which[k] = 0;
+  EACH(k, 512) { h[k] = 0; c[k] = 0; }
+  barrier();
+  which[gl_SubgroupID] = 1;
+  barrier();
+  uint groups = 0;
+  for (uint k = 0; k < 64; k++) groups += which[k];
+  barrier();
+  bool fresh = true;
+  while (true) {
+    if (fresh) {
+      EACH(k, dim) emb[k] = weight8(EMB, dim, last, k);
+      barrier();
+      EACH(k, 4 * hidden) g[k] = line_emb(p.n[12], p.n[13], k, dim) + line_h(p.n[14], p.n[15], k, hidden) + BIAS(24, k) + BIAS(25, k);
+      barrier();
+      EACH(k, hidden) { c[k] = sigm(g[hidden + k]) * c[k] + sigm(g[k]) * bend(g[2 * hidden + k]); h[k] = sigm(g[3 * hidden + k]) * bend(c[k]); }
+      barrier();
+      EACH(k, dim) {
+        float a = 0;
+        for (uint u = 0; u < 4; u++) {
+          uint x = k / 4 * 4 + u;
+          a += weight8(CONV, 8, k, u * 2) * weight8(EMB, dim, before, x) + weight8(CONV, 8, k, u * 2 + 1) * emb[x];
+        }
+        y[k] = max(a, 0) + (hidden != 0 ? BIAS(26, 0) * line_h(p.n[16], p.n[17], k, hidden) : 0);
+      }
+      barrier();
+      EACH(k, joint) dec[k] = line_y(p.n[18], p.n[19], k, dim) + BIAS(27, k);
+      barrier();
+    }
+    if (i >= total || count >= room) break;
+    EACH(k, joint) hid[k] = bend(enc.v[i * joint + k] + dec[k]);
+    barrier();
+    float score[32], top = -1. / 0.;
+    uint id = 0, n = 0;
+    for (uint k = j; k < vocab; k += 512, n++) {
+      score[n] = allow.v[k] != 0 ? line_hid(p.n[20], p.n[21], k, joint) + BIAS(28, k) : -1. / 0.;
+      if (score[n] > top) { top = score[n]; id = k; }
+    }
+    float best = subgroupMax(top);
+    part[gl_SubgroupID] = best;
+    which[gl_SubgroupID] = subgroupMin(top == best ? id : ~0u);
+    barrier();
+    if (j == 0) {
+      uint b = 0;
+      for (uint k = 1; k < groups; k++) if (part[k] > part[b] || (part[k] == part[b] && which[k] < which[b])) b = k;
+      got[0] = which[b]; got[1] = floatBitsToUint(part[b]);
+    }
+    barrier();
+    float peak = uintBitsToFloat(got[1]), z = 0;
+    for (uint k = 0; k < n; k++) z += exp(score[k] - peak);
+    part[gl_SubgroupID] = subgroupAdd(z);
+    if (j < durations) g[j] = line_hid(p.n[22], p.n[23], j, joint) + BIAS(29, j);
+    barrier();
+    if (j == 0) {
+      float a = 0;
+      for (uint k = 0; k < groups; k++) a += part[k];
+      got[2] = floatBitsToUint(-log(a));
+      uint from = got[0] != 0 ? 0 : 1, b = from;
+      for (uint k = from; k < durations; k++) if (g[k] > g[b]) b = k;
+      got[3] = durations != 0 ? b : from;
+    }
+    barrier();
+    uint token = got[0], move = got[3];
+    fresh = token != 0;
+    if (fresh) {
+      if (j == 0) { o.v[4 + 3 * count] = token; o.v[5 + 3 * count] = i; o.v[6 + 3 * count] = got[2]; }
+      count++; before = last; last = token;
+    }
+    run = fresh && move == 0 ? run + 1 : 0;
+    if (run >= limit) { move = 1; run = 0; }
+    i += move;
+  }
+  if (j == 0) { o.v[0] = count; o.v[1] = total; }
+}
+#endif

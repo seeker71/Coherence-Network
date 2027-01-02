@@ -54,6 +54,7 @@ object Self {
         val now = android.os.SystemClock.elapsedRealtime()
         if (walked == 0L || now - walked > WALK_MS) { held = holds(context); whole = size(context.dataDir) + size(SatsangRecorder.dir(context)) + size(File(context.applicationInfo.sourceDir)); walked = now; remember(context) }
         val (learned, unlearned, noted) = moved
+        val ear = Hearing.chosen(context)?.first; val hears = Hearing.ready(context)
         val gpu = kept(context).getString("gpu", null)?.let(::gpu)
         val memory = ActivityManager.MemoryInfo().also { (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(it) }
         val disk = StatFs(context.filesDir.path)
@@ -75,6 +76,7 @@ object Self {
                 "gpu-window" to gpu?.window, "gpu-bytes" to gpu?.bytes, "gpu-written" to gpu?.written, "gpu-compiled" to gpu?.compiled,
                 "gpu-ran" to gpu?.ran, "gpu-right" to gpu?.right, "gpu-of" to gpu?.of,
                 "moves" to (moves / 8).toInt(), "moves-right" to learned?.right, "moves-same" to learned?.same, "moves-of" to learned?.of,
+                "hears" to if (hears) Hearing.hears else null, "hear-long" to Hearing.long, "hear-took" to Hearing.took?.toInt(), "hear-loading" to Hearing.loading,
             ),
             mapOf(
                 "memory-used" to share(memory.totalMem - memory.availMem, memory.totalMem), "storage-used" to share(disk.totalBytes - disk.availableBytes, disk.totalBytes),
@@ -84,6 +86,8 @@ object Self {
                 // Foretold only from a minute that is just over: from an older one it would tell the past.
                 "move-next" to if (learned != null && noted != null && System.currentTimeMillis() - noted < 7 * 60_000L) learned.next else "",
                 "move-sure" to learned?.let { "${it.sure / 10}" }.orEmpty(), "move-why" to unlearned, "move-waits" to MovementKeeper.waits,
+                "hear-speaks" to if (hears && ear != null) Hearing.speaks(ear) else "", "hear-offer" to if (ear != null && !Hearing.here(context)) Hearing.speaks(ear) else "",
+                "hear-why" to Hearing.why,
                 "road" to road(context), "doors-said" to DoorWatch.kept(context).orEmpty().removePrefix("doors "),
                 "waits" to listOfNotNull(SelfUpdate.refused(context), Pocket.refused(context)).joinToString("; "),
             ),
@@ -172,6 +176,7 @@ object Self {
             one("this app, ${BuildConfig.VERSION_CODE}", File(context.applicationInfo.sourceDir), app),
             one("NUMS programs, ${Nums.version(tree)}", tree, File(tree, "ready").lastModified()),
             one("movement, minute by minute", File(context.filesDir, "movement.bin"), since = "last added to"),
+            one("hearing, a model of its own", File(context.filesDir, "hearing")),
             one("movement remembered", File(context.filesDir, "journeys.jsonl"), note = synced("journeys.jsonl"), since = "last added to"),
             one("recordings", SatsangRecorder.dir(context), note = synced("satsang-"), since = "last added to"),
         ) + File(context.noBackupFilesDir, "com.google.mlkit.translate.models").listFiles().orEmpty().map {
