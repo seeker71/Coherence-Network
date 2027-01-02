@@ -104,7 +104,7 @@
   },
   "local_validation": {
     "status": "pass",
-    "summary": "91 unit tests, 0 failed; the bundle gave its 85 expected answers; the APK assembles. On an SM-S918U1 the programs of the finished APK gave the Mac's tokens for nine texts, and made-up speech was heard and translated, both programs at once. On a simulated phone the program stays for the next text, begins again after it died and is left alone after three misses.",
+    "summary": "91 unit tests, 0 failed; the bundle gave its 85 expected answers; the APK assembles. On an SM-S918U1 these kernels and this plan gave the Mac's tokens for nine texts, the programs of the finished APK its sentences for four of them, and made-up speech was heard and translated, both programs at once. On a simulated phone the program stays for the next text, begins again after it died and is left alone after three misses.",
     "commands": [
       "./gradlew :app:testDebugUnitTest :app:assembleDebug",
       "nums/interpret/kernels.sh"
