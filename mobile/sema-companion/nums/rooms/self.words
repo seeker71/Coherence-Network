@@ -96,7 +96,7 @@
         "panel"
         (tuple "title" "Speech into words")
         (if (hears = unread)
-          (if (heard-ready = 1) (tuple "row" "for now" "Android's recogniser") (tuple "row dim" "for now" "none here"))
+          (tuple "row dim" "for now" "how loud it is, no words")
           (tuple "stack"
             (tuple "row body" "a model of its own" "on this GPU")
             (tuple "row" "knows" "{hear-speaks}")
@@ -107,7 +107,7 @@
         (if (hear-loading = unread)
           (tuple "when" "hear-offer"
             (tuple "stack"
-              (tuple "text dim" "With a small open model it can hear by itself: no network, no tone, and no sound leaves the phone. TinyASR for {hear-offer}, about 35 MB, once.")
+              (tuple "text dim" "With a small open model it hears words by itself: no network, no tone, and no sound leaves the phone. TinyASR for {hear-offer}, about 35 MB, once.")
               (tuple "button quiet" "Fetch it" (tuple "do" "fetch-hearing"))))
           (tuple "row witness" "arriving" "% %" hear-loading))
         (tuple "when" "hear-why" (tuple "text edge" "{hear-why}")))

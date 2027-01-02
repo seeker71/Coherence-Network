@@ -41,6 +41,13 @@ object Hearing {
     @Volatile private var missed = 0
     val works: Boolean get() = missed < 3
     fun ready(context: Context): Boolean = works && here(context)
+    // Why it makes no words now, for whoever looks; null when it does.
+    fun without(context: Context): String? = when {
+        !works -> "no words: this GPU does not answer"
+        here(context) -> null
+        chosen(context) == null -> "no words: there is no pack for this language yet"
+        else -> "no words until its language pack is here: Self, “Fetch it”"
+    }
 
     // The words of a sound, 16 bits, 16,000 a second, one ear, or null where the program did not answer.
     fun hear(context: Context, sound: ShortArray): Heard? {

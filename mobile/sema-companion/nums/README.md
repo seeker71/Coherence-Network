@@ -82,7 +82,8 @@ so, which tokens a language may write, its languages, and where the letters of e
 
 `core/Hearing.kt` picks the pack for the phone's language, fetches it when someone taps in the room `self`, and keeps it only when its digest is the one the seed
 names. `voice/OwnEar.kt` cuts the sound where someone pauses. It plays no tone and asks for no audio focus; while music plays the ear rests, as before.
-No sound and no words are kept in a file, and none leave the phone. Without a pack Android's recogniser hears.
+No sound and no words are kept in a file, and none leave the phone. Without a pack the ear says how loud it is and makes no words. It never asks Android's
+recogniser: that one plays a tone as a notification each time it ends and begins.
 
 ## Foretelling
 

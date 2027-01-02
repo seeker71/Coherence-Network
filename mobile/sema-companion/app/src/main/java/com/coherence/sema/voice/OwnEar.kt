@@ -66,10 +66,10 @@ class OwnEar(private val context: Context, private val level: (Float, Boolean) -
 
     val open: Boolean get() = run?.on == true
 
-    // Opens the microphone, or says why it does not.
+    // Opens the microphone, or says why it does not. Without words it only says how loud it is.
     @SuppressLint("MissingPermission")   // without the permission the recorder is not initialized, and that is said
     @Synchronized
-    fun start(): String? {
+    fun start(words: Boolean): String? {
         if (open) return null
         val block = Hearing.RATE / 10
         val least = AudioRecord.getMinBufferSize(Hearing.RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
@@ -81,11 +81,11 @@ class OwnEar(private val context: Context, private val level: (Float, Boolean) -
         val now = Run(); run = now
         val said = ArrayBlockingQueue<ShortArray>(3)   // when the GPU does not keep up, the oldest is let go
         Thread({ listen(now, recorder, block, said) }, "own-ear").start()
-        Thread({
+        if (words) Thread({
             while (now.on || said.isNotEmpty()) {
                 val sound = said.poll(500, java.util.concurrent.TimeUnit.MILLISECONDS) ?: continue
                 val heard = try { Hearing.hear(context, sound) } catch (e: java.io.IOException) { null }
-                heard?.text?.takeIf { text -> text.any(Char::isLetterOrDigit) }?.let(words)
+                heard?.text?.takeIf { text -> text.any(Char::isLetterOrDigit) }?.let(this.words)
             }
         }, "own-words").start()
         return null
