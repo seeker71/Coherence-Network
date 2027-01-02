@@ -52,7 +52,7 @@
   },
   "local_validation": {
     "status": "pass",
-    "summary": "Real room: 5 pictures of the phone within 20 s, none sure before; now each, with the others, gives 0.7 m ahead, 0.1-0.2 m right, 0.3 m up (0.79 m by sound, no tape). placed() with that series: 7 of 8 pairs placed, one left open. Fresh made-up rooms: one wall 18 of 40 begun, 5.6 degrees off at most (before 3, all wrong by 10 or more); with depth 38 of 40, 2.2 at most. 6 walks: 84 of 90 pictures placed, 4.9 cm off in the middle, 15.5 at most.",
+    "summary": "Real room: 5 pictures of the phone within 20 s, none sure before; now each, with the others, gives 0.7 m ahead, 0.1-0.2 m right, 0.3 m up (0.79 m by sound, no tape). placed() with that series: 7 of 8 pairs placed, one left open. Fresh made-up rooms: one wall 18 of 40 begun, 5.6 degrees off at most (before 6 with one picture, 3 of them wrong by 10 or more); with depth 38 of 40, 2.2 at most. 6 walks: 84 of 90 pictures placed, 4.9 cm off in the middle, 15.5 at most.",
     "commands": [
       "sight pair MAC.jpg PHONE.jpg FOCAL RIGHT DOWN AHEAD also PHONE2.jpg FOCAL RIGHT DOWN AHEAD"
     ]
