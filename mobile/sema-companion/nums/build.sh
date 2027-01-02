@@ -13,18 +13,24 @@ cc="$(ls "$ndk"/toolchains/llvm/prebuilt/*/bin/aarch64-linux-android30-clang)" |
 rm -rf "$out/jniLibs" "$out/assets"; mkdir -p "$out/jniLibs/arm64-v8a" "$out/assets/nums"
 "$cc" -std=c99 -O2 -Wall -Wextra -Werror -pthread -include "$here/phone.h" "$seed/bootstrap/ck.c" -o "$out/jniLibs/arm64-v8a/libck.so" -ldl
 # What every program needs, after it what one needs that calls the phone's own libraries (gpu.words), and in the lines after
-# the first what reads a language pack (hear-pack.words).
+# the first what reads a language pack (hear-pack.words), and in the last what makes text into tokens (interpret.words).
 for file in ice/seed form/print host/all host/host form/doors region/layout nums/search nums/slots nums/classes nums/blueprints nums/access nums/templates nums/arm nums/part \
   form/nodes form/operations form/spread hearing/pack hearing/plan host/metal-batch ice/remake nums/block nums/launch \
   nums/magnitude nums/numbers nums/quantized nums/substitution share/common share/load share/share translation/unicode-classes \
-  translation/unicode-space translation/unicode; do
+  translation/unicode-space translation/unicode translation/unicode-categories translation/json model/bpe \
+  interpret/plan interpret/tokens interpret/speak interpret/languages; do
   mkdir -p "$out/assets/nums/${file%/*}"; cp "$seed/$file.ck" "$out/assets/nums/$file.ck"
 done
 make -s -C "$seed" ck
 # The kernels of hearing, made by hear/kernels.sh, and the packs there are: name, digest and languages of each.
-[ "$(openssl dgst -sha256 -r "$here/hear/hear.comp" | cut -c1-64)" = "$(cat "$here/hear/made-of")" ] || { echo "hear.comp has changed: run nums/hear/kernels.sh" >&2; exit 1; }
+for kind in hear interpret; do
+  [ "$(openssl dgst -sha256 -r "$here/$kind/$kind.comp" | cut -c1-64)" = "$(cat "$here/$kind/made-of")" ] || { echo "$kind.comp has changed: run nums/$kind/kernels.sh" >&2; exit 1; }
+done
 mkdir "$out/assets/nums/hear"; cp "$here"/hear/*.spv "$out/assets/nums/hear/"
 CK_NO_BOOT=1 "$seed/ck" run "$seed/hearing/packs.ck" > "$out/assets/nums/hear/packs"
+# Translating: its kernels, the name and digest of its weights, and its plan, which asks nothing of the weights and is made here.
+cp "$here"/interpret/*.spv "$out/assets/nums/interpret/"
+CK_NO_BOOT=1 "$seed/ck" text "$seed/interpret/choose.ck" > "$out/assets/nums/interpret/weights"
 mkdir "$out/assets/nums/rooms"
 nodes() {   # nodes WORDS OUT : words into nodes, or why not
   (cd "$seed" && ./ck text lens/to-nodes.ck lens/all.ck < "$1") > "$2"
@@ -34,6 +40,10 @@ all() { for one in "$@"; do wait "$one" || exit 1; done; }   # what was begun be
 begun=()
 for words in "$here"/*.words; do nodes "$words" "$out/assets/nums/$(basename "$words" .words).ck" & begun+=($!); done
 all "${begun[@]}"; begun=()
+nodes "$here/interpret/stages.words" "$out/stages.ck"
+stages="$(cd "$seed" && CK_NO_BOOT=1 CK_MEMORY_BYTES=268435456 ./ck run "$out/stages.ck")"
+[[ "$stages" == "node [#1 434b4e4f444553"* ]] || { echo "interpret/stages.words: ${stages:0:300}" >&2; exit 1; }
+printf '%s' "${stages:9}" | perl -ne 's/\]\s*$//; print pack "H*", $_' > "$out/assets/nums/interpret/stages.ck"
 # A room is written with the names of the readings it uses; each name reads its place in the file `readings`.
 rm -rf "$out/rooms"; mkdir "$out/rooms"
 for room in "$here"/rooms/*.words; do

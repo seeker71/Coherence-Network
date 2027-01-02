@@ -1,0 +1,64 @@
+(seq
+  (step (read (file "form/nodes.ck")))
+  (step (read (file "host/all.ck")))
+  (step (read (file "share/load.ck")))
+  (part.load (read (file "nums/launch.ck")))
+  (part.load (read (file "host/metal-batch.ck")))
+  (nums.load-search (read (file "interpret/plan.ck")) (nums.method-body nums.search-function))
+  (let
+    model (child (read (file "interpret/packs.ck")) 0 list)
+    first-it (nums.member-access interpret.pack 4 model)
+    step-size (nums.member-access interpret.pack 5 model)
+    block (nums.member-access interpret.pack 6 model)
+    kernels (tuple "mv4" "mv8" "mv6" "mv4w" "mv8w" "mv6w" "head" "embed" "norm" "residual" "swiglu" "turn" "attend" "best" "pack8" "pack6")
+    names (tuple "say_mv4_2048" "say_mv8_2048" "say_mv6_6144" "" "" "" "say_head" "say_embed" "say_norm" "say_residual" "say_swiglu" "say_turn" "say_attend" "say_best")
+    kernel-of {name k |
+      (if (k = (count names)) (fault (tuple "no kernel for the phone" name))
+        (name = (pack bytes (tuple (child names k list)))) k
+        (call (self) name (k + 1)))}
+    spot {slot off |
+      (if (slot = 12) (if (off < first-it) (tuple 12 off) (tuple (77 + (off - first-it) / step-size) ((off - first-it) % step-size)))
+        (tuple slot off))}
+    row {stage wide |
+      (let
+        views (nums.member-access metal.stage 1 stage)
+        grid (nums.member-access metal.stage 3 stage)
+        size (nums.member-access launch.grid 1 grid)
+        kernel (call kernel-of (nums.member-access metal.stage 0 stage) 0)
+        across (if (kernel < 7) 128 ((nums.member-access launch.grid 0 grid) = launch.groups) 1 256)
+        spots (all (let k (range 0 (count views)) (call spot (nums.member-access launch.view 0 (child views k list)) (nums.member-access launch.view 1 (child views k list)))))
+        (tuple
+          (if (kernel < 3) (kernel + (if wide 3 0)) kernel)
+          ((size + across - 1) / across)
+          1
+          (if (kernel = 13) 120818 size)
+          spots))}
+    rows {tiles wide |
+      (let stages (interpret.stages model tiles)
+        (all (let k (range 0 (count stages)) (call row (child stages k list) wide))))}
+    order {kernel size buffer off |
+      (tuple kernel (if (size < 32768) size 32768) ((size + 32767) / 32768) size (tuple (tuple buffer off)))}
+    at-it {k | (nums.member-access interpret.block k block)}
+    sizes (all
+      (choice 64 8192
+        196608 196608 196608 196608 196608 196608 196608 196608 196608
+        483328 first-it
+        (let k (range 0 64) (if (k < 64) 2097152 0))
+        (let k (range 0 32) (if (k < 32) step-size 0))))
+    (bin.write
+      (tuple
+        kernels
+        sizes
+        (all
+          (choice
+            (call order 15 120818 12 (nums.member-access interpret.pack 3 model))
+            (let b (77 + (range 0 32))
+              (choice
+                (call order 14 512 b (call at-it 0))
+                (call order 14 2048 b (call at-it 3))
+                (call order 14 2048 b (call at-it 4))
+                (call order 14 512 b (call at-it 6))
+                (call order 15 6144 b (call at-it 7))))))
+        (call rows 8 yes)
+        (call rows 1 no)
+        (tuple first-it step-size)))))

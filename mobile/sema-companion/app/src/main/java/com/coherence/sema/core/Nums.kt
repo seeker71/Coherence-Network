@@ -59,10 +59,11 @@ object Nums {
         synchronized(if (beside) besides else this) {
             val from = System.nanoTime(); val said = start(context, tree, program, given, beside)
             if (!count) return said
-            val name = program.removePrefix("rooms/").removeSuffix(".ck")
-            tallied.compute(name) { _, before -> counted(before, name, (System.nanoTime() - from) / 1_000_000, if (said.first == null) said.second else null) }
+            count(program.removePrefix("rooms/").removeSuffix(".ck"), (System.nanoTime() - from) / 1_000_000, if (said.first == null) said.second else null)
             return said
         }
+
+    fun count(name: String, millis: Long, why: String?) { tallied.compute(name) { _, before -> counted(before, name, millis, why) } }
 
     private val besides = Any()
 

@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.viewModelScope
 import com.coherence.sema.core.Hearing
+import com.coherence.sema.core.Interpreting
 import com.coherence.sema.core.Nums
 import com.coherence.sema.core.Part
 import com.coherence.sema.core.Pocket
@@ -81,7 +82,7 @@ class Rooms(private val app: Application, private val state: AppState) {
     private val unreached = MutableStateFlow<Set<String>>(emptySet())
     private val nextLook = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private val translations = mutableStateMapOf<String, String>()
-    private val translator = lazy { LiveTranslator() }
+    private val translator = lazy { LiveTranslator(app) }
 
     val seen: StateFlow<Seen> = merge(
         state.mesh, state.messages, state.invitation, held, board, gathered, unreached, World.heard, com.coherence.sema.sense.Things.seen, Music.now, Tunes.known, SpaceScan.going, SpaceScan.space, Self.seen, snapshotFlow { translations.toMap() },
@@ -304,6 +305,7 @@ class Rooms(private val app: Application, private val state: AppState) {
                 send(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, word(1)), null))
             "again" -> nextLook.remove(word(1))
             "fetch-hearing" -> state.viewModelScope.launch(Dispatchers.IO) { Hearing.fetch(app); Self.look(app) }
+            "fetch-interpreting" -> state.viewModelScope.launch(Dispatchers.IO) { Interpreting.fetch(app); Self.look(app) }
             "compile" -> state.viewModelScope.launch(Dispatchers.IO) { Self.compile(app, again = true); Self.look(app) }
             "play" -> com.coherence.sema.ui.playUrl(word(1))
         }
