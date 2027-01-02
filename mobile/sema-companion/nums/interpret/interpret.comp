@@ -1,0 +1,228 @@
+#version 460
+// One pass of Hy-MT3-1.8B on a phone's GPU: the kernels of interpret/metal.ck over the same weights and the same plan.
+// Every buffer comes as an address. A thread takes one row of a matrix, so all threads of a group read the same part of the
+// vector at once. The rows of 6 and 8 bits are put in order once, in place (interpret_pack6, interpret_pack8), so that all reads are 16 bytes.
+#extension GL_EXT_buffer_reference : require
+#extension GL_EXT_buffer_reference_uvec2 : require
+#extension GL_EXT_scalar_block_layout : require
+#extension GL_EXT_shader_explicit_arithmetic_types : require
+#extension GL_EXT_control_flow_attributes : enable
+layout(buffer_reference, scalar, buffer_reference_align = 16) readonly buffer W4 { uvec4 v[]; };
+layout(buffer_reference, scalar, buffer_reference_align = 16) readonly buffer X4 { vec4 v[]; };
+layout(buffer_reference, scalar, buffer_reference_align = 4) buffer U { uint v[]; };
+layout(buffer_reference, scalar, buffer_reference_align = 4) buffer F { float v[]; };
+layout(push_constant, scalar) uniform P { uvec2 at[12]; uint size; uint n[30]; } p;
+uvec2 to(uvec2 a, uint n) { uint c; uint l = uaddCarry(a.x, n, c); return uvec2(l, a.y + c); }
+#define PITCH 6144
+#define WIDE 2048
+#define EPS 1e-5
+#ifndef TILES
+#define TILES 1
+#endif
+#define EACH_TILE [[unroll]] for (uint t = 0; t < TILES; t++)
+// A word as four numbers, by what the GPU has for it: an Adreno 740 does not take unpack8 of a word here.
+vec4 u4(uint x) { return unpackUnorm4x8(x) * 255; }
+vec4 s4(uint x) { return unpackSnorm4x8(x) * 127; }   // the file holds no -128
+vec2 h2(uint x) { return unpackHalf2x16(x); }
+
+// A row of 4 bits lies as in the file: nine times 16 bytes for 256 weights, first the scales, then the codes.
+// What the smallest values take away needs only the sums of the vector over runs of 32, which interpret_norm left behind it.
+#ifdef interpret_mv4
+layout(local_size_x = 128) in;
+void main() {
+  uint row = gl_GlobalInvocationID.x; if (row >= p.size) return;
+  W4 w = W4(to(p.at[0], row * 1152)); X4 x = X4(p.at[1]); F y = F(p.at[2]);
+  float acc[TILES]; EACH_TILE acc[t] = 0;
+  for (uint g = 0; g < 8; g++) {
+    uvec4 s = w.v[g * 9]; vec2 d = h2(s.x);
+    vec4 lo = u4(s.y & 0x3f3f3f3fu) * d.x, hi = u4((s.w & 0x0f0f0f0fu) | ((s.y >> 2) & 0x30303030u)) * d.x;
+    vec4 ml = u4(s.z & 0x3f3f3f3fu) * d.y, mh = u4(((s.w >> 4) & 0x0f0f0f0fu) | ((s.z >> 2) & 0x30303030u)) * d.y;
+    [[unroll]] for (uint h = 0; h < 4; h++) {
+      vec2 sc = h == 0 ? lo.xy : h == 1 ? lo.zw : h == 2 ? hi.xy : hi.zw;
+      vec2 sum[TILES]; EACH_TILE sum[t] = vec2(0);
+      [[unroll]] for (uint c = 0; c < 2; c++) {
+        uvec4 v = w.v[g * 9 + 1 + h * 2 + c], a = v & 0x0f0f0f0fu, b = (v >> 4) & 0x0f0f0f0fu; uint k = g * 64 + h * 16 + c * 4;
+        [[unroll]] for (uint q = 0; q < 4; q++) { vec4 qa = u4(a[q]), qb = u4(b[q]); EACH_TILE sum[t] += vec2(dot(qa, x.v[t * (PITCH / 4) + k + q]), dot(qb, x.v[t * (PITCH / 4) + k + q + 8])); }
+      }
+      EACH_TILE acc[t] += dot(sum[t], sc);
+    }
+    EACH_TILE acc[t] -= dot(ml, x.v[t * (PITCH / 4) + WIDE / 4 + g * 2]) + dot(mh, x.v[t * (PITCH / 4) + WIDE / 4 + g * 2 + 1]);
+  }
+  EACH_TILE y.v[t * PITCH + row] = acc[t];
+}
+#endif
+
+// 8 bits, in order: 2048 codes, then the 64 scales of their runs of 32.
+#ifdef interpret_mv8
+layout(local_size_x = 128) in;
+void main() {
+  uint row = gl_GlobalInvocationID.x; if (row >= p.size) return;
+  W4 w = W4(to(p.at[0], row * 2176)); X4 x = X4(p.at[1]); F y = F(p.at[2]);
+  float acc[TILES]; EACH_TILE acc[t] = 0;
+  for (uint e = 0; e < 8; e++) {
+    uvec4 s = w.v[128 + e];
+    [[unroll]] for (uint h = 0; h < 8; h++) {
+      vec2 two = h2(s[h / 2]); float sc = (h & 1) == 0 ? two.x : two.y; uint b = e * 8 + h;
+      float sum[TILES]; EACH_TILE sum[t] = 0;
+      [[unroll]] for (uint c = 0; c < 2; c++) {
+        uvec4 v = w.v[b * 2 + c];
+        [[unroll]] for (uint q = 0; q < 4; q++) { vec4 a = s4(v[q]); EACH_TILE sum[t] += dot(a, x.v[t * (PITCH / 4) + b * 8 + c * 4 + q]); }
+      }
+      EACH_TILE acc[t] += sum[t] * sc;
+    }
+  }
+  EACH_TILE y.v[t * PITCH + row] = acc[t];
+}
+#endif
+
+// 6 bits, in order: for 2048 weights eight times (128 bytes of low halves, 64 of high quarters), then 128 scales, then 8 over them.
+// PARTS of these make a row. The head is the same over the last place of the pass alone.
+#if defined(interpret_mv6) || defined(interpret_head)
+layout(local_size_x = 128) in;
+#ifdef interpret_head
+#define PARTS 1
+#else
+#define PARTS 3
+#endif
+void main() {
+  uint row = gl_GlobalInvocationID.x; if (row >= p.size) return;
+  W4 w = W4(to(p.at[0], row * 1680 * PARTS)); F y = F(p.at[2]);
+#ifdef interpret_head
+  X4 x = X4(to(p.at[1], (U(p.at[3]).v[0] - 1) * PITCH * 4));
+#else
+  X4 x = X4(p.at[1]);
+#endif
+  float acc[TILES]; EACH_TILE acc[t] = 0;
+  for (uint z = 0; z < PARTS; z++) {
+    uvec4 over = w.v[z * 105 + 104];
+    for (uint g = 0; g < 8; g++) {
+      uvec4 s = w.v[z * 105 + 96 + g]; vec2 two = h2(over[g / 2]); float d = (g & 1) == 0 ? two.x : two.y;
+      float sum[TILES]; EACH_TILE sum[t] = 0;
+      [[unroll]] for (uint u = 0; u < 2; u++) [[unroll]] for (uint c = 0; c < 2; c++) {
+        uvec4 high = w.v[z * 105 + g * 12 + 8 + u * 2 + c];
+        uvec4 la = w.v[z * 105 + g * 12 + u * 4 + c], lb = w.v[z * 105 + g * 12 + u * 4 + 2 + c];
+        [[unroll]] for (uint b = 0; b < 4; b++) {
+          uvec4 l = (((b & 1) == 0 ? la : lb) >> (4 * (b / 2))) & 0x0f0f0f0fu, v = l | (((high >> (2 * b)) & 0x03030303u) << 4);
+          uint n = u * 8 + b * 2 + c, k = z * 512 + g * 64 + n * 4; float sc = float(int(s[n / 4] << (24 - 8 * (n & 3))) >> 24);
+          float some[TILES]; EACH_TILE some[t] = 0;
+          [[unroll]] for (uint q = 0; q < 4; q++) { vec4 a = u4(v[q]) - 32; EACH_TILE some[t] += dot(a, x.v[t * (PITCH / 4) + k + q]); }
+          EACH_TILE sum[t] += some[t] * sc;
+        }
+      }
+      EACH_TILE acc[t] += sum[t] * d;
+    }
+  }
+  EACH_TILE y.v[t * PITCH + row] = acc[t];
+}
+#endif
+
+#ifdef interpret_embed
+layout(local_size_x = 256) in;
+void main() {
+  uint t = gl_GlobalInvocationID.x / WIDE, k = gl_GlobalInvocationID.x % WIDE; U f = U(p.at[1]); if (t >= f.v[0]) return;
+  U w = U(to(p.at[0], f.v[t + 2] * 1680)); uint g = k / 256, m = k % 256, u = m / 128, b = (m / 32) % 4, e = m % 32, at = g * 192;
+  #define BYTE(n) ((w.v[(n) / 4] >> (8 * ((n) & 3))) & 255)
+  uint lo = (BYTE(at + u * 64 + (b % 2) * 32 + e) >> (4 * (b / 2))) & 15, hi = (BYTE(at + 128 + 32 * u + e) >> (b * 2)) & 3;
+  uint sc = BYTE(1536 + g * 16 + m / 16); vec2 d = h2(w.v[416 + g / 2]);
+  F(p.at[2]).v[t * PITCH + k] = ((g & 1) == 0 ? d.x : d.y) * float(int(sc << 24) >> 24) * float(int(lo + 16 * hi) - 32);
+}
+#endif
+
+#ifdef interpret_norm
+layout(local_size_x = 128) in;
+shared float part[128], f;
+void main() {
+  uint r = gl_WorkGroupID.x, j = gl_LocalInvocationIndex; if (r >= U(p.at[3]).v[0]) return;
+  F x = F(to(p.at[0], r * PITCH * 4)), w = F(p.at[1]), y = F(to(p.at[2], r * PITCH * 4));
+  float s = 0; for (uint k = j; k < WIDE; k += 128) s += x.v[k] * x.v[k];
+  part[j] = s; barrier();
+  if (j == 0) { float all_of = 0; for (uint k = 0; k < 128; k++) all_of += part[k]; f = inversesqrt(all_of / WIDE + EPS); }
+  barrier();
+  for (uint k = j; k < WIDE; k += 128) y.v[k] = x.v[k] * f * w.v[k];
+  if (j < 64) { float run = 0; for (uint k = j * 32; k < j * 32 + 32; k++) run += x.v[k] * f * w.v[k]; y.v[WIDE + j] = run; }
+}
+#endif
+
+#ifdef interpret_residual
+layout(local_size_x = 256) in;
+void main() { uint t = gl_GlobalInvocationID.x / WIDE, k = t * PITCH + gl_GlobalInvocationID.x % WIDE; if (t < U(p.at[2]).v[0]) F(p.at[0]).v[k] += F(p.at[1]).v[k]; }
+#endif
+
+#ifdef interpret_swiglu
+layout(local_size_x = 256) in;
+void main() { uint k = gl_GlobalInvocationID.x; if (k / PITCH < U(p.at[2]).v[0]) { float g = F(p.at[0]).v[k]; F(p.at[0]).v[k] = g / (1 + exp(-g)) * F(p.at[1]).v[k]; } }
+#endif
+
+// A head is turned by its place first and scaled to unit size after, as the model was trained.
+#ifdef interpret_turn
+layout(local_size_x = 64) in;
+shared float part[64], f;
+void main() {
+  U frame = U(p.at[7]); uint r = gl_WorkGroupID.x, n = gl_LocalInvocationIndex, t = r / 20, h = r % 20; if (t >= frame.v[0]) return;
+  uint pos = frame.v[1] + t; F a = h < 16 ? F(to(p.at[0], (h * 128 + t * PITCH) * 4)) : F(to(p.at[1], ((h - 16) * 128 + t * PITCH) * 4)), w = h < 16 ? F(p.at[3]) : F(p.at[4]);
+  float x = a.v[n], y = a.v[n + 64]; part[n] = x * x + y * y; barrier();
+  if (n == 0) { float all_of = 0; for (uint k = 0; k < 64; k++) all_of += part[k]; f = inversesqrt(all_of / 128 + EPS); }
+  barrier();
+  float angle = float(pos) * exp2(-float(n) / 64 * log2(11158840.)), c = cos(angle), d = sin(angle);
+  float one = (x * c - y * d) * f * w.v[n], two = (x * d + y * c) * f * w.v[n + 64];
+  a.v[n] = one; a.v[n + 64] = two;
+  if (h >= 16) {
+    uint u = (h - 16) * 128 + n; F keys = F(to(p.at[5], pos * 2048)), values = F(to(p.at[6], pos * 2048)), v = F(to(p.at[2], t * PITCH * 4));
+    keys.v[u] = one; keys.v[u + 64] = two; values.v[u] = v.v[u]; values.v[u + 64] = v.v[u + 64];
+  }
+}
+#endif
+
+// One head of one place in a group: each thread scores the places it is given, then each makes one number of the answer.
+#ifdef interpret_attend
+layout(local_size_x = 128) in;
+shared float soft[CAPACITY], top[128], most, whole;
+void main() {
+  U frame = U(p.at[4]); uint r = gl_WorkGroupID.x, j = gl_LocalInvocationIndex, t = r / 16, h = r % 16; if (t >= frame.v[0]) return;
+  uint places = frame.v[1] + t + 1; X4 q = X4(to(p.at[0], (t * PITCH + h * 128) * 4)), keys = X4(to(p.at[1], (h / 4) * 512)); float m = -1e30;
+  for (uint k = j; k < places; k += 128) { float s = 0; for (uint e = 0; e < 32; e++) s += dot(q.v[e], keys.v[k * 128 + e]); s *= 0.08838834764831845; soft[k] = s; m = max(m, s); }
+  top[j] = m; barrier();
+  if (j == 0) { float a = -1e30; for (uint k = 0; k < 128; k++) a = max(a, top[k]); most = a; }
+  barrier();
+  float s = 0; for (uint k = j; k < places; k += 128) { soft[k] = exp(soft[k] - most); s += soft[k]; }
+  top[j] = s; barrier();
+  if (j == 0) { float a = 0; for (uint k = 0; k < 128; k++) a += top[k]; whole = a; }
+  barrier();
+  F values = F(to(p.at[2], ((h / 4) * 128 + j) * 4)); float sum = 0; for (uint k = 0; k < places; k++) sum += soft[k] * values.v[k * 512];
+  F(p.at[3]).v[t * PITCH + h * 128 + j] = sum / whole;
+}
+#endif
+
+// The best token is the answer of this pass, and the place after it becomes the next pass.
+#ifdef interpret_best
+layout(local_size_x = 256) in;
+shared float top[256]; shared uint which[256];
+void main() {
+  F scores = F(p.at[0]); uint j = gl_LocalInvocationIndex, id = 0; float m = -1e30;
+  for (uint k = j; k < p.size; k += 256) { float s = scores.v[k]; if (s > m) { m = s; id = k; } }
+  top[j] = m; which[j] = id; barrier();
+  if (j != 0) return;
+  for (uint k = 1; k < 256; k++) if (top[k] > m || (top[k] == m && which[k] < id)) { m = top[k]; id = which[k]; }
+  U told = U(p.at[1]), frame = U(p.at[2]); uint pos = frame.v[1] + frame.v[0]; told.v[pos] = id; frame.v[0] = 1; frame.v[1] = pos; frame.v[2] = id;
+}
+#endif
+
+// Once after the file is read: the codes of a row together, then their scales. A row keeps its size and its place.
+#if defined(interpret_pack8) || defined(interpret_pack6)
+#ifdef interpret_pack8
+#define BYTES 2176
+uint from(uint o) { return o < 2048 ? 34 * (o / 32) + 2 + o % 32 : 34 * ((o - 2048) / 2) + (o & 1); }
+#else
+#define BYTES 1680
+uint from(uint o) { return o < 1536 ? 210 * (o / 192) + o % 192 : o < 1664 ? 210 * ((o - 1536) / 16) + 192 + o % 16 : 210 * ((o - 1664) / 2) + 208 + (o & 1); }
+#endif
+layout(local_size_x = 64) in;
+shared uint was[BYTES / 4];
+void main() {
+  uint row = gl_WorkGroupID.x + 32768 * gl_WorkGroupID.y, j = gl_LocalInvocationIndex; if (row >= p.size) return;
+  U w = U(to(p.at[0], row * BYTES));
+  for (uint k = j; k < BYTES / 4; k += 64) was[k] = w.v[k];
+  barrier();
+  for (uint k = j; k < BYTES / 4; k += 64) { uint word = 0; for (uint b = 0; b < 4; b++) { uint a = from(k * 4 + b); word |= ((was[a / 4] >> (8 * (a & 3))) & 255) << (8 * b); } w.v[k] = word; }
+}
+#endif

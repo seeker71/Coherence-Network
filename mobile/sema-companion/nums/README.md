@@ -33,7 +33,7 @@ Text, order, colours, conditions and what a tap does are changed here, without a
 
 Tones for all: `body` `witness` `edge` `ink` `dim` `faint` `italic`, `brief` for three lines at most. A kind the app does not know is drawn as text.
 What can be done: `set` field value, `need` words (else the rest is left), `open` room, `close`, `ask`, `listen`, `quiet`, `record`, `stop-record`,
-`compile` (asks the GPU again), `players` (opens where Android asks whether the players may tell what they play), `name-tune` id words, `fetch-hearing` (brings the language pack), `remember` text source, `invite` name consent, `introduce` member friend, `visit` address, `share` words, `again` list, `assign` domain id person, `release` domain person, `play` address.
+`compile` (asks the GPU again), `players` (opens where Android asks whether the players may tell what they play), `name-tune` id words, `fetch-hearing` (brings the language pack), `fetch-interpreting` (brings the weights of the translator), `remember` text source, `invite` name consent, `introduce` member friend, `visit` address, `share` words, `again` list, `assign` domain id person, `release` domain person, `play` address.
 The texts and lists are in `Rooms.kt`, one name each.
 
 `readings` names the numbers a program can use, in the order they are given: whole numbers of four bytes, all ones where nothing is read.
@@ -120,6 +120,27 @@ body; the phone keeps its own in no file, and the server is told none. `words|li
 seed's own `hearing/run.ck` (`mac/words.py`) and writes what was said into its `dialog-log.md`. Measured on 2027-01-02 with the English pack on the Mac: 21 recordings of engines, sea, rain,
 fire and noise and 10 of music gave no word at all; talk under music as loud gave most of its words, some of them wrong. Without a pack the ear says how loud it is and makes no words. It never asks Android's
 recogniser: that one plays a tone as a notification each time it ends and begins.
+
+## Translating
+
+`interpret.words` makes a text into another language on the phone's own GPU, with the open model Hy-MT3-1.8B (Apache-2.0, 1.35 GB in 4, 6 and 8 bits).
+The model, its plan, its tokens and its prompt are the seed's (`interpret/`, spec/interpreting.md); here are the kernels for Vulkan and the program that asks them.
+
+- It stays. It takes the weights' place, the languages and a text as one record of 4096 bytes (`Interpreting.asked`) and answers `SAID`, how many bytes,
+  milliseconds and tokens, and the text; then it waits for the next record and ends when there is none. On an SM-S918U1 it needs 6 s to begin and holds 1.6 GB;
+  after that a short sentence takes 1.5 to 5 s, a token about 0.1 s. What a prompt has in common with the one before is not computed again.
+- A pair without English goes through English, as in the seed.
+- `interpret/interpret.comp` holds the kernels and `interpret/kernels.sh` makes the sixteen `.spv`, as for hearing. `interpret/stages.words` makes the plan:
+  `build.sh` runs it, since it asks nothing of the weights. Every block has a buffer of its own, and the rows of 6 and 8 bits are put in order once after reading.
+- A token reads all weights once, which is the largest part of its time. Numbers of 16 bits, other sizes of groups and several rows for a thread brought nothing.
+- An Adreno 740 does not take `unpack8` of a word here (`-13`), and its compiler crashes on a part of a vector chosen by a number that is not known:
+  `unpackUnorm4x8` and reading the word itself do the same.
+- `build.sh` cannot ask it, since it has neither the GPU nor the weights. Nine texts were compared with the seed on a Mac, token by token.
+
+`core/Interpreting.kt` fetches the weights when someone taps in the room `self`, only over a network that does not count what comes, goes on where an earlier fetch stopped,
+and keeps them only when their digest is the one the seed names. They lie where Android makes no backup. It begins the program for the first text, if so much memory is free
+that no other app has to give way, and ends it two minutes after the last. The texts go through pipes, so none is written down. Without the weights, and for a
+text that got no answer, `voice/LiveTranslator.kt` asks ML Kit as before.
 
 ## Foretelling
 
