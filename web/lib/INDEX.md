@@ -4,7 +4,7 @@
 > purpose comes from the top docstring/comment of the file. To update
 > a description, edit the file's first line and re-run the script.
 
-**Total files**: 32
+**Total files**: 33
 
 | File | Purpose |
 |---|---|
@@ -12,6 +12,7 @@
 | [app-config.ts](app-config.ts) | _no top-of-file purpose_ |
 | [attribution-ping-dedupe.ts](attribution-ping-dedupe.ts) | _no top-of-file purpose_ |
 | [attribution-target.ts](attribution-target.ts) | _no top-of-file purpose_ |
+| [connected-section.ts](connected-section.ts) | _no top-of-file purpose_ |
 | [contained-surface.ts](contained-surface.ts) | Contained surfaces — routes that render as their own self-contained app, |
 | [contributor-session.ts](contributor-session.ts) | _no top-of-file purpose_ |
 | [contributor-sign-in.ts](contributor-sign-in.ts) | _no top-of-file purpose_ |
