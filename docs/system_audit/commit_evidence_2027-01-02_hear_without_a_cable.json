@@ -4,6 +4,8 @@
   "commit_scope": "The phone hands the Mac the recording of the two tones, the Mac plays louder and finds them, and the app is renewed only when it changed and not by day while its senses are open.",
   "files_owned": [
     ".github/workflows/sema-companion-apk.yml",
+    "MANIFEST.md",
+    "api/tests/INDEX.md",
     "docs/system_audit/commit_evidence_2027-01-02_hear_without_a_cable.json",
     "docs/system_audit/commit_evidence_2027-01-02_one_list.json",
     "mobile/sema-companion/README.md",
@@ -21,6 +23,7 @@
     "web/app/vision/[conceptId]/_components/StoryContent.tsx",
     "web/app/vision/[conceptId]/_components/StructuredContent.tsx",
     "web/app/vision/[conceptId]/page.tsx",
+    "web/lib/INDEX.md",
     "web/lib/connected-section.ts",
     "web/messages/de.json",
     "web/messages/en.json",
@@ -32,6 +35,8 @@
   ],
   "change_files": [
     ".github/workflows/sema-companion-apk.yml",
+    "MANIFEST.md",
+    "api/tests/INDEX.md",
     "docs/system_audit/commit_evidence_2027-01-02_hear_without_a_cable.json",
     "docs/system_audit/commit_evidence_2027-01-02_one_list.json",
     "mobile/sema-companion/README.md",
@@ -49,6 +54,7 @@
     "web/app/vision/[conceptId]/_components/StoryContent.tsx",
     "web/app/vision/[conceptId]/_components/StructuredContent.tsx",
     "web/app/vision/[conceptId]/page.tsx",
+    "web/lib/INDEX.md",
     "web/lib/connected-section.ts",
     "web/messages/de.json",
     "web/messages/en.json",
