@@ -6,6 +6,7 @@ import {
   RESOURCE_ICONS,
   CLIMATE_LABELS,
 } from "@/lib/vision-utils";
+import type { Translator } from "@/lib/i18n";
 import type { Concept, Edge, RelatedItems } from "@/lib/types/vision";
 import { ConnectedConcepts } from "./ConnectedConcepts";
 import { FrequencyDisplay } from "./FrequencyDisplay";
@@ -19,6 +20,7 @@ export function StructuredContent({
   nameMap,
   related,
   frequencySiblings,
+  t,
 }: {
   concept: Concept;
   conceptId: string;
@@ -27,6 +29,7 @@ export function StructuredContent({
   nameMap: Record<string, string>;
   related: RelatedItems;
   frequencySiblings: LCConcept[];
+  t: Translator;
 }) {
   return (
     <>
@@ -274,7 +277,7 @@ export function StructuredContent({
             </section>
           )}
 
-          <ConnectedConcepts outgoing={outgoing} incoming={incoming} nameMap={nameMap} mode="full" />
+          <ConnectedConcepts outgoing={outgoing} incoming={incoming} nameMap={nameMap} mode="full" t={t} />
 
           {/* Related ideas */}
           <section className="rounded-2xl border border-stone-800/40 bg-stone-900/30 p-6 space-y-4">

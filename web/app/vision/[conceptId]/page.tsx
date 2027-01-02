@@ -352,7 +352,7 @@ export default async function VisionConceptPage({
             </div>
 
             <div className="max-w-3xl space-y-4 pt-8">
-              <ConnectedConcepts outgoing={outgoing} incoming={incoming} nameMap={nameMap} mode="full" />
+              <ConnectedConcepts outgoing={outgoing} incoming={incoming} nameMap={nameMap} mode="full" t={t} />
               <div className="flex gap-4 text-sm pt-4">
                 <Link href={localizedHref("/vision", lang)} className="text-stone-500 hover:text-amber-300/80 transition-colors">{t("vision.backToRoot")}</Link>
                 <Link href={localizedHref("/vision/realize", lang)} className="text-stone-500 hover:text-amber-300/80 transition-colors">{t("vision.livingIt")}</Link>
@@ -381,6 +381,7 @@ export default async function VisionConceptPage({
             nameMap={nameMap}
             related={related}
             frequencySiblings={frequencySiblings}
+            t={t}
           />
         )}
       </div>
