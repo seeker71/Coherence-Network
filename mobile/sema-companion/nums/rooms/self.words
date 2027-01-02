@@ -111,6 +111,23 @@
               (tuple "button quiet" "Fetch it" (tuple "do" "fetch-hearing"))))
           (tuple "row witness" "arriving" "% %" hear-loading))
         (tuple "when" "hear-why" (tuple "text edge" "{hear-why}")))
+      (tuple "section" "what it translates with")
+      (tuple
+        "panel"
+        (tuple "title" "Words into another language")
+        (if (interprets = unread) (tuple "row dim" "for now" "Google's models, on the phone")
+          (tuple "stack"
+            (tuple "row body" "a model of its own" "on this GPU")
+            (tuple "row dim" "translated since it began" "%" interprets)
+            (if (interpret-took = unread) (tuple)
+              (tuple "row dim" "the last time" "%.% s" (interpret-took / 1000) ((interpret-took % 1000) / 100)))))
+        (if (interpret-loading = unread)
+          (tuple "when" "interpret-offer"
+            (tuple "stack"
+              (tuple "text dim" "With a larger open model it translates what it hears by itself: for that, nothing is asked of a network. Hy-MT3 by Tencent, 1.35 GB, once. It holds 1.6 GB of memory while it works and gives them back after two minutes.")
+              (tuple "button quiet" "Fetch it" (tuple "do" "fetch-interpreting"))))
+          (tuple "row witness" "arriving" "% %" interpret-loading))
+        (tuple "when" "interpret-why" (tuple "text edge" "{interpret-why}")))
       (tuple "section" "how its programs do")
       (tuple
         "panel"
