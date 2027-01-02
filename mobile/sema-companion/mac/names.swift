@@ -1,5 +1,5 @@
-// names PICTURE... : what is on each: "picture|name|how sure, 0 to 1|where across it, 0 left to 1 right", names as the recognizer
-// of macOS has them. Where across is empty for what the whole picture shows.
+// names PICTURE... : what is on each: "picture|name|how sure, 0 to 1|left,top,width,height" as parts of the picture, names as the
+// recognizer of macOS has them. The box is empty for what the whole picture shows.
 import ImageIO
 import Vision
 
@@ -12,6 +12,8 @@ func dark(_ path: String) -> Bool {
               bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)?.draw(picture, in: CGRect(x: 0, y: 0, width: 24, height: 24))
     return (0..<24 * 24).allSatisfy { max(spots[$0 * 4], spots[$0 * 4 + 1], spots[$0 * 4 + 2]) < 40 }
 }
+
+func said(_ b: CGRect) -> String { "\(b.minX),\(1 - b.maxY),\(b.width),\(b.height)" }      // Vision counts from below
 
 func name(_ path: String) {
     if dark(path) { return }
@@ -28,10 +30,10 @@ func name(_ path: String) {
         let names = VNClassifyImageRequest(); names.regionOfInterest = box
         guard (try? from.perform([names])) != nil else { continue }
         for n in names.results ?? [] where n.confidence >= 0.5 {
-            print("\(path)|\(n.identifier)|\(n.confidence)|\(box == whole ? "" : "\(box.midX)")")
+            print("\(path)|\(n.identifier)|\(n.confidence)|\(box == whole ? "" : said(box))")
         }
     }
-    for p in people.results ?? [] where p.confidence >= 0.6 { print("\(path)|people|\(p.confidence)|\(p.boundingBox.midX)") }
+    for p in people.results ?? [] where p.confidence >= 0.6 { print("\(path)|people|\(p.confidence)|\(said(p.boundingBox))") }
 }
 
 CommandLine.arguments.dropFirst().forEach(name)

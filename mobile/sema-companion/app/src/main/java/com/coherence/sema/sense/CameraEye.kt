@@ -23,8 +23,12 @@ import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-// One look: the picture, when and where it was taken, and the compass direction the eye looked in, where known.
-data class Still(val file: File, val front: Boolean, val at: Long, val looks: Float?, val place: String)
+// One look: the picture, when and where it was taken, and the compass direction the eye looked in, where known. Two bodies
+// that see the same find from it how they stand (mac/sight.py), with the focal length as a part of the picture's longer
+// side, and the way up in the picture: to the right, down, ahead.
+class Still(val file: File, val front: Boolean, val at: Long, val looks: Float?, val place: String, val focal: Float? = null, val up: FloatArray? = null) {
+    fun lens(): String = if (focal == null) "" else (listOf(focal) + (up?.toList() ?: listOf(0f, 0f, 0f))).joinToString(",") { "%.4f".format(java.util.Locale.US, it) }
+}
 
 object CameraEye {
     private val last = java.util.concurrent.ConcurrentHashMap<Boolean, Still>()
@@ -36,6 +40,18 @@ object CameraEye {
 
     // How far a picture has to be turned so that up is up: the sensor sits turned in the phone, and the phone in the hand.
     fun turn(sensor: Int, held: Int, front: Boolean): Int = if (front) (sensor - held + 360) % 360 else (sensor + held) % 360
+
+    // A picture of 4 to 3 takes the whole sensor or cuts its longer side.
+    fun focal(mm: Float, sensorMm: Float, sensorPixels: Int, wide: Int, high: Int): Float = mm * sensorPixels / sensorMm / minOf(maxOf(wide, high).toFloat(), minOf(wide, high) * 4f / 3)
+    private fun focal(of: CameraCharacteristics): Float? {
+        val mm = of.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.firstOrNull() ?: return null
+        val size = of.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE) ?: return null; val all = of.get(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE) ?: return null
+        val used = of.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE) ?: return null
+        return focal(mm, size.width, all.width, used.width(), used.height())
+    }
+
+    // Both lenses now, the back one first, for a body that asks.
+    fun now(ctx: Context) { captureOnce(ctx, false); captureOnce(ctx, true) }
 
     fun granted(ctx: Context): Boolean =
         ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
@@ -64,7 +80,7 @@ object CameraEye {
         val done = CountDownLatch(1)
         var device: CameraDevice? = null
         var ok = false
-        val at = System.currentTimeMillis(); val looks = SenseField.looks(front)
+        val at = System.currentTimeMillis(); val looks = SenseField.looks(front); val up = SenseField.up(front)
         val sensor = cm.getCameraCharacteristics(camId).get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
 
         reader.setOnImageAvailableListener({ r ->
@@ -107,7 +123,7 @@ object CameraEye {
         thread.quitSafely()
         if (ok) {
             RoomLight.look(out, front)
-            Still(out, front, at, looks, SenseField.place()).let { last[front] = it; Things.look(ctx, it) }
+            Still(out, front, at, looks, SenseField.place(), focal(cm.getCameraCharacteristics(camId)), up).let { last[front] = it; Things.look(ctx, it) }
         }
         return if (ok && out.length() > 0) out else null.also { out.delete() }
     }

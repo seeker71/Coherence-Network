@@ -34,7 +34,8 @@ mesh/    LanMdnsTransport (a line to every body on the same network), Meeting (w
          (sense/Things, nums/things.words), and so does the music in the room: named by a player that says
          what it plays, or known again by its sound (sense/Music, sense/Tunes, nums/music.words, mac/music.py). What is
          said stands there for ten minutes, sentence by sentence as it is heard (sense/Talk, mac/words.py). A walk through a room with the back lens
-         open makes a 3D model of it (sense/SpaceScan, sense/Space, mac/space.py). The Mac's half is in mac/; mac/install.sh puts it in place.
+         open makes a 3D model of it (sense/SpaceScan, sense/Space, mac/space.py). Where the
+         phone and the Mac see the same, the Mac tells where the phone and the things around stand (mac/sight.py). The Mac's half is in mac/; mac/install.sh puts it in place.
 service/ PresenceService (quiet foreground heartbeat while backgrounded),
          DoorWatch (looks at the public doors of config/doors.json at most every ten minutes, says
          on the mesh what it saw, and notifies when one closes or opens again)

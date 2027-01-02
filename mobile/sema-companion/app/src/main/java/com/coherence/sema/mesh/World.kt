@@ -25,6 +25,9 @@ object World {
     // Lends the microphone for a moment: runs what it is given, or answers false where the ear is not free.
     @Volatile var lendEar: ((() -> Unit) -> Boolean)? = null
 
+    // Looks through both lenses now, while the senses are open.
+    @Volatile var look: (() -> Unit)? = null
+
     private val _heard = MutableStateFlow<List<Fact>>(emptyList())        // what the others said
     val heard: StateFlow<List<Fact>> = _heard
 
@@ -41,8 +44,8 @@ object World {
     }
 
     // The first line of a meeting, "sema-mesh|organ|version|name=value|…", holds what its speaker senses now,
-    // but for the things it saw, the music and the words it heard: those keep when that was, and are told as facts.
-    fun greets(what: String) = what != "music" && !what.startsWith("thing ") && !what.startsWith("said ")
+    // but for the things it saw and where they stand, the music and the words it heard: those keep when that was, and are told as facts.
+    fun greets(what: String) = what != "music" && !what.startsWith("thing ") && !what.startsWith("said ") && !what.startsWith("stands ")
     fun greeting(organ: String, version: Int): String =
         (listOf("sema-mesh", organ, "$version") + own().filter { greets(it.what) }.map { "${clean(it.what)}=${clean(it.value)}" }).joinToString("|")
     fun greeted(line: String, now: Long = seconds()): List<Fact>? {
@@ -83,6 +86,12 @@ object World {
     fun remember(from: File) {
         kept = from
         if (_heard.value.isEmpty() && from.exists()) runCatching { _heard.value = from.readLines().mapNotNull(::fact) }
+    }
+
+    // How far ahead and to the right of its teller something stands, in metres.
+    fun place(said: String): Pair<Float, Float> {
+        fun far(more: String, less: String) = Regex("([0-9.]+) m ($more|$less)").find(said)?.let { (it.groupValues[1].toFloatOrNull() ?: 0f) * if (it.groupValues[2] == more) 1 else -1 } ?: 0f
+        return far("ahead", "behind") to far("right", "left")
     }
 
     fun now(now: Long = seconds()): List<Fact> = own() + _heard.value.filter { now < it.at + it.lasts }

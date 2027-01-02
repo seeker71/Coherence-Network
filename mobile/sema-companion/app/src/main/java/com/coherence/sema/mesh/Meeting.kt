@@ -3,7 +3,8 @@ package com.coherence.sema.mesh
 // Meeting: what two bodies say to each other on a line. Both greet. "world|give" asks for all the other holds,
 // which comes as facts and ends with "world|end"; facts that are told end the same way. "sound|span" asks to
 // measure how far the two are apart (SoundSpan). "eye|give" asks for the last still of each lens, so that a body
-// with a better recognizer can look too: "eye|lens|when|direction|place|bytes", the picture, and at last "eye|end".
+// with a better recognizer can look too: "eye|lens|when|direction|place|bytes|focal,right,down,ahead", the picture, and at
+// last "eye|end"; "eye|now" takes new ones first. The last numbers tell two eyes how they stand to each other (Still).
 // "sound|apart|body|metres" tells what was just measured, which places the body in the room during a walk (SpaceScan).
 // "space|give" asks for the model of the room: "space|bytes" and the model.
 // "tunes|list" asks which pieces of music a body knows: "tune|id|marks|named", and at last "tunes|end". "tune|give|id"
@@ -36,10 +37,11 @@ object Meeting {
             when {
                 line == "world|give" -> { World.now().forEach { say(it.line()) }; say("world|end") }
                 line == "world|end" -> { World.take(organ, told); told.clear(); say("world|taken") }
-                line == "eye|give" -> {
+                line == "eye|give" || line == "eye|now" -> {
+                    if (line == "eye|now") World.look?.invoke()
                     for (still in CameraEye.stills()) {
                         val picture = try { still.file.readBytes() } catch (e: java.io.IOException) { continue }
-                        say("eye|${if (still.front) "front" else "back"}|${still.at / 1000}|${still.looks?.toInt() ?: ""}|${World.clean(still.place)}|${picture.size}")
+                        say("eye|${if (still.front) "front" else "back"}|${still.at / 1000}|${still.looks?.toInt() ?: ""}|${World.clean(still.place)}|${picture.size}|${still.lens()}")
                         out.write(picture); out.flush()
                     }
                     say("eye|end")

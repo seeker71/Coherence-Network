@@ -228,6 +228,7 @@ fun Draw(drawing: Drawing, shown: Shown, modifier: Modifier = Modifier) {
         }
         "space" -> SpaceView(modifier)
         "rings" -> Rings(drawing.seen.lists[word].orEmpty(), modifier)
+        "plan" -> Plan(drawing.seen.lists[word].orEmpty(), modifier)
         "image" -> NetworkImage(word, modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(8.dp)))
         "text" -> Words(type.bodySmall, SemaColors.InkFaint)
         // Any kind this app does not know yet.
@@ -240,6 +241,29 @@ private fun RowScope.wide(kind: String): Modifier = when (kind) {
     "input" -> Modifier.weight(1f)
     "stack", "text" -> Modifier.weight(1f, fill = false)
     else -> Modifier
+}
+
+// A room from above, as one eye sees it: the eye below in the middle, looking up the picture, and a dot for each of a
+// list by its `ahead` and `right`, in metres.
+@Composable
+private fun Plan(ones: List<Map<String, String>>, modifier: Modifier) {
+    val all = ones.mapNotNull { one -> val a = one["ahead"]?.toFloatOrNull(); val r = one["right"]?.toFloatOrNull(); if (a == null || r == null) null else Triple(one, a, r) }
+    if (all.isEmpty()) return
+    val far = maxOf(1f, all.maxOf { it.second }); val back = maxOf(0f, all.maxOf { -it.second }); val side = maxOf(0.5f, all.maxOf { kotlin.math.abs(it.third) })
+    val measure = androidx.compose.ui.text.rememberTextMeasurer(); val style = MaterialTheme.typography.labelSmall.copy(color = SemaColors.InkDim)
+    androidx.compose.foundation.Canvas(modifier.fillMaxWidth().height(260.dp)) {
+        val edge = 26.dp.toPx(); val scale = minOf((size.height - 2 * edge) / (far + back), (size.width / 2 - 2 * edge) / side)
+        val eye = androidx.compose.ui.geometry.Offset(center.x, size.height - edge - back * scale)
+        fun label(text: String, at: androidx.compose.ui.geometry.Offset) = measure.measure(text, style).let {
+            drawText(it, topLeft = androidx.compose.ui.geometry.Offset((at.x - it.size.width / 2).coerceIn(0f, maxOf(0f, size.width - it.size.width)), at.y + 6.dp.toPx()))
+        }
+        for (metre in 1..far.toInt()) drawCircle(SemaColors.Rule, metre * scale, eye, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+        for ((one, ahead, right) in all) {
+            val at = androidx.compose.ui.geometry.Offset(eye.x + right * scale, eye.y - ahead * scale)
+            drawCircle(if (one["here"] == "1") SemaColors.Witness else SemaColors.Body, 5.dp.toPx(), at); label(one["name"].orEmpty(), at)
+        }
+        drawCircle(SemaColors.InkDim, 5.dp.toPx(), eye); label(all[0].first["by"].orEmpty(), eye)
+    }
 }
 
 // This phone in the middle and a ring for each of a list, as wide as it is far by its `metres`: how far is
